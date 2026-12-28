@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Город мохнатиков</title>
+<link rel="stylesheet" href="style/look.css">
+<link rel="stylesheet" href="hub/hub.css">
+</head>
+<body>
+<header>
+  <h1 data-fur>Город мохнатиков</h1>
+  <button id="folk" type="button"></button>
+  <div id="purse"><img id="sockimg" alt="Носки"><b id="socks"></b></div>
+</header>
+<p id="warn" role="status" hidden></p>
+<main id="town">
+  <div id="scene" aria-hidden="true"></div>
+  <div id="street" aria-hidden="true"></div>
+  <div id="heroes"></div>
+</main>
+<nav id="games" aria-label="Игры"></nav>
+<section id="play" hidden><div><button id="back" type="button">В город</button><b id="playname"></b></div></section>
+<div id="veil" class="veil" hidden><section id="sheet" class="panel window" role="dialog" aria-modal="true" aria-labelledby="st"></section></div>
+<script src="world/world.js"></script>
+<script src="world/mon.js"></script>
+<script src="divan/js/icons.js"></script>
+<script src="divan/js/art.js"></script>
+<script src="style/fur.js"></script>
+<script src="hub/town.js"></script>
+<script src="hub/hub.js"></script>
+</body>
+</html>

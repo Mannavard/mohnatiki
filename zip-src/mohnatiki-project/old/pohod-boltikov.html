@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Поход Болтиков</title>
+<meta name="claude:search" content="Браузерная логическая игра про маленьких роботов. Игрок разгадывает пароль, перестраивает роботов рычагами и составляет тройки для переправы.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dcebf2;--card:#fff;--ink:#17324a;--accent:#6b4bd6;--line:#a9c3d3;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#102231;--card:#1b3347;--ink:#e6f1f7;--accent:#a58cff;--line:#41627a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#102231;--card:#1b3347;--ink:#e6f1f7;--accent:#a58cff;--line:#41627a}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:16px}
+h1{font-size:2rem;margin:8px 0}h2{margin:8px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}
+button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+button.go{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0}
+.bot{width:62px;height:72px;vertical-align:middle}
+.msg{min-height:1.5em;font-weight:700;text-align:center}
+.bar{display:flex;justify-content:space-between;border-bottom:3px dashed var(--line);padding-bottom:6px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const app=document.getElementById('app');
+const COL=['#e5604d','#1f9e89','#e0a82e'];
+const NAMES=[['круглая','квадратная','треугольная'],['красный','зелёный','жёлтый'],['1 антенна','2 антенны','3 антенны']];
+const rnd=n=>Math.random()*n|0, rbot=()=>[rnd(3),rnd(3),rnd(3)], key=r=>r.join('');
+const add=(a,b)=>a.map((v,i)=>(v+b[i])%3);
+let lvl=0,bat=8,msg='',d={};
+
+function bot([s,c,a]){
+  let ant='';
+  [[30],[22,38],[18,30,42]][a].forEach(x=>ant+=`<path d="M${x} 30V7" stroke="currentColor" stroke-width="2"/><circle cx="${x}" cy="7" r="4" fill="${COL[c]}"/>`);
+  const head=[`<circle cx="30" cy="40" r="21"`,`<rect x="10" y="21" width="40" height="39" rx="5"`,`<path d="M30 15L56 61H4Z"`][s];
+  return `<svg class="bot" viewBox="0 0 60 72" role="img" aria-label="Болтик: ${NAMES[0][s]} голова, ${NAMES[1][c]}, ${NAMES[2][a]}">${ant}${head} fill="${COL[c]}" stroke="currentColor" stroke-width="2"/>
+  <circle cx="23" cy="42" r="5" fill="#fff"/><circle cx="37" cy="42" r="5" fill="#fff"/><circle cx="24" cy="43" r="2.3" fill="#123"/><circle cx="36" cy="43" r="2.3" fill="#123"/>
+  <path d="M23 52q7 5 14 0" fill="none" stroke="#123" stroke-width="2"/><path d="M20 62v8M40 62v8" stroke="currentColor" stroke-width="4"/></svg>`;
+}
+const btn=(a,t,cls='')=>`<button class="${cls}" data-a="${a}">${t}</button>`;
+
+function start(n){
+  lvl=n;msg='';
+  if(n==1)d={secret:rbot(),pick:[0,0,0],log:[]};
+  if(n==2){d={round:0};task()}
+  if(n==3){
+    let pool;
+    do{pool=[];for(let i=0;i<4;i++){const a=rbot();let b;do b=rbot();while(key(a)==key(b));
+      pool.push(a,b,a.map((v,j)=>(6-v-b[j])%3))}}
+    while(new Set(pool.map(key)).size<12);
+    pool.sort(()=>Math.random()-.5);
+    d={all:pool,pool:[...pool],sel:[]};
+  }
+}
+const LEVERS=[[1,1,0],[0,1,1],[0,0,1]];
+function task(){
+  let a,b,c,min;
+  do{d.from=rbot();d.to=rbot();
+    const x=add(d.to,d.from.map(v=>3-v));
+    a=x[0];b=(x[1]-a+3)%3;c=(x[2]-b+3)%3;min=a+b+c}
+  while(min<3);
+  d.min=min;d.cur=d.from;d.left=min;
+}
+function fail(t){bat--;msg=t;if(bat<=0)lvl=5}
+
+function act(a){
+  const [k,i,j]=a.split(':');
+  if(k=='new'){bat=8;start(1)}
+  if(k=='set')d.pick[i]=+j;
+  if(k=='send'){
+    const m=d.pick.filter((v,n)=>v==d.secret[n]).length;
+    if(m==3){start(2);msg='Ворота открыты!'}
+    else{d.log.push([[...d.pick],m]);msg=`Совпало признаков: ${m}`;
+      if(d.log.length>6)fail(msg+'. Заряд −1')}
+  }
+  if(k=='lever'){
+    d.cur=add(d.cur,LEVERS[i]);d.left--;msg='';
+    if(key(d.cur)==key(d.to)){
+      if(++d.round==3){start(3);msg='Мастерская пройдена!'}else{task();msg='Готово! Следующий Болтик.'}
+    }else if(!d.left){d.cur=d.from;d.left=d.min;fail('Ходы кончились. Заряд −1')}
+  }
+  if(k=='reset'){d.cur=d.from;d.left=d.min}
+  if(k=='pick'){
+    const n=+i,at=d.sel.indexOf(n);msg='';
+    at<0?d.sel.push(n):d.sel.splice(at,1);
+    if(d.sel.length==3){
+      const t=d.sel.map(x=>d.all[x]);
+      const bad=[0,1,2].filter(f=>(t[0][f]+t[1][f]+t[2][f])%3);
+      if(!bad.length){d.pool=d.pool.filter(r=>!t.includes(r));msg='Лодка отплыла!';if(!d.pool.length)lvl=4}
+      else fail(`Лодка качается: не подходит ${bad.map(f=>['форма','цвет','число антенн'][f]).join(', ')}. Заряд −1`);
+      d.sel=[];
+    }
+  }
+  if(k=='back'){d.pool=[...d.all];d.sel=[];msg='Все снова на этом берегу.'}
+  draw();
+}
+
+function draw(){
+  let h='';
+  const top=t=>`<div class="bar"><h2>${t}</h2><span>Заряд: ${'🔋'.repeat(1)} ${bat}/8</span></div>`;
+  if(lvl==0)h=`<h1>Поход Болтиков</h1><p>Маленькие роботы идут к Маяку. Впереди три препятствия, а общего заряда хватит только на 8 ошибок.</p>
+    <div class="row">${[[0,0,0],[1,1,1],[2,2,2]].map(bot).join('')}</div><div class="row">${btn('new','Отправиться в путь','go')}</div>`;
+  if(lvl==1)h=top('1. Ворота с паролем')+`<p>Сторож загадал одного Болтика. Собирайте своего и показывайте: сторож скажет, сколько признаков совпало, но не скажет каких. Первые 6 попыток бесплатны.</p>
+    <div class="row">${bot(d.pick)}</div>`
+    +NAMES.map((g,i)=>`<div class="row">${g.map((t,j)=>btn(`set:${i}:${j}`,t,d.pick[i]==j?'on':'')).join('')}</div>`).join('')
+    +`<div class="row">${btn('send','Показать сторожу','go')}</div><p class="msg" aria-live="polite">${msg}</p>
+    <div class="row">${d.log.map(([r,m])=>`<span>${bot(r)}<b>${m}</b></span>`).join('')}</div>`;
+  if(lvl==2)h=top('2. Мастерская')+`<p>Переделайте Болтика по образцу за ${d.min} нажатий. Каждый рычаг меняет признаки по кругу. Заказ ${d.round+1} из 3.</p>
+    <div class="row">Сейчас ${bot(d.cur)} Образец ${bot(d.to)}</div>
+    <p class="msg">Осталось ходов: ${d.left}</p><div class="row">${['форма + цвет','цвет + антенны','антенны'].map((t,i)=>btn('lever:'+i,'Рычаг: '+t)).join('')}</div>
+    <p>Порядок: ${NAMES.map(g=>g.join(' → ')).join('; ')}.</p><div class="row">${btn('reset','Начать заказ заново')}</div><p class="msg" aria-live="polite">${msg}</p>`;
+  if(lvl==3)h=top('3. Переправа')+`<p>Лодка берёт троих. По каждому признаку (форма, цвет, антенны) тройка должна быть <b>либо вся одинаковая, либо вся разная</b>. Переправьте всех. Если остаток не складывается, верните лодки.</p>
+    <div class="row">${d.pool.map(r=>{const n=d.all.indexOf(r);return btn('pick:'+n,bot(r),d.sel.includes(n)?'on':'')}).join('')}</div>
+    <p class="msg" aria-live="polite">${msg}</p><div class="row">${btn('back','Вернуть лодки')}</div>`;
+  if(lvl==4)h=`<h1>Маяк горит!</h1><p>Все Болтики добрались. Осталось заряда: ${bat}. Оценка: ${'★'.repeat(bat>5?3:bat>2?2:1)}</p><div class="row">${btn('new','Пройти ещё раз','go')}</div>`;
+  if(lvl==5)h=`<h1>Заряд кончился</h1><p>Болтики уснули в пути. В новом походе загадки будут другими.</p><div class="row">${btn('new','Начать заново','go')}</div>`;
+  app.innerHTML=h;
+}
+app.onclick=e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)};
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Диван летит домой</title>
+<meta name="claude:search" content="Абсурдная аркада на дальность полёта: диван с мохнатыми зверьками запускают из рогатки через огромную бабушкину квартиру. Игрок тянет рогатку, точно плюхается на бананы, ванны и вулканы каши, собирает носки, прокачивает диван и подбирает 81 вид мохнатиков. Похоже на Learn to Fly и Burrito Bison.">
+<link rel="stylesheet" href="../style/look.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="home">
+<canvas id="cv" aria-label="Игровое поле. Стрелки меняют прицел, пробел запускает диван."></canvas>
+<a id="tohub" class="btn" href="../index.html">В город</a>
+<header id="hud">
+  <div id="dist"><b id="m">0</b><span>м</span></div>
+  <div id="way" aria-hidden="true"><i id="fill"></i><i id="best"></i></div>
+  <div id="socks"><img id="sockimg" alt="Носки"><b id="sk">0</b></div>
+  <button id="mute" type="button" aria-label="Звук"></button>
+</header>
+<div id="fxbar" hidden><b id="fxname"></b><span><i id="fxfill"></i></span></div>
+<section id="home">
+  <h1 data-fur>Диван летит домой</h1>
+  <p id="quest"></p>
+  <p id="hint">Оттяни диван назад и отпусти</p>
+  <nav><button id="bcrew" type="button">Экипаж</button><button id="bshop" type="button">Мастерская</button></nav>
+</section>
+<div id="ctl">
+  <button id="dive" type="button"><b>Плюх</b><small>держи: падать камнем</small></button>
+  <button id="boost" type="button"><b>Каша</b><small id="pips"></small></button>
+</div>
+<div id="veil" class="veil" hidden><section id="sheet" class="panel window" role="dialog" aria-modal="true" aria-labelledby="st"></section></div>
+<script src="../world/world.js"></script>
+<script src="../world/mon.js"></script>
+<script src="../style/fur.js"></script>
+<script src="js/config.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
