@@ -42,4 +42,3 @@ const owl=up=>`<svg class="art" viewBox="0 0 130 110" role="img" aria-label="Ð¡Ð
   +[50,80].map(x=>`<circle cx="${x}" cy="42" r="15" fill="#fff"/>`+(up?`<circle cx="${x}" cy="42" r="7" fill="#222"/>`:`<path d="M${x-9} 42q9 9 18 0" stroke="#222" stroke-width="3" fill="none"/>`)).join('')
   +`<path d="M59 52h12l-6 12z" fill="#f4a12c"/>${up?'':'<text x="100" y="30" font-size="20" fill="#fff">Z z</text>'}</svg>`;
 const boat=`<svg class="art boat" viewBox="0 0 130 110" aria-hidden="true"><path d="M64 8v72" stroke="#6b4328" stroke-width="5"/><path d="M68 12q45 25 40 55H68z" fill="#fff"/><path d="M68 16l26 10-26 10z" fill="#e5604d"/><path d="M8 74h114q-14 32-40 32H45Q20 100 8 74z" fill="#b9743f" stroke="#6b4328" stroke-width="4"/></svg>`;
-const rainbow=t=>{let n=0;return t.split(' ').map(w=>'<span class="w">'+[...w].map(ch=>`<b style="color:${['#ff5a5f','#ff9f1c','#ffd23f','#5cc85a','#27b8d6','#3d7be0','#ff6fa8'][n++%7]}">${ch}</b>`).join('')+'</span>').join(' ')};

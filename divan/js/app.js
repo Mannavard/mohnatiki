@@ -154,6 +154,6 @@ function frame(now) {
   follow(f, dt, mode === 'home' ? (drag ? 'aim' : 'home') : false); if (mode === 'home') { cam.x = -W * cam.lead / cam.s; cam.y = 0; }
   paint(f, v, dt);
 }
-FurText.all(); ready(); requestAnimationFrame(frame);
+FurText.all(); FurText.warm(['ПОЕХАЛИ!', 'ЫЫЫЫ!', 'МАМА!', 'НЕ ДЫШИ!', 'ПУФ!', 'ПЛЮМБ!', 'ПРРР!', ...Object.values(OBJ).flatMap(o => o.word)]); ready(); requestAnimationFrame(frame);
 window.__game = { get f() { return f; }, get world() { return db.s; } };
 }

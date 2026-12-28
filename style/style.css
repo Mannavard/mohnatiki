@@ -1,0 +1,60 @@
+/* Только страница сравнения. Общий стиль игры лежит в look.css */
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:#fff;font:500 17px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+.in{width:100%;max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Обзор */
+#top{padding-top:28px;padding-bottom:22px}
+#top h1{font-size:clamp(28px,5vw,44px);line-height:1.1;font-weight:700}
+#top p{margin-top:8px;max-width:62ch;color:#e9dff2}
+#pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#pick a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px 16px 18px;color:var(--ink);text-decoration:none;background:var(--wall) center/var(--tile)}
+#pick b{background:var(--paper);color:var(--text);border-radius:10px;padding:5px 12px;font-weight:700}
+#pick [data-fur]{--max:76px}
+
+/* Три шкуры: одни и те же образцы, разные значения */
+.puh{--wall:#a6d9cd;--tile:96px;--paper:#fffaf0;--text:#33253f;--go:#ffc531;--gotext:#33253f;--off:#d9e4dc;--offtext:#56505c;--bar:#ff5a5f;--soft:#e2f3ec;--edge:#33253f;--rad:30px;--brad:999px;--font:Nunito,"Golos Text",system-ui,sans-serif}
+.loskut{--wall:#46607f;--tile:120px;--paper:#fff4dc;--text:#33253f;--go:#c4341b;--gotext:#fff;--off:#ddd3c1;--offtext:#5a5058;--bar:#c4341b;--soft:#f3e2bd;--edge:#33253f;--rad:8px;--brad:7px;--font:"Golos Text",system-ui,sans-serif}
+.kosmach{--wall:#3b2a4d;--tile:130px;--paper:#f4ecfb;--text:#2a1b38;--go:#7dffcf;--gotext:#1d2b2a;--off:#c9bdd6;--offtext:#50435e;--bar:#7a3fd0;--soft:#e2d3f2;--edge:#1c1127;--rad:16px;--brad:12px;--font:Rubik,"Golos Text",system-ui,sans-serif}
+
+.skin,#pick a{overflow-x:clip}
+.skin{background:var(--wall) center top/var(--tile);color:var(--text);font-family:var(--font);scroll-margin-top:0}
+.stage{position:relative;overflow:hidden;display:flex;flex-direction:column}
+.stage h2{--max:min(112px,17vh);max-width:1180px;margin:0 auto;padding:clamp(22px,4vh,44px) 16px 0}
+.stage svg{display:block;width:100%;height:clamp(230px,44vh,430px);margin-top:-6px}
+.rest{padding-top:26px;padding-bottom:52px;display:grid;gap:26px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.panel{position:relative;background:var(--paper);border:3px solid var(--edge);border-radius:var(--rad);padding:22px}
+.about{grid-column:1/-1}.about h3{font-size:24px;line-height:1.2;font-weight:800}.about p{margin-top:6px;max-width:76ch}
+.names{display:grid;gap:12px;align-content:center}.names h3{--max:50px}
+.shouts{display:grid;grid-template-columns:1fr;gap:4px;align-content:center;justify-items:center}
+.shout{position:relative;width:100%;display:grid;place-items:center;padding:20px 6%}
+.shout>svg{position:absolute;inset:0;width:100%;height:100%}.shout>p{position:relative;--max:92px}
+.label{font-size:15px;font-weight:700;margin-bottom:12px}
+
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+.btns figure{margin:0}.btns figcaption{font-size:14px;margin-top:11px;text-align:center}
+.b{position:relative;width:100%;min-height:54px;padding:10px 12px;font:700 17px/1.2 var(--font);color:var(--text);background:var(--paper);border:3px solid var(--edge);border-radius:var(--brad);box-shadow:0 5px 0 var(--edge);cursor:pointer;touch-action:manipulation}
+.b.go{background:var(--go);color:var(--gotext)}
+.b:active,.b.down{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}.b.down{background:var(--soft)}
+.b:disabled{background:var(--off);color:var(--offtext);border-color:var(--offtext);box-shadow:none;cursor:default}
+.b:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px var(--ink)}
+
+.card{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 16px;align-items:center}
+.card>img{width:92px;grid-row:span 2}.card h4{margin:0;align-self:end;font-size:21px;line-height:1.2;font-weight:800}.card p{align-self:start;font-size:16px;line-height:1.45}
+.card dl{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:0 10px;margin:14px 0 0}.card dl div{display:flex;flex-direction:column-reverse}
+.card dt{font-size:14px;line-height:1.3}.card dd{margin:0;font-size:27px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:16px;margin-top:12px;border:3px solid var(--edge);border-radius:9px;background:#fff;overflow:hidden}.bar i{display:block;width:62%;height:100%;background:var(--bar)}
+
+/* Лоскуты: строчка по краю. Космач: ковровая бахрома сверху и снизу панелей, по бокам главной кнопки */
+.loskut .panel::before,.loskut .b::before{content:"";position:absolute;inset:5px;border:2px dashed #33253f66;border-radius:4px;pointer-events:none}
+.loskut .b::before{inset:3px}.loskut .b.go::before{border-color:#ffffffa6}.loskut .b:disabled::before{border-color:#5a505866}
+.kosmach .panel::before,.kosmach .panel::after{content:"";position:absolute;left:12px;right:12px;height:10px;background:repeating-linear-gradient(90deg,#d9c6ee 0 5px,#0000 5px 10px)}
+.kosmach .panel::before{bottom:100%;margin-bottom:3px}.kosmach .panel::after{top:100%;margin-top:3px}
+
+@media(max-width:760px){#pick{grid-template-columns:1fr}.rest{grid-template-columns:minmax(0,1fr);gap:28px}.panel{padding:18px 16px}}
+@media(max-width:760px){.stage h2{--max:min(88px,20vh)}}
+@media(max-height:480px){.stage h2{--max:38px;padding-top:10px}.stage svg{height:calc(100vh - 96px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.kosmach .fur-art{column-gap:.75em}

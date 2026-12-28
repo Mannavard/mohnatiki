@@ -16,7 +16,7 @@ body{background:var(--wall);user-select:none;-webkit-user-select:none;-webkit-to
 
 #home{position:fixed;left:0;right:0;top:calc(62px + var(--t));padding:0 var(--r) 0 var(--l);text-align:center;pointer-events:none;height:calc(100% - 62px - var(--t));display:flex;flex-direction:column;align-items:center}
 #home h1{margin:0;max-width:1000px;--max:min(92px,8.5vh)}
-#quest{margin:6px 0;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:6px 16px}
+#quest{margin:12px 0 6px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:6px 16px}
 #quest img{width:22px;height:22px;vertical-align:-5px}
 #hint{margin:auto 0 12px;background:var(--ink);color:#fff;border-radius:999px;padding:9px 20px;font-weight:800;animation:nudge 1.4s ease-in-out infinite}
 #home nav{display:flex;gap:12px;margin-bottom:calc(20px + var(--b));pointer-events:auto}
@@ -44,4 +44,5 @@ dl{margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:5px 14px}dd{mar
 #fxbar{position:fixed;left:var(--l);top:calc(66px + var(--t));background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:5px 12px 8px;pointer-events:none}#fxbar[hidden]{display:none}#fxbar span{display:block;height:8px;border:2px solid var(--ink);border-radius:5px;overflow:hidden;margin-top:3px;background:#fff}#fxbar i{display:block;height:100%;background:var(--fill)}
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:8px}
 .album button{padding:2px;min-height:64px;border-width:2px;box-shadow:none;border-radius:10px;font-size:20px}.album button:disabled{background:var(--off)}.album button.in{background:var(--soft)}.album img{width:100%;display:block}.album small{font-size:13px}.album button.in:disabled{color:var(--ink);border-color:var(--ink);background:var(--gold)}
+@media(orientation:portrait){#home h1{--max:min(92px,6.4vh)}}
 @media(max-height:480px){#home{top:calc(12px + var(--t));height:calc(100% - 12px - var(--t));align-items:flex-end}#home h1{width:min(430px,100vw - 330px);margin:0 170px 0 0;--max:28px}#quest{margin-top:14px}#hint{margin-bottom:6px}#home nav{margin-bottom:calc(8px + var(--b))}#ctl button{min-height:62px}#ctl{padding-bottom:calc(8px + var(--b))}}
