@@ -18,30 +18,36 @@ const label = k => World.TRAITS.map((t, i) => `${t[0]}: ${t[1][k[i]]}`).join(', 
 const PERK = Object.fromEntries(World.PERKS.map(p => [p.id, p])), HELPS = { pohod: 'Поход', divan: 'Диван', games: 'Мини-игры', town: 'Стройка' }, cap = t => t[0].toUpperCase() + t.slice(1), art = k => svgURL(PROP[k].svg), isHero = k => World.HEROES.some(h => World.toKey(h.m) === k), house = b => svgURL(HOUSE[b.id]), now = () => Date.now();
 
 // ---- город ----
-const life = new Folk.Life(), beast = new Beast.Mob(life); let view = null, ready = false, held = null, note = null, noteT = 0, mark = performance.now(), saved = 0, picked = null, known = '', fresh = 0, job = null, jump = 0; // fresh: сколько новеньких ещё не вышло на карту. job: стройка на момент at, чтобы часы шли между подсчётами. jump: рывок, который ещё не показали
+const life = new Folk.Life(), beast = new Beast.Mob(life); let view = null, home1 = null /* экран корабля и переселение, ship-view.js */, treats = [] /* находки, о которых ещё не сказали */, ready = false, held = null, note = null, noteT = 0, mark = performance.now(), saved = 0, picked = null, known = '', fresh = 0, job = null, jump = 0, part = null, leapt = 0; /* part, leapt: то же самое для детали корабля */ // fresh: сколько новеньких ещё не вышло на карту. job: стройка на момент at, чтобы часы шли между подсчётами. jump: рывок, который ещё не показали
 const safe = () => ({ top: $('purse').getBoundingClientRect().bottom, bottom: innerHeight - $('hold').parentNode.getBoundingClientRect().top });
 // Сколько осталось прямо сейчас: одно число для полоски, шапки, низа и карточки
+const partLeft = () => part ? Math.max(0, part.left - Math.max(0, now() - part.at)) : 0;
 const left = () => job ? Math.max(0, job.left - Math.max(0, now() - job.at)) : 0;
 // Поля, где таймеру нельзя прятаться под кнопками. bottom: где кончается карта, floor: где начинаются холодильник и ополчение
-const keep = () => { const { top, bottom } = safe(), side = Math.max(...['daily', 'army', 'again'].map(id => $(id).offsetHeight)); return { top, bottom, floor: bottom + (side ? side + 10 : 0), left: 0, right: $('zoom').offsetWidth ? $('zoom').offsetWidth + 14 : 0 }; };
+const keep = () => { const { top: t0, bottom } = safe(), tag = $('rare').getBoundingClientRect(), top = tag.width && innerHeight > 480 ? tag.bottom : t0, side = Math.max(...['daily', 'army', 'again'].map(id => $(id).offsetHeight)); return { top, bottom, floor: bottom + (side ? side + 10 : 0), left: 0, right: $('zoom').offsetWidth ? $('zoom').offsetWidth + 14 : 0 }; };
 const passed = () => performance.now() - mark; // сколько игра открыта с прошлого подсчёта: эти часы не переводятся
 // Довести стройку до сейчас и записать
-function advance() { const live = passed(); mark = saved = performance.now(); const list = db.change(s => Town.tick(s, now(), live)); fresh += list.reduce((n, e) => n + (e.t === 'folk' ? e.n : 0), 0); jump += list.reduce((n, e) => n + (e.saved || 0), 0); return list; }
+function advance() { const live = passed(); mark = saved = performance.now(); const list = db.change(s => [...Town.tick(s, now(), live), ...Ship.tick(s, now(), live)]); fresh += list.reduce((n, e) => n + (e.t === 'folk' ? e.n : 0), 0); jump += list.reduce((n, e) => n + (e.saved || 0), 0); return list; }
 function paint() { // отдать карте свежее состояние
-  if (!ready) return; const s = db.s, t = Town.shelf(s), w = Town.look(s, now(), passed()), n = t.built.length, closed = {}; clock(w);
+  if (!ready || scene()) return; moved(Ship.space(db.s).n); const s = db.s, o = Ship.space(s), t = Town.shelf(s), w = Town.look(s, now(), passed()), n = t.built.length, closed = {}; clock(w);
   for (const l of TOWN.LANDS) if (l.open > n || held === l.id) closed[l.id] = l.open > n ? `Ещё ${plural(l.open - n, HOUSES)}` : l.name;
-  const key = JSON.stringify([t.built, w && [w.b, w.plot, w.stage], s.residents.length]); if (key !== known) { known = key; life.sync({ built: t.built, site: w && { b: w.b, plot: w.plot, stage: w.stage } }, s.residents.map(r => r.k), fresh); fresh = 0; }
+  const h = Ship.shelf(s), pw = Ship.look(s, now(), passed()); partClock(pw);
+  const key = JSON.stringify([t.built, w && [w.b, w.plot, w.stage], pw && [pw.p, pw.stage], s.residents.length, home1?.out.length]); if (key !== known) { known = key; const out = home1?.out || []; life.sync({ built: t.built, site: w && { b: w.b, plot: w.plot, stage: w.stage }, yard: pw && { p: pw.p, stage: pw.stage } }, s.residents.map(r => r.k).filter(k => !out.includes(k)), fresh); fresh = 0; }
   const m = Monster.shelf(s), st = m.st === 'here' && !m.shown ? 'none' : m.st; if (beast.st !== st || st === 'here' && beast.troop.length !== m.band.length) beast.set({ st, band: m.band, old: m.told }); // до показа прихода его на карте нет, а ополчение уже считается
-  view.wear = Object.fromEntries(t.built.map(x => [x.b, Town.wearing(s, x.b)?.id])); view.set({ cool: Daily.active(s) && Daily.shelf(s).set.length ? { done: Daily.tasks(s).map(t => t.done), ready: Daily.waiting(s) > 0 } : null, built: t.built, site: w && { ...w, cut: cut(s, w) }, can: w ? [] : Town.free(s).filter(p => p.land !== held).map(p => p.id), closed });
+  const z = Ship.shelf(s).asleep ? Ship.asleep(s).length : 0, used = z ? Ship.rooms(s) : [];
+  view.wear = Object.fromEntries(t.built.map(x => [x.b, Town.wearing(s, x.b)?.id])); view.bumps = Math.min(3, o.worlds.length); view.set({ planet: o.n, yard: { bumps: o.bumps, parts: h.parts.filter(x => !x.wait).map(x => x.p), wait: Ship.waiting(s)[0]?.p, now: pw?.p || null, p: pw?.done || 0, hot: Ship.waiting(s)[0]?.p || Next.part(s)?.id || null, ready: Next.sail(s) }, cool: Daily.active(s) && Daily.shelf(s).set.length ? { done: Daily.tasks(s).map(t => t.done), ready: Daily.waiting(s) > 0 } : null, built: t.built.map(x => ({ ...x, dark: z > 0 && !x.wait && !used.find(r => r.b === x.b)?.used })), wait: z ? { n: z, free: Ship.beds(s).free, face: Pods.face(Ship.asleep(s)[0]) } : null, site: w && { ...w, cut: cut(s, w) }, can: w ? [] : Town.free(s).filter(p => p.land !== held).map(p => p.id), closed });
 }
 // Стройка на сейчас. Время упало сильнее, чем прошло: это рывок, и карта его покажет. Причина любая: новенькие, роли, бонус, Ужасий, соседняя вкладка
 function clock(w) {
   if (!w) { job = null; jump = 0; return ticks(); }
   const gone = job?.b === w.b ? left() - w.left : 0, by = jump > 0 ? jump : gone > 1500 ? gone : 0; jump = 0; job = { b: w.b, left: w.left, at: now() }; if (by > 1000) view.marks.leap(by); ticks();
 }
+function partClock(w) { // то же для детали
+  if (!w) { part = null; leapt = 0; return; } const gone = part?.p === w.p ? partLeft() - w.left : 0, by = leapt > 0 ? leapt : gone > 1500 ? gone : 0; leapt = 0; part = { p: w.p, left: w.left, at: now() }; if (by > 1000) view.marks.leap(by, 'part'); const i = $('sheet').querySelector('[data-part-bar]'); if (i) i.style.width = w.done * 100 + '%';
+}
 // Живые цифры: всё с data-left показывает одно и то же время. Разметку не трогаем, меняем только текст
 const put = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
-function ticks() { if (job) for (const el of document.querySelectorAll('[data-left]')) put(el, span(left())); crew(); }
+function ticks() { if (job) for (const el of document.querySelectorAll('[data-left]')) put(el, span(left())); if (part) for (const el of document.querySelectorAll('[data-part-left]')) put(el, span(partLeft())); crew(); }
 // Бригада в шапке: занята (сколько осталось), ждёт стройку, зовёт открыть дом или отдыхает, когда город готов
 function crew() {
   const s = db.s, wait = Town.waiting(s)[0], [st, t, say] = wait ? ['ready', 'Готово', `${TOWN.build(wait.b).name} ждёт, когда его откроют. Показать`] : Town.shelf(s).site ? ['busy', Span.short(ready && job ? left() : Town.look(s, now(), passed()).left), `занята, осталось ${span(left())}. Показать стройку`] : Town.full(s) ? ['rest', 'Спит', 'город построен, отдыхает'] : ['free', 'Ждёт', 'свободна. Показать, где строить'];
@@ -53,13 +59,15 @@ function toSite() { const w = Town.shelf(db.s).site; if (!w) return; const p = T
 function toHouse(x) { const p = TOWN.PLOTS[x.plot]; view.fly(p.x, p.y - TOWN.build(x.b).h * .5, Math.max(Math.min(view.cam.z, 1.1), .7), .7); }
 // Открыть готовый дом: праздник, подарок и новая земля. Второй раз Town.open вернёт null
 function unwrap(id) {
-  const r = db.change(s => { const r = Town.open(s, id); if (r) World.count(s, 'visits'); return r; }); if (!r) return draw(); hints?.did('city.open'); const b = TOWN.build(id), p = TOWN.PLOTS[r.plot], land = TOWN.LANDS.find(l => l.id === r.land); note = null; toHouse(r); view.party(r.plot, id); life.party(r.plot); draw();
+  const r = db.change(s => { const r = Town.open(s, id); if (r) World.count(s, 'visits'); return r; }); if (!r) return draw(); hints?.did('city.open'); const gives = SHIP.PARTS.find(p => p.house === id && !Ship.has(db.s, p.id)), b = TOWN.build(id), p = TOWN.PLOTS[r.plot], land = TOWN.LANDS.find(l => l.id === r.land); note = null; toHouse(r); view.party(r.plot, id); life.party(r.plot); draw(); if (gives) setTimeout(() => { if (!view.carry && $('play').hidden) view.bring(gives.id, true); }, 1500); // из дома к кораблю летит контур детали: вот зачем он нужен
   tell(`Построили: ${b.name}`, `Внутри ${plural(r.gift, SOCKS)}. Нажми: что он умеет?`, house(b), 8, () => home(id, r.plot)); setTimeout(told, 8200);
   if (land) setTimeout(() => { if (document.hidden || !$('play').hidden || !$('veil').hidden || Battle.on || Town.shelf(db.s).site) return; view.fly(land.x, land.y, Math.min(view.cam.z, Math.max(.55, innerWidth / 900)), 1.1); tell(`Новая земля: ${land.name}`, 'Тут теперь можно строить', house(b), 6); }, 4200);
 }
 function events(list, away) {
   for (const e of list) {
     if (e.t === 'folk') { const who = e.n === 1 ? 'Новенький пришёл' : `Пришли новенькие: ${e.n}`; tell(e.saved > 1000 ? `${who} на стройку` : who, e.saved > 1000 ? `${e.fit ? `Как раз ${e.n === 1 ? TOWN.WORK.find(w => w.id === e.fit).one : 'те, кого не хватало'}! М` : 'М'}инус ${span(e.saved)}` : 'Теперь тут живут', monURL(World.toMon(db.s.residents.at(-1).k)), 7); }
+    if (e.t === 'rare') treats.push(e);
+    if (e.t === 'part') { const p = SHIP.part(e.p); note = null; $('live').textContent = `Готова деталь: ${p.name}. Её можно поставить на корабль`; paint(); if (!list.some(x => x.t === 'done') && $('veil').hidden && $('play').hidden) home1.near(); else home1.refresh(); }
     if (e.t === 'twins') tell('Двойники на подработке', `Огуречная контора записала ${plural(e.n, ['гостя', 'гостей', 'гостей'])}. Минус ${span(e.saved)}`, house(TOWN.build('jar')), 6);
     if (e.t === 'done') {
       const b = TOWN.build(e.b); held = e.land; note = null; $('live').textContent = `Готово: ${b.name}. ${away ? 'Достроили без тебя. ' : ''}Дом ждёт, когда его откроют`; paint(); toHouse(e); // земля открылась сразу, праздник и подарок ждут нажатия
@@ -74,15 +82,24 @@ function tell(title, text, img, sec = 5, open = null) { note = { title, text, im
 const need = no => `<span class="need"><span class="sr">Нужны ${no.ask}: ${no.have} из ${no.want}</span>${Trait.pic(no.t, no.v)}${'<i class="got"></i>'.repeat(no.have)}${'<i></i>'.repeat(no.want - no.have)}</span>`;
 let slotKey = '';
 function slot() {
-  const s = db.s, w = Town.look(s, now(), passed()), n = Town.built(s), wait = Town.waiting(s)[0]; if (note && performance.now() > noteT) note = null; let img, title, text, bar = null, cls = '';
+  const s = db.s, w = Town.look(s, now(), passed()), step = Next.step(s), go = Monster.ready(s) ? '' : 'go'; /* золотая кнопка одна: когда ополчение в сборе, это щекотка */ if (note && performance.now() > noteT) note = null; let img, title, text, bar = null, cls = '', time = 'data-left';
   if (note) ({ img, title, text } = note);
-  else if (wait) { const b = TOWN.build(wait.b); img = house(b); title = 'Открываем!'; text = ''; cls = Monster.ready(s) ? '' : 'go'; }
+  else if (step.do === 'open') { img = house(TOWN.build(step.b)); title = 'Открываем!'; text = ''; cls = go; }
+  else if (step.do === 'fit' || step.do === 'mend') { img = PartsArt.icon(step.p); title = step.do === 'fit' ? 'Ставим!' : 'Чиним!'; text = ''; cls = go; }
+  else if (step.do === 'up') { img = Pods.face(Ship.asleep(s)[0]); title = 'Подъём!'; text = ''; cls = go; }
+  else if (step.do === 'build') { img = house(TOWN.build(step.b)); title = 'Строим!'; text = Town.built(s) ? '' : 'Первый дом даром'; cls = go; }
+  else if (step.do === 'fly') { img = PartsArt.icon('button'); title = 'Заводим!'; text = ''; cls = go; }
   else if (w) { const b = TOWN.build(w.b); img = house(b); title = b.name; const no = Town.lack(s, b, Math.min(w.stage, 2))[0]; text = w.rewound ? 'Часы перевели назад. Стройка идёт, пока город открыт' : no ? need(no) : ''; bar = w.p; }
-  else if (n === TOWN.BUILDS.length) { img = house(TOWN.build('samovar')); title = 'Город построен'; text = 'Нажми на дом: он хочет обновку'; }
-  else { const b = TOWN.BUILDS.filter(b => !Town.has(s, b.id) && Town.buildOpen(s, b)).sort((a, b) => a.cost - b.cost)[0], lack = Town.price(s, b) - s.socks; img = house(b); title = lack > 0 ? b.name : 'Строим!'; text = lack > 0 ? `Нужно ещё ${plural(lack, SOCKS)}` : n ? '' : 'Первый дом даром'; cls = lack > 0 || Monster.ready(s) ? '' : 'go'; } // золотая кнопка одна: когда ополчение в сборе, это щекотка
-  const more = note ? !!note.open : !!(w || wait), key = title + text + cls + (bar == null) + more; if (key !== slotKey) { slotKey = key; $('slot').className = cls + (more ? ' more' : ''); $('slot').innerHTML = `<img src="${img}" alt=""><span><b>${title}</b>${text ? `<small>${text}</small>` : ''}${bar == null ? '' : '<span class="run"><span class="bar"><i></i></span><em data-left></em></span>'}</span>`; ticks(); } if (bar != null) $('slot').querySelector('.bar i').style.width = bar * 100 + '%';
+  else if (step.do === 'save') { const b = TOWN.build(step.b); img = house(b); title = b.name; text = `Нужно ещё ${plural(step.lack, SOCKS)}`; }
+  else if (step.do === 'savePart') { img = PartsArt.icon(step.p); title = SHIP.part(step.p).name; text = `Нужно ещё ${plural(step.lack, SOCKS)}`; }
+  else if (step.do === 'part') { const q = Ship.look(s, now(), passed()); img = PartsArt.icon(q.p); title = SHIP.part(q.p).name; text = ''; bar = q.done; time = 'data-part-left'; }
+  else { img = house(TOWN.build('samovar')); title = 'Город построен'; text = 'Нажми на дом: он хочет обновку'; }
+  const more = note ? !!note.open : !!(w || step.do !== 'save' && step.do !== 'rest' && step.do !== 'build'), key = title + text + cls + img.length + (bar == null) + more; if (key !== slotKey) { slotKey = key; $('slot').className = cls + (more ? ' more' : ''); $('slot').innerHTML = `<img src="${img}" alt=""><span><b>${title}</b>${text ? `<small>${text}</small>` : ''}${bar == null ? '' : `<span class="run"><span class="bar"><i></i></span><em ${time}></em></span>`}</span>`; ticks(); } if (bar != null) $('slot').querySelector('.bar i').style.width = bar * 100 + '%';
 }
-$('slot').onclick = () => { if (!ready) return; if (note?.open) { const f = note.open; note = null; slot(); f(); return; } const wait = Town.waiting(db.s)[0]; if (wait) return unwrap(wait.b); if (Town.shelf(db.s).site) return site(); hints?.did('city.plot'); const p = Town.free(db.s).sort((a, b) => Math.hypot(a.x - view.cam.x, a.y - view.cam.y) - Math.hypot(b.x - view.cam.x, b.y - view.cam.y))[0]; if (p) shop(p.id); };
+$('slot').onclick = () => { if (!ready) return; if (note?.open) { const f = note.open; note = null; slot(); f(); return; } const q = Next.step(db.s); if (q.do === 'open') return unwrap(q.b); if (q.do === 'fit') return fit(q.p); if (q.do === 'fly') return fly(); if (['mend', 'up', 'part', 'savePart'].includes(q.do)) { if (q.do === 'mend') hints?.did('city.part'); return home1.go(); } if (Town.shelf(db.s).site) return site(); hints?.did('city.plot'); const p = close(); if (p) shop(p.id); };
+const close = () => Town.free(db.s).sort((a, b) => Math.hypot(a.x - view.cam.x, a.y - view.cam.y) - Math.hypot(b.x - view.cam.x, b.y - view.cam.y))[0]; // ближайший свободный участок
+// Следующий дом: самый дешёвый из открытых
+const nextHouse = Next.house;
 
 const site = () => { hints?.did('city.site'); note = null; toSite(); slot(); works(); };
 $('crew').onclick = () => { if (!ready) return; const wait = Town.waiting(db.s)[0]; if (wait) return toHouse(wait); if (Town.shelf(db.s).site) return toSite(); const p = Town.free(db.s)[0]; if (p) view.fly(p.x, p.y - 40, Math.max(view.cam.z, .8), .7); else tell('Бригада спит', 'Всё уже построено', sign('hat'), 5); };
@@ -93,6 +110,8 @@ function draw() {
   $('games').innerHTML = (MORE.length ? GAMES.slice(0, 2) : GAMES).map(g => door(g, s)).join('') + (MORE.length ? `<button id="more" class="door" type="button"><img src="${MORE[0].img}" alt=""><span><b>Игры</b><small>Приносят носки</small></span></button>` : ''); // внизу всегда три кнопки, поэтому они влезают на 360 px
   $('warn').hidden = db.saved; if (!db.saved) $('warn').textContent = db.locked ? 'Сохранение из более новой версии игры. Здесь оно не изменится' : 'Браузер не разрешает сохранять. Прогресс пропадёт, когда закроешь страницу';
   const on = Daily.active(s) && Daily.shelf(s).set.length > 0, wait = on ? Daily.waiting(s) : 0; $('daily').hidden = !on; $('daily').className = wait ? 'wait' : ''; $('daily').querySelector('b').textContent = wait || ''; $('daily').setAttribute('aria-label', `Записки на холодильнике, выполнено ${on ? Daily.tasks(s).filter(t => t.done).length : 0} из 3${wait ? `. Можно забрать: ${wait}` : ''}`);
+  const sp = Ship.space(s), rr = $('rare'), later = treats.reduce((n, e) => n + e.n, late), seen = sp.rare - later; rr.hidden = !sp.found || !sp.shown && later > 0; /* находку сначала празднуем, потом считаем */ rr.querySelector('b').textContent = seen; rr.setAttribute('aria-label', `${cap(Rare.count(seen))}. Зачем они`);
+  const bb = $('bumps'); bb.hidden = !sp.bumps; bb.querySelector('b').textContent = sp.bumps; bb.setAttribute('aria-label', `${cap(Depart.plural(sp.bumps, SHIP.NAME.bumps))}. Звёздная карта`);
   const m = Monster.shelf(s), here = m.st === 'here' && m.shown, go = here && Monster.ready(s); $('army').hidden = !here; if (here) { $('army').className = go ? 'go' : ''; if (!$('army').firstElementChild.src) $('army').firstElementChild.src = Army.face(s); $('army').querySelector('b').textContent = go ? 'На щекотку!' : `${m.band.length} из ${m.need}`; $('army').querySelector('small').textContent = go ? 'Все в сборе' : 'Ополчение'; $('army').setAttribute('aria-label', go ? 'Ополчение в сборе. Начать щекотку' : `Ополчение против Ужасия: ${m.band.length} из ${m.need}. Где набирать`); }
   paint(); slot(); crew();
 }
@@ -105,17 +124,77 @@ function talkTo(a) {
 const toHero = e => { const b = e.target.closest('[data-hero]'), a = b && life.list.find(a => a.hero === b.dataset.hero); if (!a || !ready) return; if (!$('veil').hidden) shut(); view.fly(a.x, a.y - 40, Math.max(view.cam.z, .9), .6); if (a.st === 'in') tell(TOWN_NAMES[a.hero], 'Сейчас в доме, скоро выйдет', b.querySelector('img').src, 5); else meetFolk(a); };
 $('heroes').onclick = toHero; $('sheet').addEventListener('click', toHero);
 // Чем занят прямо сейчас и что умеет вообще
-const doing = a => a.st === 'work' && a.job ? `Сейчас ${Folk.jobOf(a.job).one}` : a.fresh > 0 ? 'Только приехал. Чемодан ещё тёплый' : '';
+const doing = a => (a.st === 'work' || a.st === 'yard') && a.job ? `Сейчас ${Folk.jobOf(a.job).one}` : a.fresh > 0 ? 'Только приехал. Чемодан ещё тёплый' : '';
 const skills = k => 'Умеет: ' + TOWN.CFG.STAGES.flatMap((_, i) => TOWN.workOf(k, i)).slice(0, 2).map(w => w.one).join(', ') + ' и ещё кое-что';
 const ON = {
-  folk: meetFolk, beast: pokeBeast, camp: () => army(), plot: id => { hints?.did('city.plot'); shop(id); }, site, timer: q => q.away ? toSite() : site(), cut: hurry, ready: q => q.away ? toHouse(q.b) : unwrap(q.b.b), left, keep, clear: () => $('veil').hidden && $('play').hidden && !Splash.on && !Battle.on && !document.querySelector('dialog[open]'), empty: () => { if (note) { note = null; slot(); } },
+  ship: () => home1.go(), folk: meetFolk, beast: pokeBeast, camp: () => army(), plot: id => { hints?.did('city.plot'); shop(id); }, site, fit: q => q.away ? home1.near() : fit(q.b.p), partLeft, timer: q => q.away ? toSite() : site(), cut: hurry, ready: q => q.away ? toHouse(q.b) : unwrap(q.b.b), left, keep, clear: () => $('veil').hidden && $('play').hidden && !Splash.on && !Battle.on && !scene() && !RareShow.on && !document.querySelector('dialog[open]'), empty: () => { if (note) { note = null; slot(); } },
   house: h => { if (h.wait) return unwrap(h.b); db.change(s => World.count(s, 'visits')); home(h.b, h.plot); told(); }, fridge: () => fridge(),
   land: l => { const n = l.open - Town.built(db.s); if (n > 0) tell(l.name, `Откроется, когда построишь ещё ${n}`, svgURL(PROP.dust1.svg), 5); },
 };
 $('zoom').onclick = e => { const z = e.target.closest('[data-z]'); if (z && ready) view.zoom(+z.dataset.z); };
 
 // ---- Ужасий: приход, сбор, щекотка и жизнь после. Правила в monster.js ----
-const calm = matchMedia('(prefers-reduced-motion:reduce)'), quiet = () => ready && !note && !Splash.on && !Battle.on && !document.hidden && $('play').hidden && $('veil').hidden;
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), quiet = () => ready && !note && !Splash.on && !Battle.on && !scene() && !RareShow.on && !view.carry && !document.hidden && $('play').hidden && $('veil').hidden;
+// Редкие находки за неделю подарков, дружбу и походы: правила выдают сами, здесь только записать и запомнить, что сказать
+const finds = () => events(db.change(s => Ship.tick(s, now(), 0)));
+let late = 0; // найдено, но ещё не показано: счётчик вырастет, когда вещь к нему прилетит
+// Праздник: город замирает, вещь разматывается в лучах. Откуда она, показывает картинка сверху
+const FROM = { fly: () => Depart.ship(), friend: () => Army.face(db.s), week: () => Fridge.img('fridge'), trip: () => monURL(World.HEROES.find(h => h.id === 'valenok').m), part: e => PartsArt.icon(e.p) };
+function found() {
+  const e = treats.shift(); if (!e) return false; const first = !db.s.space.shown; if (first) db.change(s => { Ship.space(s).shown = true; }); note = null; view.stop(); lock(true); late = e.n; if (!Monster.shelf(db.s).mute) Wake.Sound.play('find');
+  RareShow.play({ n: e.n, from: FROM[e.why]?.(e), first, calm: calm.matches, folk: [...World.HEROES.map(h => World.toKey(h.m)), ...db.s.residents.map(r => r.k).filter(k => !World.HEROES.some(h => World.toKey(h.m) === k)).slice(-4)].sort((a, b) => a[2] - b[2] || (a < b ? -1 : 1)), to: () => $('rare'), done: () => { late = 0; lock(!$('play').hidden); if ($('play').hidden) view.start(); draw(); const r = $('rare'); r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop'); $('slot').focus({ preventScroll: true }); e.then?.(); } }); return true;
+}
+// ---- корабль: чиним, ставим, пробуем завести ----
+let calmT = 0; /* до этого мига находку не показываем: пусть сначала станет видно, сколько времени сняли шишки */ const bonk = w => { const k = Town.shelf(db.s).swift || 1; return w && k > 1 ? w.left * (k - 1) : 0; }; // сколько сняли шишки: взлетает над полоской новой стройки
+function mend(id) { const was = advance(), ok = db.change(s => Ship.start(s, id, now())); mark = performance.now(); if (ok) { leapt += bonk(Ship.look(db.s, now(), passed())); if (leapt) calmT = performance.now() + 4200; hints?.did('city.part'); hints?.did('city.mend'); shut(); note = null; home1.near(); $('live').textContent = `Делаем: ${SHIP.part(id).name}`; } events(was); draw(); home1.refresh(); }
+// Деталь прилетает из своего дома, корабль подпрыгивает и выравнивается. Внутри каждой детали находка
+function fit(id) {
+  const r = db.change(s => Ship.open(s, id)); if (!r) { draw(); return; } hints?.did('city.fit'); if (!$('veil').hidden) shut(); note = null; home1.near(.7); view.carry = null; late = r.rare; const { x, y } = TOWN.WRECK;
+  view.bring(id, false, () => { const p = SHIP.part(id), last = !r.left; CrashArt.thud(); paint(); home1.sound('fit'); view.confetti(...CrashArt.spot(PartsArt.AT[id].x, PartsArt.AT[id].y)); view.shout(last ? 'ЦЕЛЫЙ!' : 'ПРИКРУТИЛИ!', x, y - 250); life.party(null, { x, y }, last ? SHIP.SAY.ready : SHIP.SAY.part); tell(p.name, p.what, PartsArt.icon(id), 6, () => home1.go());
+    late = 0; treats.push({ n: r.rare, why: 'part', p: id, then: last ? () => { home1.near(); tell('Корабль целый!', 'Гудит и просится вверх', PartsArt.icon('button'), 8, fly); } : null }); setTimeout(() => { if (note) noteT = Math.min(noteT, performance.now()); }, 3000); }); draw();
+}
+function spark() { const r = db.change(s => Ship.spark(s, now(), passed())); if (!r) return false; mark = performance.now(); leapt += r.saved; const list = advance(); $('live').textContent = `Учёных осенило. Деталь ближе на ${span(r.saved)}`; draw(); events(list); if (list.some(e => e.t === 'part')) shut(); return true; }
+// Отлёт делает шаг 7.11: он заменит эту функцию. Пока корабль честно подпрыгивает и садится, ничего не меняется
+// ---- отлёт: экран с двумя кучами, кнопку надо подержать. Запись одна и сразу целиком, сцена идёт по ней. Закрыл игру в любом кадре: мы уже на новой планете ----
+let away = null, home2 = 0; /* away: смотрим на колонию. home2: планета, под которую сброшено состояние страницы */ const scene = () => Crash.on || !!away;
+function fly() {
+  advance(); draw(); const s = db.s; if (!Ship.ready(s) || db.locked) return; home1.near(); const was = Ship.space(s).n; show(Depart.sheet(s), $('slot')); $('sheet').classList.add('fly');
+  Depart.hold($('sheet'), { calm: calm.matches, hum() { home1.sound('hum'); return null; }, done: () => launch(was) }); $('sheet').querySelector('[data-stay]').onclick = shut;
+}
+function launch(n) {
+  const live = passed(), was = Ship.space(db.s).bumps, r = db.change(s => Ship.depart(s, now(), n, live)); mark = saved = performance.now(); $('veil').hidden = true;
+  if (!r) { draw(); return Ship.space(db.s).n !== n ? back() : tell('Ещё не всё готово', 'Загляни к кораблю', PartsArt.icon('button'), 6, () => home1.go()); } // соседняя вкладка успела раньше
+  draw(); reel(r.colony, was, was + r.bumps, false);
+}
+// colony: запись колонии, null: только посадка. again: пересмотр, в сохранение не пишет ничего
+function reel(colony, was, now1, again) {
+  if (Crash.on || Battle.on || !ready) return; if (away) leaveColony(true); $('veil').hidden = true; note = null; paint(); hints?.touch(); film(false); lock(true); CrashArt.load().then(() => {
+    if (!$('play').hidden || document.querySelector('#crash')) return lock(!$('play').hidden); const o = Ship.space(db.s), greetBumps = sec => tell('Это мы уже умеем!', `Шишка на лбу. Строим в ${Depart.speed(Ship.boost(o.bumps))} раза быстрее`, Depart.knob(), sec, () => sky()); if (!again) greetBumps(60); /* полоска сразу своего роста: по ней камера посадки считает середину */ Sail.play({ view, colony, was, now: now1, trips: again ? Math.max(1, o.worlds.indexOf(o.worlds.find(w => w.n === colony.n)) + 1) : o.worlds.length, rows: [Ship.planet(o.n).toUpperCase()], home: Town.built(db.s) > 0, calm: calm.matches, mute: Monster.shelf(db.s).mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), short: again, done: () => {
+      lock(false); if (again) { view.start(); draw(); return sky(); } db.change(Ship.welcomed); back(); view.start(); life.talkT = 9; if (colony) treats.push({ n: SHIP.RARE.FLY, why: 'fly' }); draw(); const f = o.feats.at(-1), q = f && SHIP.FEATS.find(x => x.id === f); note = null;
+      greetBumps(7); if (q && o.feats.length >= o.worlds.length) setTimeout(() => { if ($('veil').hidden && $('play').hidden && !scene()) tell(`Открылось чудо: ${q.name}`, 'Нажми, посмотри', Depart.door(q.id), 12, () => sky(true)); }, 7400); $('slot').focus({ preventScroll: true });
+    } }); Splash.close();
+  });
+}
+const landing = () => !entered && !db.locked && Ship.space(db.s).hello === Ship.space(db.s).n, arrive = () => { const o = Ship.space(db.s); reel(null, o.bumps, o.bumps, false); };
+// Звёздная карта и гости. Чужой город только показываем: он из space.worlds, менять там нечего
+function sky(feats) { const s = db.s; show(Depart.sky(s, view), $('bumps')); $('sheet').classList.add('starry'); Depart.alive($('sheet'), s, view); if (feats === true) $('sheet').querySelector('.doors').scrollIntoView(); }
+$('sheet').addEventListener('click', e => { const b = e.target.closest('[data-world]'); if (b) visit(+b.dataset.world); });
+$('bumps').onclick = () => { if (ready) sky(); };
+function visit(i) {
+  const o = Ship.space(db.s), c = o.worlds[i]; if (!c || scene()) return; $('veil').hidden = true; note = null; hints?.touch(); const { x, y } = view.cam, z = view.cam.z, q = Sail.guest(c, { folk: a => q.life.poke(a), beast: () => q.life.beast.tickle() }); away = { back: [x, y, z], i }; CrashArt.stick(true); view.visit(q); document.documentElement.classList.add('away'); skinned(c.n);
+  const n = Sail.stay(c).length, el = document.createElement('section'); el.id = 'guest'; el.setAttribute('aria-label', `В гостях: ${c.name}`); el.innerHTML = `<h2>${c.name}</h2><p>${plural(c.built.length, HOUSES)}, ${plural(n, ['житель', 'жителя', 'жителей'])}${c.friend ? ' и Ужасий' : ''}</p><div><button type="button" data-reel>Как улетали</button><button type="button" class="go" data-home>Домой</button></div>`; document.body.append(el);
+  const s = view.safe(); view.cam.z = Math.max(view.min, Math.min(.6, innerWidth / 1100)); view.cam.x = TOWN.FIRE.x; view.cam.y = TOWN.FIRE.y - 60 + (el.offsetHeight - s.top) / 2 / view.cam.z; view.hold(); view.user = true; view.start();
+  el.querySelector('[data-home]').onclick = () => { leaveColony(); sky(); }; el.querySelector('[data-reel]').onclick = () => { const was = o.worlds.slice(0, i).reduce((n, w) => n + (w.bumps || 0), 0); reel(c, was, was + (c.bumps || 0), true); }; el.querySelector('[data-home]').focus({ preventScroll: true });
+}
+function leaveColony(quick) { if (!away) return; const [x, y, z] = away.back; away = null; $('guest')?.remove(); document.documentElement.classList.remove('away'); view.visit(null); view.cam.x = x; view.cam.y = y; view.cam.z = z; view.hold(); skinned(Ship.space(db.s).n); if (!quick) draw(); }
+addEventListener('keydown', e => { if (e.key === 'Escape' && away && $('veil').hidden) { leaveColony(); sky(); } });
+const skinned = n => { const q = Planet.look(n); CrashArt.wear(q); document.documentElement.style.setProperty('--land', q.rug[0]); };
+// Планета сменилась, в этой вкладке или в соседней: забыть всё, что страница помнила о старой
+function moved(n) { if (home2 && home2 !== n) { treats.length = 0; held = note = job = part = null; picked = null; known = slotKey = ''; fresh = jump = leapt = late = 0; home1?.stop(); life.home = null; for (const a of life.list) { a.say = null; a.fresh = 0; } view.poked = view.cheer = view.carry = null; view.bits = []; CrashArt.pose(Ship.shelf(db.s).parts.length, true); } if (home2 !== n) skinned(n); home2 = n; }
+// Бирка с находками: что это и на что их тратят
+$('rare').onclick = () => { if (!ready) return; const s = db.s, n = Ship.space(s).rare, R = SHIP.RARE, row = (img, t, c) => `<li><img src="${img}" alt=""><span>${t}</span><i class="pay"><img src="${svgURL(Rare.svg)}" alt="">${c}</i></li>`; show(`${head(cap(Rare.count(n)))}<div class="who1"><img src="${svgURL(Rare.svg)}" alt=""><p>${Rare.what}</p></div><ul class="spend">${row(Pods.cot, 'Раскладушка: ещё одна кровать', R.COT)}${row(YardArt.icon('sci'), `Озарение: деталь ближе на ${span(R.SPARK_MS)}`, R.SPARK)}</ul><div class="acts1"><button type="button" data-ship>К кораблю</button></div>`, $('rare')); };
+
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const army = () => { hints?.did('city.army'); const s = db.s, fr = Monster.friend(s); show(head(fr ? MONSTER.NAME.who : 'Ополчение') + (fr ? Army.friend(s) : Army.muster(s)), $('army').hidden ? $('slot') : $('army')); };
 $('army').onclick = army;
 function pokeBeast() { beast.tickle(); view.poked = beast; const s = db.change(s => { World.count(s, 'pokes'); return s; }), fr = Monster.friend(s); tell(fr ? 'Ужасий хохочет' : 'Ужасий, очень злой', fr ? 'Пузо сдалось первым' : `Одним пальцем не взять. Нужно ополчение`, Army.face(s), 6, army); }
@@ -131,18 +210,32 @@ function herald() {
 function battle(again) {
   const s = db.reload(), m = Monster.shelf(s); if (!again) hints?.did('city.tickle'); if (Battle.on || !ready || (again ? !Monster.friend(s) : !Monster.ready(s))) return draw(); $('veil').hidden = true; note = null; view.stop(); lock(true);
   Battle.play({ band: [...m.band], calm: calm.matches, mute: m.mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), done: () => {
-    lock(false); const list = advance(), won = !again && db.change(s => Monster.win(s, now())); draw(); view.start(); if (!won) { events(list); draw(); if (again) $('slot').focus({ preventScroll: true }); return; }
+    lock(false); const list = advance(), won = !again && db.change(s => Monster.win(s, now())); finds(); draw(); view.start(); if (!won) { events(list); draw(); if (again) $('slot').focus({ preventScroll: true }); return; }
     findBeast(.6); view.shout('ПОДРУЖИЛИСЬ!', beast.x, beast.y - 300); view.confetti(beast.x, beast.y - 200); life.party(null, beast, TALK.peace); tell('Ужасий остаётся жить в городе', `Держит крышу. Стройка быстрее на ${Math.round(MONSTER.CFG.HELP * 100 - 100)}%`, Army.face(db.s), 10, army); $('slot').focus({ preventScroll: true }); if (list.length) setTimeout(() => { events(list); draw(); }, 5000);
   } });
 }
 $('sheet').addEventListener('click', e => { if (e.target.closest('[data-battle]')) battle(false); else if (e.target.closest('[data-again]')) battle(true); else if (e.target.closest('[data-find]')) { shut(); findBeast(); } else if (e.target.closest('[data-camp]')) { shut(); view.fly(MONSTER.CAMP.x + 170, MONSTER.CAMP.y + 30, Math.max(.85, Math.min(1.1, innerWidth / 800)), 1); } else if (e.target.closest('[data-army]')) army(); });
 
+// Вступление «Крушение». Правило, кому показывать, в intro.js. Отметка пишется в конце или после пропуска: закрыл посреди, в следующий раз начнётся сначала.
+// Выключатель звука у катсцен города общий. Прогресс сцена не трогает: стройка, приход Ужасия и записки ждут, пока back() не позовут после неё
+let entered = false; const due = () => !entered && !db.locked && (db.saved || Splash.story) && Intro.need(db.s);
+function story(again) {
+  if (scene() || Battle.on || !ready) return; $('veil').hidden = true; note = null; paint(); hints?.touch(); lock(true); CrashArt.load().then(() => {
+    if (!$('play').hidden || document.querySelector('#crash')) return; Crash.play({ view, home: Town.built(db.s) > 0 || !!Town.shelf(db.s).site, calm: calm.matches, mute: Monster.shelf(db.s).mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), short: again, done: () => {
+      lock(false); if (!again) db.change(Intro.done); if (again) { const list = advance(); draw(); events(list); } else back(); if (!Town.built(db.s)) life.talkT = 9; /* облачко закрыло бы «+» первого дома */ view.start(); $(again ? 'again' : 'slot').focus({ preventScroll: true });
+    } }); Splash.close();
+  });
+}
+// Пересмотр: «?» показывает, что делать, и рядом ненадолго выезжает кнопка с падающим корабликом
+let filmT = 0; const film = on => { clearTimeout(filmT); $('film').hidden = !on; if (on) filmT = setTimeout(() => film(false), 9000); };
+$('film').onclick = () => { film(false); story(true); };
+
 // Подсказки показом: что и когда, решает teach.js. Пока идёт катсцена, открыта игра или камера едет, палец ждёт
-let hints = null; const busy = () => !ready || Splash.on || Battle.on || !$('play').hidden || !!view.trip || !!document.querySelector('dialog[open]');
-$('again').onclick = () => hints?.replay();
+let hints = null; const busy = () => !ready || RareShow.on || !!view.carry || Splash.on || Battle.on || scene() || !$('play').hidden || !!view.trip || !!view.chase || home1?.busy || !!document.querySelector('dialog[open]');
+$('again').onclick = () => { film(true); hints?.replay(); };
 
 // ---- окна ----
-function show(html, back) { $('sheet').innerHTML = html; $('veil').hidden = false; $('veil').back = back; $('veil').daily = false; $('sheet').scrollTop = 0; $('sheet').classList.remove('gifts'); Kit.cap($('sheet'), { close: true, socks: db.s.socks }); $('veil').querySelector('[data-close]').focus(); }
+function show(html, back) { $('sheet').innerHTML = html; $('veil').hidden = false; $('veil').back = back; $('veil').daily = false; $('sheet').scrollTop = 0; $('sheet').classList.remove('gifts', 'ship'); Kit.cap($('sheet'), { close: true, socks: db.s.socks }); $('veil').querySelector('[data-close]').focus(); }
 const head = t => `<h2 id="st">${t}</h2>`;
 function album() {
   const c = life.tally(), parts = [c.walk && `гуляют ${c.walk}`, c.work && `строят ${c.work}`, c.home && `по домам ${c.home}`, c.grass && `спят в траве ${c.grass}`].filter(Boolean).join(', ');
@@ -187,7 +280,7 @@ $('purse').onclick = purse; $('sheet').addEventListener('click', e => { if (e.ta
 const useful = (id, when) => `<div class="perk"><i>${HELPS[PERK[id].at]}</i><p>${when ? `<b>${when}:</b> ` : ''}${PERK[id].gives}</p></div>`;
 function home(id, plot) {
   const b = TOWN.build(id), n = life.list.filter(a => a.st === 'in' && a.plot === plot).length, g = PERK[id].at === 'town' ? null : { pohod: ['#pohod', 'В поход'], divan: ['divan/index.html', 'На диван'], games: MORE[0] && ['#', 'К играм'] }[PERK[id].at];
-  show(`${head(b.name)}<div class="who1 big1"><img src="${house(b)}" alt=""><p>${b.what}<br><b>${n ? `Дома ${n} из ${b.seats}` : 'Дома никого'}</b></p></div>${useful(id, 'Уже помогает')}${Town.full(db.s) ? wardrobe(id) : ''}${g ? `<div class="acts1">${g[0] === '#' ? '<button type="button" id="more">К играм</button>' : `<a class="btn" href="${g[0]}">${g[1]}</a>`}</div>` : ''}`, $('slot'));
+  show(`${head(b.name)}<div class="who1 big1"><img src="${house(b)}" alt=""><p>${b.what}<br><b>${n ? `Дома ${n} из ${b.seats}` : 'Дома никого'}</b></p></div>${ShipView.inside(db.s, id)}${useful(id, 'Уже помогает')}${Town.full(db.s) ? wardrobe(id) : ''}${g ? `<div class="acts1">${g[0] === '#' ? '<button type="button" id="more">К играм</button>' : `<a class="btn" href="${g[0]}">${g[1]}</a>`}</div>` : ''}`, $('slot'));
 }
 // Наряд для дома: следующий по кругу. Одна кнопка, одна обновка
 function wardrobe(id) {
@@ -199,17 +292,17 @@ $('sheet').addEventListener('click', e => {
 });
 const arcade = () => show(`${head('Во что играем?')}<div class="arcade">${[...MORE, GAMES[2]].map(g => door(g, db.s)).join('')}</div>`, $('more'));
 // Карточка участка: выбрать постройку, увидеть цену и время
-function shop(plot, keep) {
-  const s = db.s, list = TOWN.BUILDS.filter(b => !Town.has(s, b.id)), open = list.filter(b => Town.buildOpen(s, b)); if (!open.some(b => b.id === picked)) picked = (open.find(b => s.socks >= Town.price(s, b)) || open[0])?.id; const top = keep ? $('sheet').scrollTop : 0;
-  const cost = b => { const c = Town.price(s, b), lack = c - s.socks; return `<span class="cost"><i class="${lack > 0 ? 'few' : ''}" title="Цена"><img src="${pic('🧦')}" alt="Носки:">${c ? c.toLocaleString('ru') : 'даром'}</i><i title="Время"><img src="${sign('clock')}" alt="Время:">${span(Town.time(s, b))}</i></span>${lack > 0 ? `<em class="lack">Не хватает ${lack.toLocaleString('ru')}</em>` : ''}`; };
+function shop(plot, keep, want) {
+  if (want && Town.buildOpen(db.s, TOWN.build(want))) picked = want; const s = db.s, list = TOWN.BUILDS.filter(b => !Town.has(s, b.id)), open = list.filter(b => Town.buildOpen(s, b)); if (!open.some(b => b.id === picked)) picked = (open.find(b => s.socks >= Town.price(s, b)) || open[0])?.id; const top = keep ? $('sheet').scrollTop : 0;
+  const cost = b => { const c = Town.price(s, b), lack = c - s.socks; return `<span class="cost"><i class="${lack > 0 ? 'few' : ''}" title="Цена"><img src="${pic('🧦')}" alt="Носки:">${c ? c.toLocaleString('ru') : 'даром'}</i><i title="Время"><img src="${sign('clock')}" alt="Время:">${Town.shelf(s).swift > 1 ? `<s><span class="sr">без шишек </span>${span(Town.time(s, b) * Town.shelf(s).swift)}</s>` : ''}${span(Town.time(s, b))}</i></span>${lack > 0 ? `<em class="lack">Не хватает ${lack.toLocaleString('ru')}</em>` : ''}`; };
   show(`${head('Что строим?')}<p class="have">${Town.built(s) ? `<img src="${pic('🧦')}" alt="Носки:">${s.socks.toLocaleString('ru')}` : 'Первый дом даром'}</p>
-  <div class="shop" role="radiogroup" aria-label="Постройки">${list.map(b => { const ok = Town.buildOpen(s, b), lack = b.open - Town.built(s); return `<label class="${ok ? '' : 'shut'}"><input type="radio" name="b" value="${b.id}" ${b.id === picked ? 'checked' : ''} ${ok ? '' : 'disabled'}><img src="${house(b)}" alt=""><span><b>${b.name}</b>${ok ? `${cost(b)}<span class="tale"><small>${b.what}</small>${useful(b.id)}</span>` : `<small>Ещё ${plural(lack, HOUSES)}</small>`}</span></label>`; }).join('')}</div>
+  <div class="shop" role="radiogroup" aria-label="Постройки">${list.map(b => { const ok = Town.buildOpen(s, b), lack = b.open - Town.built(s); return `<label class="${ok ? '' : 'shut'}"><input type="radio" name="b" value="${b.id}" ${b.id === picked ? 'checked' : ''} ${ok ? '' : 'disabled'}><img src="${house(b)}" alt=""><span><b>${b.name}</b>${ok ? `${ShipView.offer(s, b)}${cost(b)}<span class="tale"><small>${b.what}</small>${useful(b.id)}</span>` : `${ShipView.offer({ ...s, ship: {} }, b)}<small>Ещё ${plural(lack, HOUSES)}</small>`}</span></label>`; }).join('')}</div>
   <div class="foot"><button id="dobuild" type="button" class="go"></button></div>`, $('slot'));
   const btn = () => { const b = TOWN.build(picked), lack = Town.price(s, b) - s.socks; $('dobuild').disabled = lack > 0; $('dobuild').textContent = lack > 0 ? `Не хватает: ${plural(lack, SOCKS)}` : 'Строим!'; };
   btn(); $('sheet').scrollTop = top; $('sheet').querySelector('.shop').onchange = e => { picked = e.target.value; btn(); };
-  $('dobuild').onclick = () => { advance(); const b = picked, ok = db.change(s => Town.start(s, plot, b, now())); mark = performance.now(); shut(); note = null; draw(); if (ok) { hints?.did('city.build'); const p = TOWN.PLOTS[plot]; view.fly(p.x, p.y - 60, Math.max(view.cam.z, .8)); $('live').textContent = 'Стройка началась'; told(); paint(); } };
+  $('dobuild').onclick = () => { advance(); const b = picked, ok = db.change(s => Town.start(s, plot, b, now())); mark = performance.now(); shut(); note = null; draw(); if (ok) { jump += bonk(Town.look(db.s, now(), passed())); if (jump) calmT = performance.now() + 4200; hints?.did('city.build'); const p = TOWN.PLOTS[plot]; view.fly(p.x, p.y - 60, Math.max(view.cam.z, .8)); $('live').textContent = 'Стройка началась'; told(); paint(); } };
 }
-const shut = () => { $('veil').hidden = true; $('veil').back?.focus({ preventScroll: true }); };
+const shut = () => { $('veil').hidden = true; $('veil').back?.focus({ preventScroll: true }); home1?.march(); };
 $('folk').onclick = album; $('veil').addEventListener('click', e => { if (e.target === $('veil') || e.target.closest('[data-close]')) shut(); });
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('veil').hidden) shut(); if (e.code === 'Tab' && !$('veil').hidden) { const f = [...$('veil').querySelectorAll('a,button:not(:disabled):not([hidden]),input:not(:disabled)')], i = e.shiftKey ? 0 : f.length - 1; if (document.activeElement === f[i]) { e.preventDefault(); f[f.length - 1 - i].focus(); } } });
 
@@ -231,7 +324,7 @@ $('sheet').addEventListener('click', e => {
   delete b.dataset.take; b.innerHTML = Kit.hop('Ням!'); $('live').textContent = [r.socks && `Забрали: ${plural(r.socks, SOCKS)}`, got].filter(Boolean).join('. ');
   // Носки уже записаны, дальше только показ. Закрыл окно раньше: ничего не потеряется
   Kit.fly($('sheet'), $('sheet').querySelector('.heap'), was, r.socks, pic('🧦'), () => {
-    const open = b.isConnected && !$('veil').hidden; if (r.cal?.t === 'guest') { const list = advance(); draw(); events(list); } draw(); if (!open) return; if (!r.chests.length) return fridge(got);
+    finds(); const open = b.isConnected && !$('veil').hidden; if (r.cal?.t === 'guest') { const list = advance(); draw(); events(list); } draw(); if (!open) return; if (!r.chests.length) return fridge(got);
     shut(); const { x, y } = TOWN.FRIDGE; view.fly(x + 40, y - 70, Math.max(view.cam.z, .8), .5); view.treat(); life.party(null, TOWN.FRIDGE, TALK.chest); tell(`В сундуке ${plural(r.chests.reduce((n, c) => n + c.socks, 0), SOCKS)}!`, `А ещё ${r.chests.at(-1).loot}`, Fridge.img('chest1'), 10, () => fridge(got));
   });
 });
@@ -247,8 +340,8 @@ const lock = on => { for (const el of document.querySelectorAll('header,main,foo
 function route() {
   leaving = false;
   const g = GAMES.find(g => g.frame && '#' + g.id === location.hash); $('play').querySelector('iframe')?.remove(); $('play').hidden = !g;
-  if (g) Splash.close(); Battle.stop(); lock(!!g);
-  if (!g) { cameFromHub = false; if (ready) { back(); view.start(); } else { db.reload(); draw(); } return; }
+  if (g) Splash.close(); RareShow.stop(); Battle.stop(); leaveColony(true); Crash.stop(); home1?.stop(); lock(!!g); film(false);
+  if (!g) { cameFromHub = false; if (ready && due()) { view.start(); story(false); } else if (ready && landing()) { view.start(); arrive(); } else if (ready) { back(); view.start(); } else { db.reload(); draw(); } return; }
   view?.stop(); $('veil').hidden = true; $('playname').textContent = g.name; const f = document.createElement('iframe'); f.title = g.name; f.allow = 'autoplay'; f.src = g.frame; $('play').append(f); f.focus();
 }
 for (const id of ['games', 'sheet']) $(id).addEventListener('click', e => { const to = e.target.closest('a')?.getAttribute('href'); if (to) hints?.did(to === '#pohod' ? e.target.closest('.ask') ? 'city.ask' : 'city.pohod' : to.startsWith('divan') ? 'city.divan' : 'city.games'); if (e.target.closest('a[href^="#"]')) cameFromHub = true; if (e.target.closest('#more')) arcade(); });
@@ -257,7 +350,7 @@ addEventListener('hashchange', route);
 addEventListener('message', e => { if (e.data === 'mohnatiki:home' && e.source === $('play').querySelector('iframe')?.contentWindow) $('back').click(); }); // кнопка «В город» внутри игры
 
 // Вернулись в город: досчитать стройку, встретить новеньких
-function back() { const away = passed() > 20000 || !ready, crowd = move(), list = advance(), daily = today(); db.change(s => Monster.arrive(s, now())); draw(); events(list, away); if (crowd) welcome(crowd); draw(); greet(daily, !list.length && !crowd); }
+function back() { entered = true; const away = passed() > 20000 || !ready, crowd = move(), list = (db.change(s => Ship.land(s, now())), advance()), daily = today(); db.change(s => Monster.arrive(s, now())); finds(); draw(); home1?.march(); events(list, away); if (crowd) welcome(crowd); draw(); greet(daily, !list.length && !crowd); }
 // Старая деревня переезжает: один раз. Рывка стройке эта толпа не даёт, просто рук становится больше
 const move = () => { const c = db.settle((s, c) => { const t = Town.shelf(s); if (t.folk) t.folk += c.folk.length; }); if (c) fresh += c.folk.length; return c; };
 function welcome(c) {
@@ -270,20 +363,21 @@ function arrived(c) {
 }
 setInterval(() => { if (ready && !document.hidden && $('play').hidden) ticks(); }, 200); // цифры не пропускают секунду и везде одинаковые
 setInterval(() => { // раз в секунду часы и полоска, запись раз в 10 секунд или когда пора сменить стадию
-  if (!ready || Splash.on || Battle.on || document.hidden || !$('play').hidden) return; const s = db.s, w = Town.look(s, now(), passed());
-  if (w && (w.p >= 1 || performance.now() - saved > 10000)) { const list = advance(); if (list.length) { db.change(s => Monster.arrive(s, now())); events(list); draw(); } }
-  if (seenDate !== World.today() || performance.now() - seenAt > 60000 || !Daily.shelf(s).date && Daily.active(db.s)) { const r = today(); if (r?.day || r?.gift) { draw(); if (Daily.shelf(db.s).used.length === 1) greet(r, false); } } else if (quiet() && !herald()) told();
+  if (!ready || Splash.on || Battle.on || RareShow.on || !entered || scene() || document.hidden || !$('play').hidden) return; const s = db.s, w = Town.look(s, now(), passed());
+  const q = Ship.look(s, now(), passed()); if ((w || q) && (w?.p >= 1 || q?.done >= 1 || performance.now() - saved > 10000)) { const list = advance(); if (list.length) { db.change(s => Monster.arrive(s, now())); events(list); draw(); } }
+  if (seenDate !== World.today() || performance.now() - seenAt > 60000 || !Daily.shelf(s).date && Daily.active(db.s)) { const r = today(); if (r?.day || r?.gift) { draw(); if (Daily.shelf(db.s).used.length === 1) greet(r, false); } } else if (quiet() && !home1.busy && !herald() && !home1.stroll() && (performance.now() < calmT || !found())) told();
   paint(); slot();
 }, 1000);
-document.addEventListener('visibilitychange', () => { if (!ready || Splash.on || !$('play').hidden) return; if (document.hidden) leave(); else if (!Battle.on) back(); });
-// Уходя, записываем сделанное. Достроенный дом не трогаем: праздник будет, когда игрок вернётся
-const leave = () => { db.reload(); if (Town.look(db.s, now(), passed())?.p < 1) advance(); if (Daily.active(db.s)) db.change(s => Daily.leave(s, now())); };
-addEventListener('pagehide', () => { if (ready && !Splash.on && $('play').hidden) leave(); });
-addEventListener('storage', e => { if (ready && $('play').hidden && (e.key === World.KEY || e.key === null)) { db.reload(); draw(); } }); addEventListener('pageshow', e => { if (e.persisted && Splash.on) Splash.close(); else if (e.persisted && ready && $('play').hidden) back(); });
-$('sockimg').src = pic('🧦'); $('crew').firstElementChild.src = sign('hat'); $('dailyimg').src = Fridge.img('fridge'); draw();
+document.addEventListener('visibilitychange', () => { if (!ready || Splash.on || !entered || !$('play').hidden) return; if (document.hidden) leave(); else if (!Battle.on && !scene()) back(); });
+// Уходя, записываем сделанное. Достроенный дом и готовую деталь не трогаем: праздник будет, когда игрок вернётся
+const leave = () => { db.reload(); const w = Town.look(db.s, now(), passed()), q = Ship.look(db.s, now(), passed()); if ((w || q) && !(w?.p >= 1) && !(q?.done >= 1)) advance(); if (Daily.active(db.s)) db.change(s => Daily.leave(s, now())); };
+addEventListener('pagehide', () => { if (ready && !Splash.on && entered && $('play').hidden) leave(); });
+addEventListener('storage', e => { if (ready && $('play').hidden && (e.key === World.KEY || e.key === null)) { db.reload(); draw(); } }); addEventListener('pageshow', e => { if (e.persisted && Splash.on) Splash.close(); else if (e.persisted && ready && entered && !scene() && $('play').hidden) back(); });
+$('sockimg').src = pic('🧦'); $('rare').firstElementChild.src = svgURL(Rare.svg); $('bumps').firstElementChild.src = Depart.knob(); $('crew').firstElementChild.src = sign('hat'); $('dailyimg').src = Fridge.img('fridge'); draw();
 // Под заставкой город уже рисуется и живёт, но стройку не досчитывает и ничего не празднует: всё это делает back(), когда она ушла
-lock(Splash.on); Splash.after = () => { lock(false); if (ready && $('play').hidden) back(); }; Splash.show();
+lock(Splash.on); Splash.after = () => { if (Crash.on) return; lock(false); if (ready && $('play').hidden) due() ? story(false) : landing() ? arrive() : back(); }; Splash.show();
 const font = Promise.race([document.fonts?.load('500 15px Rubik').catch(() => 0), new Promise(ok => setTimeout(ok, 2500))]); // шрифт завис: город открывается и без него
-Promise.all([TownView.load(), font]).then(() => { view = new TownView.View($('map'), life, ON, safe); ready = true; hints = Show.start({ db, scenes: () => Teach.scenes({ db, view, life, cut: w => cut(db.s, w), note: () => !!note }), busy }); if (Splash.on) { draw(); view.start(); Splash.city(); } else route(); if (!location.hash) document.body.classList.add('on'); FurText.warm(['ПОСТРОИЛИ!', 'ДОДИКИ', 'ПРИШЛИ!', 'СУНДУК!', 'Р-Р-Р!']); });
-globalThis.CITY = { db, life, get hints() { return hints; }, get view() { return view; }, refresh: () => back() }; // для проверок из консоли
+Promise.all([TownView.load(), font]).then(() => { view = new TownView.View($('map'), life, ON, safe); ready = true; home1 = ShipView.start({ db, life, view: () => view, calm: () => calm.matches, mute: () => Monster.shelf(db.s).mute === true, setMute: v => db.change(s => { Monster.shelf(s).mute = v; }), advance, draw, events, mend, fit, fly, spark, tell, show: h => show(h, $('slot')), hide: () => { $('veil').hidden = true; }, shut, shop: (plot, want) => shop(plot, false, want), unwrap, site, home, ticks, hints: () => hints, next: () => { const b = nextHouse(db.s), p = b && close(); return p ? { id: b.id, plot: p.id } : null; } });
+  hints = Show.start({ db, scenes: () => Teach.scenes({ db, view, life, cut: w => cut(db.s, w), note: () => !!note }), busy }); if (Splash.on) { draw(); if (Splash.story && due()) { view.start(); story(false); } else { view.start(); Splash.city(); } } else route(); if (!location.hash) document.body.classList.add('on'); FurText.warm(['ГОРОД', 'МОХНАТИКОВ', 'ПОСТРОИЛИ!', 'ПРИКРУТИЛИ!', 'ЦЕЛЫЙ!', 'ДОДИКИ', 'ПРИШЛИ!', 'СУНДУК!', 'Р-Р-Р!']); });
+globalThis.CITY = { db, life, get hints() { return hints; }, get view() { return view; }, get ship() { return home1; }, refresh: () => back() }; // для проверок из консоли
 }

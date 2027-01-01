@@ -45,6 +45,8 @@ const Daily = (() => {
     if (allDone(s) && !d.chest) d.due++; // вчерашний сундук не пропадает
     d.date = date; d.chest = false; d.told = 0; deal(s, date, games); return true;
   }
+  // Переехали на другую планету. Записки про старый город снимаем, turn() повесит новые, когда встанет первый дом. Сундук за новый набор будет новый, а выполненный, но не открытый не пропадает. Подарок привезёт who
+  function move(s, who) { if (!isObj(s.daily)) return; if (isObj(s.daily.gift)) s.daily.gift.who = who; const d = shelf(s); if (allDone(s) && !d.chest) d.due++; d.chest = false; d.set = []; d.told = 0; }
   // Сколько времени игрока не было. now считается от 1970 года, поэтому ни часовой пояс, ни летнее время его не трогают
   function away(s, now, isNew) {
     const d = shelf(s), gap = d.seen == null ? 0 : now - d.seen, top = Math.max(d.top ?? now, d.seen ?? now); d.seen = now; d.top = Math.max(top, now);
@@ -81,6 +83,6 @@ const Daily = (() => {
     const was = s.socks, gift = takeGift(s), cal = takeCal(s), chests = []; for (let c; c = openChest(s);) chests.push(c);
     return gift || cal || chests.length ? { gift, cal, chests, socks: s.socks - was } : null;
   }
-  return { shelf, active, tier, about, choose, tasks, allDone, visit, leave, ready, waiting, chestSocks, giftSocks, openChest, prize, week, takeCal, takeGift, takeAll };
+  return { shelf, active, tier, about, choose, move, tasks, allDone, visit, leave, ready, waiting, chestSocks, giftSocks, openChest, prize, week, takeCal, takeGift, takeAll };
 })();
 if (typeof module !== 'undefined') module.exports = Daily;

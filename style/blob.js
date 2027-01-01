@@ -60,7 +60,9 @@ const FurText = (() => {
   function legs(g, base, i, t) { g.strokeStyle = INK; g.lineWidth = .085; g.lineCap = g.lineJoin = 'round'; for (const side of [-1, 1]) { const s = calm ? 0 : Math.sin(t * 13 + i * 1.9 + (side > 0 ? 3.1 : 0)) * .1, x = side * .11; g.beginPath(); g.moveTo(x, base); g.lineTo(x + s, base + .26); g.lineTo(x + s + .11, base + .26); g.stroke(); } }
   const shout = (g, text, x, y, px, room = 1e9) => line(g, clean(text), x, y, px, room, '', { tilt: .05 });
   const number = (g, text, x, y, px, room, t = 0) => line(g, String(text), x, y, px, room, 'num', { legs: true, t });
+  // Где встанет каждая буква строки: середина от середины строки, в кеглях. Для тех, кто двигает буквы по одной
+  const cells = text => { const up = clean(text); let at = -wide(up) / 2; return [...up].map(c => { const step = c === ' ' ? .34 : glyph(c).w + GAP; at += step; return { c, x: at - step / 2 }; }); };
   // Приготовить буквы заранее, понемногу, чтобы первый крик не дёрнул игру
   function warm(texts) { face.then(() => { const all = [...new Set(texts.flatMap(t => { const u = clean(t), k = eyes(u); return [...u].map((c, i) => c === ' ' ? '' : c + '|' + k(i)); }))].filter(Boolean); (function some() { for (const q of all.splice(0, 2)) { const [c, k] = q.split('|'); stamp(c, '', k, false); stamp(c, '', '', true); } if (all.length) setTimeout(some, 16); })(); }); }
-  return { mount, shout, number, warm, all: (root = document) => root.querySelectorAll('[data-fur]').forEach(mount), jump: el => { el.classList.remove('fur-jump'); void el.offsetWidth; el.classList.add('fur-jump'); } };
+  return { mount, shout, number, cells, warm, all: (root = document) => root.querySelectorAll('[data-fur]').forEach(mount), jump: el => { el.classList.remove('fur-jump'); void el.offsetWidth; el.classList.add('fur-jump'); } };
 })();

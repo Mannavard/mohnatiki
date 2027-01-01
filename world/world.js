@@ -1,7 +1,7 @@
 // Общий мир мохнатиков: жители, носки, герои, счётчики за день. Ни DOM, ни картинок.
 // Все игры читают db.s и меняют мир только через db.change(). На Flutter это обычный класс Dart.
 const World = (() => {
-  const KEY = 'mohnatiki-world', VERSION = 4;
+  const KEY = 'mohnatiki-world', VERSION = 5;
   const TRAITS = [['Шкурка', ['малиновая', 'голубая', 'жёлтая']], ['Уши', ['круглые', 'острые', 'длинные']], ['Глаза', ['один', 'два', 'три']], ['Ноги', ['лапки', 'сапожки', 'колёса']]];
   const HEROES = [{ id: 'kisel', name: 'Кисель', m: [0, 0, 1, 0] }, { id: 'valenok', name: 'Валенок', m: [1, 1, 2, 1] }, { id: 'glaz', name: 'Глазунья', m: [2, 2, 0, 2] }];
   const HERO_MAX = 15, heroNeed = l => 10 + l * 8; // опыта до следующего уровня
@@ -16,8 +16,10 @@ const World = (() => {
   const freshTown = () => ({ built: [], site: null, folk: 0 });
   // monster: Ужасий и ополчение. Что внутри, знает hub/monster.js
   const freshMonster = () => ({ st: 'none', band: [] });
+  // ship: корабль на этой планете, space: какая планета по счёту, шишки, редкий предмет и прошлые миры. Что внутри, знает hub/ship.js
+  const freshSpace = () => ({ n: 1, bumps: 0, rare: 0, worlds: [], feats: [], album: {} });
   // residents в порядке прихода: { k: ключ вида, n: сколько раз встречен }. games: личное каждой мини-игры.
-  const fresh = () => ({ v: VERSION, socks: 0, heroes: Object.fromEntries(HEROES.map(h => [h.id, 0])), residents: HEROES.map(h => ({ k: toKey(h.m), n: 1 })), day: { date: '', n: {} }, total: {}, town: freshTown(), monster: freshMonster(), daily: {}, bonus: {}, games: {}, imported: {} });
+  const fresh = () => ({ v: VERSION, socks: 0, heroes: Object.fromEntries(HEROES.map(h => [h.id, 0])), residents: HEROES.map(h => ({ k: toKey(h.m), n: 1 })), day: { date: '', n: {} }, total: {}, town: freshTown(), monster: freshMonster(), ship: {}, space: freshSpace(), daily: {}, bonus: {}, games: {}, imported: {} });
 
   // ---- правила: функции меняют переданное состояние ----
   const has = (s, k) => s.residents.some(r => r.k === toKey(k));
@@ -61,8 +63,9 @@ const World = (() => {
   // ---- версии: STEPS[1] превратит сохранение версии 1 в версию 2 и так далее ----
   // 1 → 2: появился город. Он начинается с пустыря, а жители, носки и герои остаются как были
   // 2 → 3: вечные счётчики и ежедневное. То, что наиграно сегодня до обновления, тоже засчитывается
-  const STEPS = { 1: o => ({ ...o, town: isObj(o.town) ? o.town : freshTown() }), 2: o => ({ ...o, total: isObj(o.total) ? o.total : isObj(o.day) && isObj(o.day.n) ? { ...o.day.n } : {}, daily: isObj(o.daily) ? o.daily : {} }), 3: o => ({ ...o, monster: isObj(o.monster) ? o.monster : freshMonster() }) };
+  const STEPS = { 1: o => ({ ...o, town: isObj(o.town) ? o.town : freshTown() }), 2: o => ({ ...o, total: isObj(o.total) ? o.total : isObj(o.day) && isObj(o.day.n) ? { ...o.day.n } : {}, daily: isObj(o.daily) ? o.daily : {} }), 3: o => ({ ...o, monster: isObj(o.monster) ? o.monster : freshMonster() }), 4: o => ({ ...o, ship: isObj(o.ship) ? o.ship : {}, space: isObj(o.space) ? o.space : freshSpace() }) };
   // 3 → 4: монстр. Считаются только те, кто придёт после него, поэтому старые жители ополчение не наполняют
+  // 4 → 5: корабль. Город, жители и носки не меняются. Спящих рассадит Ship.land: рядом со старым городом спят только те, кого в нём ещё нет
   function migrate(o, steps = STEPS, to = VERSION) { while (o.v < to) { const v = o.v; o = steps[v](o); o.v = v + 1; } return o; }
   function tidy(o) { // чинит недостающие и битые поля, незнакомые не трогает
     const s = { ...fresh(), ...o }, list = Array.isArray(o.residents) ? o.residents : [];
@@ -70,8 +73,8 @@ const World = (() => {
     s.residents = []; for (const r of list) if (isObj(r)) note(s, r.k, num(r.n) || 1);
     for (const h of HEROES) if (!has(s, h.m)) note(s, h.m);
     s.day = isObj(o.day) && isObj(o.day.n) ? o.day : fresh().day;
-    if (!isObj(s.town)) s.town = freshTown(); if (!isObj(s.monster)) s.monster = freshMonster();
-    for (const k of ['games', 'imported', 'total', 'daily', 'bonus']) if (!isObj(s[k])) s[k] = {};
+    if (!isObj(s.town)) s.town = freshTown(); if (!isObj(s.monster)) s.monster = freshMonster(); if (!isObj(s.space)) s.space = freshSpace();
+    for (const k of ['games', 'imported', 'total', 'daily', 'bonus', 'ship']) if (!isObj(s[k])) s[k] = {};
     return s;
   }
 
@@ -154,6 +157,6 @@ const World = (() => {
     db.settle = also => { db.reload(); if (db.locked || Object.hasOwn(db.s.imported, 'crowd')) return null; return db.change(s => { const c = settle(s, read); if (c && also) also(s, c); return c; }); };
     load(); return db;
   }
-  return { KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, VILLAGE, settle, has, met, meet, earn, pay, train, level, count, counted, migrate, tidy, importOld, open };
+  return { KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, VILLAGE, queue, settle, has, met, meet, earn, pay, train, level, count, counted, migrate, tidy, importOld, open };
 })();
 if (typeof module !== 'undefined') module.exports = World;

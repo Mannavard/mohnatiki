@@ -37,8 +37,8 @@ const TALK = {
 const Talk = (() => {
   // where: { st, job, hero, house, fresh, wild }; last: недавно сказанное, чтобы не повторяться
   function pick(where, rng, last = []) {
-    const { st, job, hero, house, fresh, wild, scare } = where, r = rng(); let list = TALK.any;
-    if (fresh) list = TALK.fresh; else if (st === 'train') list = TALK.train; else if (st === 'ride') list = TALK.rider; else if (scare && r < .22) list = TALK.scared; else if (st === 'nap') list = TALK.nap; else if (st === 'work') list = hero && r < .25 ? TALK.hero[hero] : r < .8 && TALK.job[job] || TALK.site; else if (hero && r < .65) list = TALK.hero[hero];
+    const { st, job, role, hero, house, fresh, wild, scare } = where, r = rng(); let list = TALK.any;
+    if (role) list = (typeof SHIP !== 'undefined' ? SHIP : require('./ship-config.js')).SAY[role]; else if (fresh) list = TALK.fresh; else if (st === 'train') list = TALK.train; else if (st === 'ride') list = TALK.rider; else if (scare && r < .22) list = TALK.scared; else if (st === 'nap') list = TALK.nap; else if (st === 'work') list = hero && r < .25 ? TALK.hero[hero] : r < .8 && TALK.job[job] || TALK.site; else if (hero && r < .65) list = TALK.hero[hero];
     else if (st === 'fire' && r < .75) list = TALK.fire; else if (house && r < .7) list = TALK.house[house]; else if (wild && r < .35) list = TALK.wild;
     const ok = list.filter(t => !last.includes(t)), from = ok.length ? ok : list; return from[Math.floor(rng() * from.length)];
   }

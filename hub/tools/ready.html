@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Посмотреть отлёт</title>
+<!-- Пробный город, готовый к отлёту. Работает только на 127.0.0.1: у браузера это отдельное сохранение, настоящий город на localhost и на сайте не трогается -->
+<style>body{margin:0;padding:24px;background:#a893cf;color:#33253f;font:18px/1.45 system-ui,sans-serif}main{max-width:520px;margin:auto;padding:20px;border:4px solid #33253f;border-radius:26px;background:#fff7e8}h1{margin:0 0 8px;font-size:27px}button,a.b{display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:14px;border:3px solid #33253f;border-radius:18px;background:#ffd45e;color:inherit;font-size:19px;font-weight:700;line-height:1.2;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer}</style>
+<main><h1>Пробный отлёт</h1><div id="out"></div></main>
+<script src="../../world/world.js"></script><script src="../../world/shown.js"></script><script src="../config.js"></script><script src="../monster-config.js"></script><script src="../rules.js"></script><script src="../daily-config.js"></script><script src="../daily.js"></script><script src="../rare.js"></script><script src="../ship-config.js"></script><script src="../ship.js"></script>
+<script>
+const out = document.getElementById('out'), OWN = 'mohnatiki-try';
+function city(full) { // обычный построенный город или самый большой
+  const s = World.fresh(), t0 = Date.now() - 13 * 864e5, n = full ? 81 : 38; for (let i = 0; s.residents.length < n; i++) World.meet(s, (i * 37 % 81).toString(3).padStart(4, '0')); s.space = { intro: 1, found: true, shown: true, rare: 5, paid: { week: 0, trip: 9 } }; s.total = { flights: 30, trips: 9 }; s.games.divan = { flights: 30, best: 640, up: { sling: 2 } };
+  s.socks = full ? 9000 : 2400; Ship.land(s, t0); s.ship.asleep = []; s.ship.friend = true; s.ship.parts = SHIP.PARTS.map(p => ({ p: p.id, at: t0 })); s.town.built = TOWN.BUILDS.slice(0, 10).map((b, i) => ({ b: b.id, plot: [0, 1, 2, 4, 3, 5, 7, 6, 8, 9][i], at: t0 })); s.town.wear = { box: 1, boot: 2 }; s.monster = { st: 'friend', band: [] };
+  const day = n => new Date(Date.now() - n * 864e5).toLocaleDateString('sv'); s.daily = { used: [day(2), day(1)], date: day(1), clock: day(1), calDate: day(0), shown: day(0) }; // холодильник давно знаком
+  Town.shelf(s); Shown.shelf(s); for (const k in Shown.KEYS) s.shown.n[k] = Shown.need(k); return s;
+}
+if (location.hostname !== '127.0.0.1') out.innerHTML = '<p>Тут живёт настоящий город, его не трогаем.</p><p>Открой эту страницу по адресу <b>127.0.0.1</b>: там отдельное, пробное сохранение.</p>' + (location.hostname === 'localhost' ? `<a class="b" href="http://127.0.0.1:${location.port}${location.pathname}">Открыть пробный город</a>` : '');
+else {
+  const mine = localStorage.getItem(OWN), was = localStorage.getItem(World.KEY); out.innerHTML = `<p>Поставлю на адрес 127.0.0.1 город, у которого всё починено. Жёлтая кнопка внизу заведёт корабль.</p>${was && !mine ? '<p><b>Осторожно:</b> на 127.0.0.1 уже есть сохранение. Пробный город его заменит.</p>' : ''}<button data-go="0">Обычный город</button><button data-go="1">Самый большой: 81 житель</button>`;
+  out.onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; localStorage.setItem(World.KEY, JSON.stringify(city(b.dataset.go === '1'))); localStorage.setItem(OWN, '1'); location.href = '../../index.html'; };
+}
+</script></html>

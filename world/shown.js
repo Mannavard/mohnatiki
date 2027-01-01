@@ -6,8 +6,11 @@ const Shown = (() => {
   const total = (s, k) => num(isObj(s.total) ? s.total[k] : 0), own = (s, id) => isObj(s.games) && isObj(s.games[id]) ? s.games[id] : {}, list = a => Array.isArray(a) ? a.length : 0;
   const built = s => isObj(s.town) ? list(s.town.built) : 0, flights = s => num(own(s, 'divan').flights), rounds = (s, id) => num(own(s, id).rounds);
   const trips = s => Math.max(list(own(s, 'pohod').done), total(s, 'trips')), walked = s => trips(s) > 0 || num(own(s, 'pohod').home) > 0;
+  const mended = s => list(s.ship?.parts) > 0 || !!s.ship?.work;
   const KEYS = {
     'city.plot': [1, s => built(s) > 0 || !!s.town?.site], 'city.build': [1, s => built(s) > 0 || !!s.town?.site],
+    'city.ship': [1, s => num(s.ship?.woke) > 0], 'city.pod': [1, s => num(s.ship?.woke) > 0], 'city.beds': [1, s => num(s.ship?.woke) > 4],
+    'city.part': [1, mended], 'city.mend': [1, mended], 'city.fit': [1, s => list(s.ship?.parts) > 0],
     'city.divan': [1, s => flights(s) > 0], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0],
     'city.open': [1, s => built(s) > 1], 'city.site': [1, s => built(s) > 2], 'city.ask': [1, s => built(s) > 2], 'city.cut': [1, s => built(s) > 3],
     'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],

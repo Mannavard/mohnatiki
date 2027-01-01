@@ -61,6 +61,13 @@ const tests = {
   'версии обновляются по одной'() {
     const steps = { 1: o => ({ ...o, a: 1 }), 2: o => ({ ...o, b: o.a + 1 }) }; assert.deepEqual(W.migrate({ v: 1 }, steps, 3), { v: 3, a: 1, b: 2 }); assert.deepEqual(W.migrate({ v: 3, z: 0 }, steps, 3), { v: 3, z: 0 });
   },
+  'версии 1-4 открываются в 5: всё нажитое цело, появились корабль и космос'() {
+    for (let v = 1; v <= 4; v++) {
+      const old = { ...W.fresh(), v, socks: 77, heroes: { kisel: 30, valenok: 1, glaz: 2 }, residents: [...W.fresh().residents, { k: '1111', n: 4 }], day: { date: '2026-12-29', n: { flights: 3 } }, games: { divan: { best: 9 } }, later: 'да' }; delete old.ship; delete old.space; if (v < 4) delete old.monster; if (v < 3) { delete old.total; delete old.daily; } else old.total = { flights: 50 }; if (v < 2) delete old.town; else old.town = { built: [{ b: 'box', plot: 0, at: 1 }], site: null, folk: 4 };
+      const b = box({ [W.KEY]: old }), { s } = W.open(b); assert.equal(b.world.v, 5); for (const k of Object.keys(old)) if (!['v', 'games', 'imported'].includes(k)) assert.deepEqual(s[k], old[k], `${v}: ${k}`); assert.equal(s.games.divan.best, 9);
+      assert.deepEqual([s.ship, s.space], [{}, { n: 1, bumps: 0, rare: 0, worlds: [], feats: [], album: {} }]); const one = b.m.get(W.KEY); W.open(b); assert.equal(b.m.get(W.KEY), one);
+    }
+  },
   'недостающие поля дополняются, незнакомые остаются'() {
     const { s } = W.open(box({ [W.KEY]: { v: 1, socks: 3, later: 'да', residents: [{ k: '1111', n: 2 }] } })); assert.equal(s.socks, 3); assert.equal(s.later, 'да'); assert.equal(W.met(s, '1111'), 2); assert.equal(s.residents.length, 4); assert.equal(s.heroes.kisel, 0);
   },

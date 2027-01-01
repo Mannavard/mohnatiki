@@ -7,9 +7,12 @@
 <link rel="stylesheet" href="style/look.css">
 <link rel="stylesheet" href="style/kit.css">
 <link rel="stylesheet" href="hub/hub.css">
+<link rel="stylesheet" href="hub/ship.css">
+<link rel="stylesheet" href="hub/depart.css">
 </head>
 <body>
 <div id="splash" aria-hidden="true" hidden><i></i><div data-fur data-legs>Город</div><p class="sub">мохнатиков</p><p class="trio"></p></div>
+<script src="hub/intro.js"></script>
 <script src="hub/splash.js"></script>
 <h1>Город мохнатиков</h1>
 <main id="town"><canvas id="map" tabindex="0" role="application" aria-label="Карта города. Стрелки двигают, плюс и минус меняют размер. Стройка открывается кнопкой под картой"></canvas></main>
@@ -18,6 +21,8 @@
   <button id="folk" type="button" data-pelt data-r="24" data-tuft="6" data-step="10"></button>
   <button id="crew" type="button"><img alt=""><b></b></button>
   <button id="purse" type="button" data-sock><img id="sockimg" alt=""><b id="socks"></b></button>
+  <button id="rare" type="button" hidden><img alt=""><b></b></button>
+  <button id="bumps" type="button" hidden><img alt=""><b></b></button>
 </header>
 <p id="warn" role="status" hidden></p>
 <div id="zoom"><button type="button" class="chip" data-z="1.3" aria-label="Ближе">+</button><button type="button" class="chip" data-z="0.77" aria-label="Дальше">−</button></div>
@@ -25,6 +30,7 @@
   <button id="daily" type="button" hidden><img id="dailyimg" alt=""><b></b></button>
   <button id="army" type="button" hidden><img alt=""><span><b></b><small></small></span></button>
   <button id="again" class="sh-again" type="button" aria-label="Что делать: показать пальцем"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9Q7 4 12 4Q17 4 17 9Q17 12 12 14M12 20V20.1"/></svg></button>
+  <button id="film" class="chip" type="button" aria-label="Посмотреть ещё раз, как мы упали" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(38 24 24)"><path d="M6 17H28Q42 18 44 24Q42 30 28 31H6Z" fill="#fff" stroke="#33253f" stroke-width="3.500" stroke-linejoin="round"/><path d="M8 17L3 9H13L18 17Z" fill="#5fc6fb" stroke="#33253f" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="24" r="3" fill="#33253f"/><circle cx="26" cy="24" r="3" fill="#33253f"/></g><path d="M8 8Q14 4 20 6M38 8Q42 11 42 16" fill="none" stroke="#33253f" stroke-width="3" stroke-linecap="round"/></svg></button>
   <div id="hold" class="khold"><button id="slot" type="button" data-knit></button></div>
   <div id="face" class="kface"><nav id="games" aria-label="Игры"></nav></div>
 </footer>
@@ -54,15 +60,34 @@
 <script src="hub/art.js"></script>
 <script src="hub/beast-art.js"></script>
 <script src="hub/beast.js"></script>
+<script src="hub/planet.js"></script>
+<script src="hub/crash-plan.js"></script>
+<script src="hub/crash-art.js"></script>
+
+<script src="hub/pods-art.js"></script>
 <script src="hub/ground.js"></script>
 <script src="hub/beast-view.js"></script>
 <script src="hub/timer-view.js"></script>
 <script src="hub/view.js"></script>
 <script src="hub/fridge.js"></script>
 <script src="hub/monster.js"></script>
+<script src="hub/rare.js"></script>
+<script src="hub/ship-config.js"></script>
+<script src="hub/ship.js"></script>
+<script src="hub/next.js"></script>
+<script src="hub/parts-art.js"></script>
+<script src="hub/yard-art.js"></script>
+<script src="hub/yard-view.js"></script>
+<script src="hub/rare-show.js"></script>
 <script src="hub/battle-plan.js"></script>
 <script src="hub/battle.js"></script>
+<script src="hub/crash.js"></script>
+<script src="hub/sail-plan.js"></script>
+<script src="hub/sail.js"></script>
+<script src="hub/depart.js"></script>
 <script src="hub/army.js"></script>
+<script src="hub/wake.js"></script>
+<script src="hub/ship-view.js"></script>
 <script src="hub/teach.js"></script>
 <script src="hub/hub.js"></script>
 </body>

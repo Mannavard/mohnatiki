@@ -2,7 +2,7 @@
 //   голый: ни пользы домов, ни ежедневного, ни роликов. без роликов: обычная игра. с роликами: каждый день до потолка.
 // Полёты настоящие (физика дивана), Оркестр играет бот, поход оценён по карте. Бонусы и стройка идут через настоящие правила bonus.js и rules.js.
 // Пустой день: стройка идёт весь день, стадия не сменилась, а на следующий дом уже накоплено, то есть и копить не к чему.
-const fs = require('fs'), path = require('path'), { Worker, isMainThread, parentPort } = require('worker_threads'), src = f => fs.readFileSync(path.join(__dirname, '../../divan/js', f), 'utf8');
+const fs = require('fs'), path = require('path'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads'), src = f => fs.readFileSync(path.join(__dirname, '../../divan/js', f), 'utf8');
 const { CFG, UPS, UP_MAX, upCost, OBJ, Flight, rng, heroXP, heroLevel, guestLevel } = new Function(src('../../world/world.js') + src('config.js') + src('sim.js') + ';return {CFG,UPS,UP_MAX,upCost,OBJ,Flight,rng,heroXP,heroLevel,guestLevel}')();
 const W = require('../../world/world.js'), B = require('../../world/bonus.js'), P = require('../../games/purse.js'), { SONGS } = require('../../games/orkestr/js/rules.js'), { orkestr } = require('../../games/tools/bots.js'), T = require('../config.js'), R = require('../rules.js'), Y = require('../daily.js'), DTASK = require('../daily-config.js').task, M = require('../monster.js'), DAY = 864e5, HOUR = 36e5, DAYS = 35, PERK = W.perk;
 const MODES = [ // visits заходов в день, за день flights полётов, trips походов и rounds партий, share: доля носков в город, остальное в прокачку дивана
@@ -43,8 +43,8 @@ function play({ visits, flights, trips, rounds, share, skill, seed, help, gifts,
   const at = log.length === T.BUILDS.length ? log.at(-1).at / DAY - 9 / 24 : NaN, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), end = Math.min(DAYS, at || DAYS);
   return { done: at, log: log.map(x => ({ b: x.b, day: x.at / DAY - 9 / 24, long: x.long / DAY, n: x.n })), empty: days.filter(d => d.empty).length, idle: days.filter(d => d.idle).length, long: Math.max(...log.map(x => x.long)) / DAY, reels: mean(days.map(d => d.reels)), band: M.count(s), came: s.monster.at / DAY - 9 / 24, won: s.monster.won / DAY - 9 / 24, left: s.socks, sum, folk: s.residents.length };
 }
-module.exports = { play, MODES, KINDS };
-if (!isMainThread) parentPort.on('message', job => parentPort.postMessage({ job, res: play(job) }));
+module.exports = { play, fly, neighbour, MODES, KINDS, UPS, UP_MAX, upCost, heroXP, heroLevel };
+if (!isMainThread) workerData === 'pace' && parentPort.on('message', job => parentPort.postMessage({ job, res: play(job) }));
 else if (require.main === module) {
   const t0 = Date.now(), seeds = process.argv.slice(2).map(Number).filter(Boolean), SEEDS = seeds.length ? seeds : [1, 2, 3, 4, 5, 6], jobs = MODES.flatMap((m, i) => KINDS.flatMap((k, j) => SEEDS.map(seed => ({ ...m, ...k, seed, i, j })))), out = MODES.map(() => KINDS.map(() => [])), total = jobs.length; let ready = 0;
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length, f1 = x => x.toFixed(1).replace('.', ','), finish = () => {
@@ -56,5 +56,5 @@ else if (require.main === module) {
       const [, no, yes] = out[i].map(a => mean(a.map(x => x.done))), cut = 1 - yes / no; console.log(`   ролики ускоряют город на ${Math.round(cut * 100)}%`); check(cut >= .05 && cut <= .255, `${m.name}: ролики ускоряют на ${Math.round(cut * 100)}%, а надо от 5 до 25`); });
     console.log(`${bad ? `Не сошлось: ${bad}` : 'Стен и пустых дней нет, ролики в коридоре'}. ${f1((Date.now() - t0) / 1000)} с`); process.exitCode = bad ? 1 : 0;
   };
-  for (let i = 0; i < Math.min(total, Math.max(1, require('os').availableParallelism() - 2)); i++) { const w = new Worker(__filename), next = () => { const j = jobs.shift(); j ? w.postMessage(j) : w.terminate(); }; w.on('message', ({ job, res }) => { out[job.i][job.j].push(res); if (++ready === total) finish(); next(); }); w.on('error', e => { throw e; }); next(); }
+  for (let i = 0; i < Math.min(total, Math.max(1, require('os').availableParallelism() - 2)); i++) { const w = new Worker(__filename, { workerData: 'pace' }), next = () => { const j = jobs.shift(); j ? w.postMessage(j) : w.terminate(); }; w.on('message', ({ job, res }) => { out[job.i][job.j].push(res); if (++ready === total) finish(); next(); }); w.on('error', e => { throw e; }); next(); }
 }

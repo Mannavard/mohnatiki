@@ -1,0 +1,42 @@
+// Первое пробуждение крупно: крышка, зевок, вдох, пуф. И звуки корабля. Ничего не меняет: разбудили уже до показа.
+// Wake.play({ k, says: [зевок, пуф], calm, sound, done }). Нажатие перелистывает к концу. Звук молчит, если выключен звук сцен города
+const Wake = (() => {
+  const T = { lid: .55, yawn: 1.15, gasp: 2.75, puff: 3.7, hop: 4.15, end: 6.3 }, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = v => { v = clamp(v); return v * v * (3 - 2 * v); }, back = v => { v = clamp(v); return 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2; };
+  const COL = ['#ff6fae', '#5cc4ee', '#ffcb3d'], image = src => { const im = new Image(); im.src = src; return im; };
+  const Sound = (() => { // то же устройство, что в crash.js: до первого касания браузер звука не даёт
+    let ac, out, buf, dead = false, on = true; const ready = () => { if (!on || dead) return false; if (!ac) { if (!navigator.userActivation?.hasBeenActive) return false; try { ac = new (window.AudioContext || webkitAudioContext)(); out = ac.createGain(); out.gain.value = .6; out.connect(ac.createDynamicsCompressor()).connect(ac.destination); buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; dead = true; return false; } } if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; };
+    const env = (s, a, len, v) => { const q = ac.createGain(); q.gain.setValueAtTime(.0001, s); q.gain.linearRampToValueAtTime(v, s + a); q.gain.exponentialRampToValueAtTime(.0001, s + len); q.connect(out); return q; };
+    const tone = (f0, f1, len, v, type = 'triangle', d = 0, a = .012) => { const s = ac.currentTime + d, n = ac.createOscillator(); n.type = type; n.frequency.setValueAtTime(f0, s); n.frequency.exponentialRampToValueAtTime(f1, s + len); n.connect(env(s, a, len, v)); n.start(s); n.stop(s + len + .02); };
+    const noise = (fr, len, v, type = 'bandpass', d = 0, a = .01) => { const s = ac.currentTime + d, n = ac.createBufferSource(), b = ac.createBiquadFilter(); n.buffer = buf; n.loop = true; b.type = type; b.frequency.value = fr; n.connect(b).connect(env(s, a, len, v)); n.start(s, Math.random()); n.stop(s + len + .02); };
+    const S = { lid() { noise(2400, .4, .16, 'highpass', 0, .05); tone(300, 620, .22, .18, 'sine'); }, yawn() { tone(230, 420, .5, .13, 'triangle', 0, .15); tone(420, 150, .9, .12, 'triangle', .45, .05); }, gasp() { noise(1300, .8, .28, 'bandpass', 0, .6); }, puff(i = 0) { noise(900, .22, .4); tone(430 + i % 4 * 70, 1000 + i % 4 * 120, .14, .24, 'sine'); tone(150, 60, .18, .3, 'sine'); }, home() { [523, 659, 784].forEach((f, i) => tone(f, f * .995, .5, .13, 'sine', i * .09, .004)); }, no() { tone(210, 150, .22, .16, 'triangle'); tone(180, 120, .25, .14, 'triangle', .2); }, bed() { tone(260, 130, .12, .2, 'square'); noise(500, .14, .25, 'bandpass', .1); },
+      work() { [0, .16, .32].forEach((d, i) => { tone(900 + i * 130, 700 + i * 130, .07, .12, 'square', d); noise(2600, .06, .2, 'bandpass', d); }); }, fit() { tone(170, 50, .3, .42, 'sine'); noise(700, .2, .4); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .32, .14, 'triangle', .12 + i * .08)); }, idea() { [660, 880, 1320].forEach((f, i) => tone(f, f * 1.01, .4, .12, 'sine', i * .07)); }, find() { [523, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, f, 1.8, .09, 'sine', .35 + i * .22, .05)); }, hum() { tone(70, 128, 1.5, .28, 'sawtooth', 0, .5); tone(72, 130, 1.5, .2, 'triangle', 0, .5); noise(300, 1.6, .2, 'lowpass', 0, .6); } };
+    return { play(name, ...a) { if (ready()) try { S[name](...a); } catch (e) { dead = true; } }, mute(v) { on = !v; } };
+  })();
+  let el = null, stopIt = null;
+  function play({ k, says, calm, done }) {
+    stop(); const c = +k[0], box = el = document.createElement('div'); box.id = 'wake'; box.innerHTML = '<canvas aria-hidden="true"></canvas><p role="status"></p>'; document.body.append(box); const cv = box.firstChild, g = cv.getContext('2d'), say = box.lastChild, pics = Object.fromEntries(['z', 'yawn', 'gasp'].map(s => [s, image(svgURL(Pods.bust(k, s)))])), mon = image(monURL([...k].map(Number)));
+    let t = 0, was = performance.now(), on = true, step = ''; const ink = '#33253f', oval = (x, y, a, b, f, w = 0) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); if (f) { g.fillStyle = f; g.fill(); } if (w) { g.strokeStyle = ink; g.lineWidth = w; g.stroke(); } };
+    const end = () => { if (!on) return; on = false; box.remove(); el = null; stopIt = null; done(); }; stopIt = () => { on = false; box.remove(); el = null; stopIt = null; }; box.onclick = () => { if (t < T.puff) { t = T.puff; } else if (t > T.hop) end(); };
+    const beat = (name, text) => { if (step === name) return; step = name; if (name !== 'hop') Sound.play(name); if (text !== undefined) { say.textContent = text; say.className = text ? 'on' : ''; } };
+    function draw() {
+      const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } g.setTransform(d, 0, 0, d, 0, 0); g.lineJoin = g.lineCap = 'round';
+      // стена корабля: белая обшивка, полоса, заклёпки, снизу ковёр
+      g.fillStyle = '#e6eefb'; g.fillRect(0, 0, w, h); const fl = h * .8; g.fillStyle = '#cbd8ee'; for (let x = (w / 2) % 130 - 130; x < w; x += 130) g.fillRect(x, 0, 4, fl); g.fillStyle = '#2f9fa6'; g.fillRect(0, h * .3, w, 16); g.fillStyle = '#a893cf'; g.fillRect(0, fl, w, h); g.fillStyle = ink; g.fillRect(0, fl - 2, w, 5); g.fillStyle = '#9d86c6'; for (let x = (w / 2) % 90 - 90; x < w + 90; x += 90) { g.beginPath(); g.moveTo(x, fl + 44); g.lineTo(x + 45, fl + 22); g.lineTo(x + 90, fl + 44); g.lineTo(x + 45, fl + 66); g.fill(); }
+      const S = Math.min(w / 340, h / 560, 1.5), X = w / 2, Y = fl - 150 * S, R = 92, open = calm ? +(t > T.lid) : back((t - T.lid) / .5), out = ease((t - T.yawn) / .5), puffed = t >= T.puff + .08; g.save(); g.translate(X, Y); g.scale(S, S);
+      oval(0, 156, 120, 20, '#33253f38'); g.fillStyle = '#fffdf6'; g.strokeStyle = ink; g.lineWidth = 6; g.beginPath(); g.roundRect(-122, -128, 244, 282, 96); g.fill(); g.stroke(); g.fillStyle = COL[c]; g.beginPath(); g.roundRect(-70, 112, 140, 22, 11); g.fill(); g.lineWidth = 4; g.stroke(); oval(0, -14, R + 8, R + 8, '#a9b8d8', 5); oval(0, -14, R, R, puffed ? '#57507f' : '#ffe9a8', 5);
+      const breathe = calm ? 0 : Math.sin(t * 3) * .015, state = t < T.yawn ? 'z' : t < T.gasp ? 'yawn' : 'gasp', im = pics[state];
+      if (!puffed && im.complete) { const q = clamp((t - T.gasp) / (T.puff - T.gasp)), k1 = calm ? 1 : (1 + .28 * out) * (1 + (state === 'gasp' ? .2 * ease(q) : breathe)), shake = !calm && q > .7 && q < 1 ? Math.sin(t * 70) * 3 : 0, W = 198, H = 198 * 132 / 120; g.save(); g.beginPath(); g.arc(0, -14, R - 2, 0, 7); if (out > .05) g.rect(-400, -700, 800, 712); g.clip(); // высунулся из окна: ниже рамы его не видно
+        g.translate(shake, 62 + out * 16); g.scale(k1, k1); g.drawImage(im, -W / 2, -H * .82, W, H); g.restore(); }
+      // стеклянная крышка откидывается вверх
+      g.save(); g.translate(0, -14 - R - 4); g.rotate(-open * .5); g.translate(0, (R + 4) * (1 - open * 1.1)); g.scale(1, 1 - .72 * open); oval(0, 0, R + 2, R + 2, '#bfeaff66', 5); g.strokeStyle = '#ffffffd0'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, R * .76, 3.5, 4.5); g.stroke(); g.restore();
+      if (puffed && mon.complete) { const q = calm ? 1 : back((t - T.puff - .08) / .45), jump = calm ? 0 : Math.abs(Math.sin(Math.max(0, t - T.hop) * 5.2)) * 34 * (t > T.hop ? 1 : 0), y = ease((t - T.hop) / .4) * 74; g.translate(0, 76 + y - jump); const sq = calm ? 1 : 1 - (jump < 6 && t > T.hop ? .07 : 0); g.scale(q * (2 - sq), q * sq); g.drawImage(mon, -100, -250, 200, 200 * 92 / 72); }
+      g.restore(); CrashArt.puff(g, X, Y - 10 * S, 128 * S, calm ? 0 : (t - T.puff) / .85, '#fff4fa', COL[c]);
+    }
+    requestAnimationFrame(function loop(now) {
+      if (!on) return; requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (now - was) / 1000)); was = now; if (document.hidden) return; t += dt; if (t >= T.end) return end();
+      if (t >= T.hop) beat('hop', says[1]); else if (t >= T.puff) beat('puff', ''); else if (t >= T.gasp) beat('gasp', ''); else if (t >= T.yawn) beat('yawn', says[0]); else if (t >= T.lid) beat('lid'); draw();
+    });
+  }
+  const stop = () => stopIt?.();
+  return { play, stop, Sound, T, get on() { return !!el; } };
+})();

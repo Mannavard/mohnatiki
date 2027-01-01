@@ -1,6 +1,7 @@
 // Поход и общий мир: лагерь и дошедшие. Ни DOM, ни правил. Полка игры: games.pohod.
 // camp: кто ждёт в лагере (ключи). Пока отряд в пути, он тоже записан здесь: закрыл страницу, никто не потерялся.
 // home: сколько всего дошло за все походы. last: кто дошёл в последнем. done: номера засчитанных походов.
+// gone: seed похода, начатого на прошлой планете. Дошли в забытой вкладке уже после отлёта: эти остались там.
 // road: карта незаконченного похода, { seed, took: [узлы, где носки уже забрали] }. Закрыл страницу посреди пути: карта та же, второй раз носки не дают.
 const Camp = (() => {
   const W = typeof World !== 'undefined' ? World : require('../../world/world.js');
@@ -26,7 +27,7 @@ const Camp = (() => {
   // Отряд дошёл. Один номер похода засчитывается один раз. Ответ: [{ k, isNew, n }] или null, если уже засчитан.
   // Если стоит Коробка «Не бросать», последним в списке один отставший из лагеря, boxed: true. Сначала берём вид, которого в городе ещё нет
   function arrive(s, id, party, seed) {
-    const g = shelf(s); if (g.done.includes(id)) return null; if (g.road && g.road.seed === seed) delete g.road;
+    const g = shelf(s); if (g.done.includes(id) || seed !== undefined && seed === g.gone) return null; if (g.road && g.road.seed === seed) delete g.road;
     g.done = [...g.done, id].slice(-KEEP); W.count(s, 'trips'); if (!party.length && !W.perk(s, 'box')) return [];
     const boxed = W.perk(s, 'box') ? late(s, g, party) : null; g.last = [...party.map(W.toKey), ...(boxed ? [boxed] : [])]; g.home += g.last.length;
     const out = g.last.map(k => { const at = g.camp.indexOf(k); if (at >= 0) g.camp.splice(at, 1); const isNew = W.meet(s, k); return { k, isNew, n: W.met(s, k) }; });

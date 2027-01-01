@@ -26,10 +26,12 @@ const TownView = (() => {
     layer(q => { q.fillStyle = '#ff8fb5'; q.fillRect(0, 0, w, h); q.fillStyle = '#fff4dc'; for (let y = 20, i = 0; y < h; y += 46, i++) for (let x = i % 2 ? 30 : 58; x < w; x += 58) { q.beginPath(); q.arc(x, y, 11, 0, TAU); q.fill(); } q.strokeStyle = '#d9628c'; q.lineWidth = 7; for (let i = 1; i < 5; i++) { q.beginPath(); q.moveTo(w * i / 5, h * .55); q.quadraticCurveTo(w * i / 5 + 14, h * .8, w * i / 5 - 6, h); q.stroke(); } for (const [col, k] of [[INK, 46], ['#ffc531', 34]]) { q.fillStyle = col; q.fillRect(w / 2 - k / 2, 0, k, h); q.fillRect(0, h * .56 - k / 2, w, k); } }, 7); return c;
   }
 
+  const NOBODY = { list: [], beast: null, top: 1, step() {}, talking: () => [], canSay: () => false }, REAL = ['ground', 'props', 'key', 'built', 'site', 'can', 'cool', 'life', 'yard'], MINE = [...REAL, 'planet', 'skin', 'wear', 'ship', 'on', 'wait', 'closed', 'fade', 'born', 'glow', 'off', 'bits', 'cheer', 'carry', 'poked', 'box1', 'bumps'];
+
   class View {
-    // on: { plot(id), house(x), folk(a), site(), land(l), empty(), timer(q), cut(), ready(q), left(): сколько мс осталось, clear(): карту ничто не закрывает, keep(): поля для таймера }, safe(): сколько пикселей сверху и снизу занято кнопками
+    // on: { ship(): нажали на корабль, plot(id), house(x), folk(a), site(), land(l), empty(), timer(q), cut(), ready(q), left(): сколько мс осталось, clear(): карту ничто не закрывает, keep(): поля для таймера }, safe(): сколько пикселей сверху и снизу занято кнопками
     constructor(cv, life, on, safe) {
-      Object.assign(this, { cv, life, on, safe, g: cv.getContext('2d', { alpha: false }), cam: { x: FIRE.x, y: FIRE.y - 60, z: .7 }, built: [], site: null, props: [], bits: [], fade: {}, born: {}, puffs: {}, time: 0, run: false, dpr: Math.min(devicePixelRatio || 1, 2), ms: [], chips: [], user: false, vel: null, off: {} }); this.marks = new TimerView.Marks(this);
+      Object.assign(this, { cv, life, on, safe, g: cv.getContext('2d', { alpha: false }), cam: { x: FIRE.x, y: FIRE.y - 60, z: .7 }, built: [], site: null, props: [], bits: [], fade: {}, born: {}, puffs: {}, time: 0, run: false, dpr: Math.min(devicePixelRatio || 1, 2), ms: [], chips: [], glow: {}, user: false, vel: null, off: {}, ship: true /* корабль уже на ковре */, skin: Planet.look(1), bumps: 0 /* шишек на лбу у каждого героя */ }); this.marks = new TimerView.Marks(this);
       life.canSay = (a, text) => this.fits(a, text); this.input(); new ResizeObserver(() => this.size()).observe(cv); this.size(true);
     }
     size(first) {
@@ -37,19 +39,40 @@ const TownView = (() => {
       this.min = Math.max(this.w / W, this.h / H); if (first || !this.user) { c.z = clamp(Math.min(this.w / 640, this.h / 640), .5, 1.1); this.look(FIRE.x, FIRE.y - 75); } this.hold(); this.draw();
     }
     look(x, y) { const s = this.safe(); this.cam.x = x; this.cam.y = y + (s.bottom - s.top) / 2 / this.cam.z; this.hold(); }
-    hold() { const c = this.cam; c.z = clamp(c.z, this.min, Math.max(MAXZ, this.min)); const a = this.w / 2 / c.z, b = this.h / 2 / c.z; c.x = clamp(c.x, a, W - a); c.y = clamp(c.y, b, H - b); }
+    // Низ карты закрыт кнопками, поэтому вниз можно сдвинуть чуть дальше края ковра: иначе корабль и его бригада остаются под ними
+    low(z) { return H + this.safe().bottom / z; }
+    hold() { const c = this.cam; c.z = clamp(c.z, this.min, Math.max(MAXZ, this.min)); const a = this.w / 2 / c.z, b = this.h / 2 / c.z; c.x = clamp(c.x, a, W - a); c.y = clamp(c.y, b, this.low(c.z) - b); }
     // Плавно переехать к точке
-    fly(x, y, z = this.cam.z, sec = .8) { const c = this.cam, s = this.safe(), from = { ...c }; z = clamp(z, this.min, MAXZ); this.user = true; this.vel = null; this.trip = { t: 0, sec: soft.matches ? .01 : sec, from, to: { x: clamp(x, this.w / 2 / z, W - this.w / 2 / z), y: clamp(y + (s.bottom - s.top) / 2 / z, this.h / 2 / z, H - this.h / 2 / z), z } }; }
+    fly(x, y, z = this.cam.z, sec = .8) { this.chase = null; const c = this.cam, s = this.safe(), from = { ...c }; z = clamp(z, this.min, MAXZ); this.user = true; this.vel = null; this.trip = { t: 0, sec: soft.matches ? .01 : sec, from, to: { x: clamp(x, this.w / 2 / z, W - this.w / 2 / z), y: clamp(y + (s.bottom - s.top) / 2 / z, this.h / 2 / z, this.low(z) - this.h / 2 / z), z } }; }
+    // Бежать камерой за мохнатиком, пока он не войдёт в дом. who() отдаёт его или undefined, если ещё не вышел. Касание карты отпускает
+    follow(who, sec = 1.5) { this.chase = { who, t: 0, sec }; }
     zoom(k, sx = this.w / 2, sy = this.h / 2) { const c = this.cam, x = c.x + (sx - this.w / 2) / c.z, y = c.y + (sy - this.h / 2) / c.z; c.z = clamp(c.z * k, this.min, Math.max(MAXZ, this.min)); c.x = x - (sx - this.w / 2) / c.z; c.y = y - (sy - this.h / 2) / c.z; this.user = true; this.trip = null; this.hold(); }
     sx(x) { return (x - this.cam.x) * this.cam.z + this.w / 2; } sy(y) { return (y - this.cam.y) * this.cam.z + this.h / 2; }
 
     // ---- состояние мира ----
-    // site: { b, plot, p, stage, cut (сколько снимет ускорение, текст или null) }; built: у неоткрытого дома wait; can: участки, где можно строить; closed: { земля: подпись }
+    // site: { b, plot, p, stage, cut (сколько снимет ускорение, текст или null) }; built: у неоткрытого дома wait; can: участки, где можно строить; closed: { земля: подпись }; planet: номер планеты, от него окраска
     set(state) {
-      const key = state.built.map(b => b.b + b.plot).join(); Object.assign(this, state);
-      if (key !== this.key) { const old = this.props, first = this.key === undefined; this.key = key; this.scale ??= Math.min(1.5, Math.max(1.15, this.dpr * .75)); this.ground = Ground.paint(this.built, this.scale, this.ground); this.props = Ground.props(this.built); if (!first) this.props.forEach((p, i) => { if (old[i] && old[i].kind !== p.kind) p.t = -Math.random() * .8; }); }
+      if (state.planet) this.skin = Planet.look(state.planet); const key = this.skin.id + ':' + state.built.map(b => b.b + b.plot).join(), sail = this.yard === undefined; Object.assign(this, state); if (state.yard && !this.carry) CrashArt.pose(state.yard.parts.length, sail);
+      if (key !== this.key) { const old = this.props, first = this.key === undefined; this.key = key; this.scale ??= Math.min(1.5, Math.max(1.15, this.dpr * .75)); this.ground = Ground.paint(this.built, this.scale, this.ground, this.skin); this.props = Ground.props(this.built); if (!first) this.props.forEach((p, i) => { if (old[i] && old[i].kind !== p.kind) p.t = -Math.random() * .8; }); }
       for (const l of LANDS) this.fade[l.id] ??= state.closed[l.id] ? 1 : 0;
       if (state.site && this.site) wooden(state.site.b);
+    }
+    // Вступление: на время спрятать город, останется пустырь без жителей. Потом вернуть всё как было, дома выскакивают по одному
+    bare(on) {
+      if (on === !!this.hid) return; if (on) { this.hid = Object.fromEntries(REAL.map(k => [k, this[k]])); this.life = NOBODY; if (this.built.length) { this.ground = undefined; this.key = undefined; } this.set({ built: [], site: null, can: [], cool: null, closed: this.closed, yard: null }); CrashArt.pose(0, true); return; }
+      const mine = this.ground; Object.assign(this, this.hid); this.hid = null; CrashArt.pose(this.yard?.parts.length || 0); if (mine && mine !== this.ground) mine.width = 0; /* второй холст земли большой, память отдаём сразу */ if (!soft.matches) [...this.built].sort((a, b) => a.plot - b.plot).forEach((b, i) => { this.born[b.plot] = this.time + .35 + i * .13; });
+    }
+    // В гости: на время показать город колонии вместо своего. q: { state, life, on } или null, тогда всё своё возвращается. Своё в это время не трогает никто
+    visit(q) {
+      const drop = c => { if (c && c !== this.mine?.ground) c.width = 0; }; // холст земли большой, память отдаём сразу
+      if (!q) { if (!this.mine) return; const old = this.ground; Object.assign(this, this.mine); this.mine = null; if (old !== this.ground && old) old.width = 0; this.trip = this.chase = this.vel = null; CrashArt.pose(this.yard?.parts.length || 0, true); return; }
+      if (this.mine) drop(this.ground); else this.mine = Object.fromEntries(MINE.map(k => [k, this[k]])); this.trip = this.chase = this.vel = null; this.marks.list = [];
+      Object.assign(this, { ground: undefined, key: undefined, fade: {}, born: {}, glow: {}, off: {}, bits: [], cheer: null, carry: null, poked: null, wait: null, box1: null, bumps: 0, ship: false, life: q.life || NOBODY, on: q.on || {} }); this.set(q.state);
+    }
+    // Открытка: весь город сверху на своём холсте шириной px. Экран не трогает
+    photo({ state, life }, px) {
+      const v = Object.create(View.prototype), cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * H / W); Object.assign(v, { cv, g: cv.getContext('2d', { alpha: false }), life: life || NOBODY, on: {}, built: [], site: null, props: [], bits: [], fade: {}, born: {}, glow: {}, off: {}, time: 1.3, dpr: 1, w: px, h: cv.height, cam: { x: W / 2, y: H / 2, z: px / W }, scale: px / W, ship: false, still: true, bumps: 0 });
+      v.set(state); v.draw(); v.ground.width = 0; return cv;
     }
     houseTop(b, plot) { return PLOTS[plot].y + BASE - TOWN.build(b).h; }
     party(plot, b) { const p = PLOTS[plot], y = this.houseTop(b, plot) + 40; this.born[plot] = this.off[plot] = this.time; this.shout('ПОСТРОИЛИ!', p.x, y); this.confetti(p.x, y + 60); }
@@ -68,26 +91,32 @@ const TownView = (() => {
       this.time += dt; this.marks.step(dt); const w = this.site, [, f, r] = CFG.STAGES; this.life.top = !w || !w.stage ? 0 : w.stage === 1 ? .16 + .84 * (w.p - f.from) / (r.from - f.from) : 1; this.life.step(dt); const c = this.cam, tr = this.trip;
       if (tr) { tr.t += dt; const q = clamp(tr.t / tr.sec, 0, 1), e = q * q * (3 - 2 * q); for (const k of ['x', 'y', 'z']) c[k] = tr.from[k] + (tr.to[k] - tr.from[k]) * e; if (q >= 1) this.trip = null; this.hold(); }
       else if (this.vel) { c.x -= this.vel.x * dt / c.z; c.y -= this.vel.y * dt / c.z; const k = Math.exp(-dt * 5); this.vel.x *= k; this.vel.y *= k; if (Math.hypot(this.vel.x, this.vel.y) < 12) this.vel = null; this.hold(); }
+      const f1 = this.chase; if (f1 && !tr) { const a = f1.who(), s = this.safe(); f1.t += dt; if (a) { f1.was = true; if (a.st === 'in' || !a.wake) { if ((f1.end = (f1.end || 0) + dt) > .6) this.chase = null; } const q = soft.matches && a.st !== 'in' ? 0 : soft.matches ? 1 : 1 - Math.exp(-dt * 4); this.user = true; c.x += (a.x - c.x) * q; c.y += (a.y - 60 + (s.bottom - s.top) / 2 / c.z - c.y) * q; this.hold(); } else if (f1.was || f1.t > 6) this.chase = null; }
       for (const l of LANDS) if (!this.closed?.[l.id] && this.fade[l.id] > 0) this.fade[l.id] = Math.max(0, this.fade[l.id] - dt / 2.2);
       for (const p of this.props) if (p.t !== undefined && p.t < 1) p.t += dt * 2.2; if (this.cheer && (this.cheer.t += dt) > 3.4) this.cheer = null; if (this.box1 != null && (this.box1 += dt) > 7) this.box1 = null;
+      if (this.carry && (this.carry.t += dt) >= this.carry.sec) { const c = this.carry; this.carry = null; c.done?.(); }
       for (const b of this.bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (!b.puff) { b.vy += 420 * dt; b.vx *= 1 - dt; b.vy = Math.min(b.vy, 130); b.a += b.w * dt; } } this.bits = this.bits.filter(b => b.t > 0);
     }
     pic(k, x, y, w, h) { this.g.drawImage(PIC[k], x, y, w, h); }
     draw() {
-      if (!this.ground || !this.w) return; const { g, cam: c, dpr } = this, k = dpr * c.z, x0 = c.x - this.w / 2 / c.z, y0 = c.y - this.h / 2 / c.z, vw = this.w / c.z, vh = this.h / c.z, S = this.scale;
+      if (!this.ground || !this.w) return; CrashArt.wear(this.skin); const { g, cam: c, dpr } = this, k = dpr * c.z, x0 = c.x - this.w / 2 / c.z, y0 = c.y - this.h / 2 / c.z, vw = this.w / c.z, vh = this.h / c.z, S = this.scale;
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(this.ground, x0 * S, y0 * S, vw * S, vh * S, 0, 0, this.cv.width, this.cv.height);
-      const world = this.world = () => g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); world(); g.lineJoin = g.lineCap = 'round'; const seen = (x, y, w, h) => x + w > x0 && x - w < x0 + vw && y > y0 && y - h < y0 + vh;
+      const world = this.world = () => g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); world(); if (y0 + vh > H) { g.fillStyle = this.skin.deep; g.fillRect(x0, H, vw, y0 + vh - H); g.fillStyle = '#33253f'; g.fillRect(x0, H - 3, vw, 7); } g.lineJoin = g.lineCap = 'round'; const seen = (x, y, w, h) => x + w > x0 && x - w < x0 + vw && y > y0 && y - h < y0 + vh;
       // тени и круги под ногами, потом всё по порядку снизу вверх экрана
       const all = []; for (const p of this.props) { const q = PROP[p.kind]; if (seen(p.x, p.y + 10, q.w, q.h)) all.push([p.y, 0, p]); }
       for (const b of this.built) if (seen(PLOTS[b.plot].x, PLOTS[b.plot].y + 60, 150, 460)) all.push([PLOTS[b.plot].y + 5, 1, b]); if (this.site) all.push([PLOTS[this.site.plot].y + 5, 2, this.site], [PLOTS[this.site.plot].y + 33, 6, this.site]);
       g.fillStyle = '#33253f38'; g.beginPath(); for (const a of this.life.list) if (a.st !== 'in' && seen(a.x, a.y + 10, 50, 130)) { all.push([a.y, 3, a]); const r = (a.hero ? 27 : 20) * (a.z ? .7 : 1); if (a.job !== 'nap' || a.st !== 'work') { g.moveTo(a.x + r, a.y); g.ellipse(a.x, a.y, r, r * .42, 0, 0, TAU); } } g.fill();
       g.lineWidth = 5; g.strokeStyle = '#ffd23f'; g.beginPath(); for (const a of this.life.list) if (a.hero && a.st !== 'in' && !a.z) { g.moveTo(a.x + 31, a.y + 1); g.ellipse(a.x, a.y + 1, 31, 13, 0, 0, TAU); } g.stroke();
       BeastView.collect(this, all, seen);
-      for (const id of this.can || []) this.mark(id); all.push([FIRE.y + 6, 4]); if (this.cool && seen(FRIDGE.x, FRIDGE.y + 10, 90, 200)) all.push([FRIDGE.y, 7]); for (const l of LANDS) if (this.fade[l.id] > 0) all.push([l.y + l.ry, 5, l]);
+      for (const id of this.can || []) this.mark(id); if (!this.hid) all.push([FIRE.y + 6, 4]); if (this.ship && seen(TOWN.WRECK.x, TOWN.WRECK.y + 50, 340, 420)) all.push([TOWN.WRECK.y, 8, () => CrashArt.wreck(g, this.time, soft.matches, this.yard && this.carry && !this.carry.ghost ? { ...this.yard, parts: this.yard.parts.filter(p => p !== this.carry.id), ready: false, hot: this.carry.id } : this.yard)]); if (this.cool && seen(FRIDGE.x, FRIDGE.y + 10, 90, 200)) all.push([FRIDGE.y, 7]); for (const l of LANDS) if (this.fade[l.id] > 0) all.push([l.y + l.ry, 5, l]);
       all.sort((a, b) => a[0] - b[0]); for (const [, t, o] of all) t === 0 ? this.prop(o) : t === 1 ? this.house(o) : t === 2 ? this.works(o) : t === 3 ? this.mon(o) : t === 4 ? this.fire() : t === 5 ? this.veil(o) : t === 7 ? this.fridge() : t === 8 ? o() : this.pile(o);
+      if (this.mine && !this.ship || this.still) CrashArt.left(g, this.still || soft.matches ? 0 : this.time); if (this.carry) this.haul();
       for (const b of this.bits) { g.globalAlpha = Math.min(1, b.t * 2); g.fillStyle = b.c; if (b.puff) { g.beginPath(); g.arc(b.x, b.y, b.r * (1.6 - b.t), 0, TAU); g.fill(); } else { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); g.restore(); } } g.globalAlpha = 1;
-      this.over();
+      if (!this.still) this.over();
     }
+    // Деталь летит от своего дома к кораблю. ghost: дом только открыли, летит мечта о ней, контур
+    bring(id, ghost, done) { const h = this.built.find(b => b.b === SHIP.part(id).house), p = h && PLOTS[h.plot]; this.carry = { id, ghost, done, t: 0, sec: soft.matches ? .05 : ghost ? 2.6 : 1.5, from: p ? [p.x, p.y - 90] : [TOWN.WRECK.x, TOWN.WRECK.y - 700] }; }
+    haul() { const { id, ghost, t, sec, from } = this.carry, g = this.g, A = PartsArt.AT[id], [x1, y1] = CrashArt.spot(A.x, A.y), q = clamp(t / sec, 0, 1), e = q * q * (3 - 2 * q), x = from[0] + (x1 - from[0]) * e, y = from[1] + (y1 - from[1]) * e - Math.sin(Math.PI * e) * 190, k = CrashArt.AT.k * (1 + Math.sin(Math.PI * Math.min(1, q * 1.05)) * .7); g.save(); g.translate(x, y); g.rotate(CrashArt.AT.lean + (1 - e) * (ghost ? .2 : TAU)); g.scale(k, k); g.translate(-A.x, -A.y); if (ghost) { g.globalAlpha = Math.min(1, (1 - q) * 4, q * 6); PartsArt.gap(g, id, true, this.time); } else PartsArt.part(g, id, this.time); g.restore(); g.lineJoin = g.lineCap = 'round'; }
     prop(p) { const q = PROP[p.kind], g = this.g, t = p.t === undefined ? 1 : clamp(p.t, 0, 1), k = p.k * (t < 1 ? t * (1 + Math.sin(t * Math.PI) * .35) : 1); if (k <= 0) return; const tall = q.h > 90 && !soft.matches ? Math.sin(this.time * 1.3 + p.x) * .018 : 0; g.save(); g.translate(p.x, p.y + 4); if (p.flip) g.scale(-1, 1); if (tall) g.transform(1, 0, tall, 1, 0, 0); this.pic(p.kind, -q.w * k / 2, -q.h * k, q.w * k, q.h * k); g.restore(); }
     mark(id) { // свободный участок: стежки и плюс
       const p = PLOTS[id], g = this.g, b = soft.matches ? 0 : Math.sin(this.time * 3 + id) * 4; g.fillStyle = '#fff4d066'; g.strokeStyle = '#fffaf0'; g.lineWidth = 6; g.setLineDash([16, 13]); g.beginPath(); g.ellipse(p.x, p.y, 112, 56, 0, 0, TAU); g.fill(); g.stroke(); g.setLineDash([]);
@@ -95,14 +124,22 @@ const TownView = (() => {
     }
     shade(p, w) { const g = this.g; g.fillStyle = '#33253f33'; g.beginPath(); g.ellipse(p.x + 14, p.y + 16, w * .54, 34, 0, 0, TAU); g.fill(); }
     house(h) {
-      const g = this.g, b = TOWN.build(h.b), p = PLOTS[h.plot], y = p.y + BASE, age = this.time - (this.born[h.plot] ?? -9), pop = age < .7 ? 1 + Math.sin(age / .7 * Math.PI * 3) * .09 * (1 - age / .7) : 1; this.shade(p, b.w); g.save(); g.translate(p.x, y); g.scale(2 - pop, pop); if (h.wait) { g.drawImage(wrapped(b.id), -b.w / 2, -b.h, b.w, b.h); const [dx, dy] = b.top; this.pic('wbow', dx - 68, dy - b.h - 60, 136, 84); g.restore(); return; } this.pic('h' + b.id, -b.w / 2, -b.h, b.w, b.h);
+      const g = this.g, b = TOWN.build(h.b), p = PLOTS[h.plot], y = p.y + BASE, age = this.time - (this.born[h.plot] ?? -9), pop = age < .7 && age >= 0 ? 1 + Math.sin(age / .7 * Math.PI * 3) * .09 * (1 - age / .7) : 1; if (age < 0) return; this.shade(p, b.w); g.save(); g.translate(p.x, y); g.scale(2 - pop, pop); if (h.wait) { g.drawImage(wrapped(b.id), -b.w / 2, -b.h, b.w, b.h); const [dx, dy] = b.top; this.pic('wbow', dx - 68, dy - b.h - 60, 136, 84); g.restore(); return; } this.pic('h' + b.id, -b.w / 2, -b.h, b.w, b.h);
       if (b.id === 'clock') { const d = new Date(), m = d.getMinutes() / 60 * TAU, hr = (d.getHours() % 12 / 12 + d.getMinutes() / 720) * TAU, hand = (a, l, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-2, -112); g.lineTo(-2 + Math.sin(a) * l, -112 - Math.cos(a) * l); g.stroke(); }; hand(hr, 27, 8, INK); hand(m, 42, 5, '#e8472b'); g.fillStyle = INK; g.beginPath(); g.arc(-2, -112, 6, 0, TAU); g.fill(); }
+      this.windows(h, b);
       const wear = this.wear?.[b.id]; if (wear) { const q = WEAR[wear], [dx, dy, k] = b.top; this.pic('w' + wear, dx - q.w * k / 2, dy - b.h - q.h * k, q.w * k, q.h * k); }
       const off = this.time - (this.off[h.plot] ?? -9); if (off < .9 && !soft.matches) { const q = off / .9; g.globalAlpha = 1 - q; g.translate(q * 60, -q * 170); g.rotate(q * .5); g.drawImage(wrapped(b.id), -b.w / 2, -b.h, b.w, b.h); g.globalAlpha = 1; } // одеяло улетает
       g.restore(); if (soft.matches) return;
       const steam = { teapot: [[96, -140]], samovar: [[64, -288]], jar: null }[b.id]; if (steam) for (const [sx, sy] of steam) for (let i = 0; i < 3; i++) { const q = (this.time * .35 + i / 3) % 1; g.globalAlpha = Math.sin(q * Math.PI) * .75; g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(p.x + sx + Math.sin(q * 6 + i) * 9 + q * 14, y + sy - q * 62, 6 + q * 15, 0, TAU); g.fill(); } g.globalAlpha = 1;
       if (b.id === 'lamp') { g.globalAlpha = .2 + Math.sin(this.time * 2) * .05; g.fillStyle = '#fff3a0'; g.beginPath(); g.moveTo(p.x - 78, y - 246); g.lineTo(p.x + 78, y - 246); g.lineTo(p.x + 158, y - 6); g.lineTo(p.x - 158, y - 6); g.fill(); g.globalAlpha = 1; }
     }
+    // Окна: пока кровати ждут спящих с корабля, в доме темно. Заселились, и свет остаётся. h.dark приходит из хаба
+    windows(h, b) {
+      const g = this.g, x0 = -b.w / 2, y0 = -b.h, age = this.time - (this.glow[h.plot] ?? -9), hot = age >= 0 && age < 2.4 ? soft.matches ? .5 : Math.sin(Math.min(1, age / .5) * Math.PI / 2) * (1 - Math.max(0, age - .5) / 1.9) : 0; if (!h.dark && !hot) return;
+      for (const [x, y, r, q] of Pods.LIGHT[b.id]) { const path = k => { g.beginPath(); if (q) g.roundRect(x0 + x - k, y0 + y - k, r + 2 * k, q + 2 * k, 10 + k); else g.arc(x0 + x, y0 + y, r + k, 0, TAU); }; if (h.dark) { path(0); g.fillStyle = q || r > 30 ? '#33253f8c' : '#33253fc4'; g.fill(); } else { const k = (q ? 16 : 20) * hot; g.globalAlpha = hot * .6; g.fillStyle = '#fff07a'; path(k); g.fill(); g.globalAlpha = hot * .75; g.fillStyle = '#fffbd0'; path(-1); g.fill(); g.globalAlpha = 1; } }
+    }
+    // Попали ли пальцем в корабль: вытянутый корпус, лежит с наклоном
+    wrecked(x, y, grow) { const { x: X, y: Y } = TOWN.WRECK, { lean, k, up } = CrashArt.AT, dx = (x - X) / k, dy = (y - Y + up) / k, a = dx * Math.cos(lean) + dy * Math.sin(lean), b = dy * Math.cos(lean) - dx * Math.sin(lean); return Math.abs(a) < 340 + grow && Math.abs(b) < 128 + grow; }
     // Стройка: площадка, каркас, крыша
     works(s) {
       const g = this.g, b = TOWN.build(s.b), p = PLOTS[s.plot], y = p.y + BASE, st = CFG.STAGES, q = s.stage >= 3 ? 1 : clamp((s.p - st[s.stage].from) / ((st[s.stage + 1]?.from ?? 1) - st[s.stage].from), 0, 1), sw = soft.matches ? 0 : Math.sin(this.time * 1.7), src = PIC['h' + b.id], wood = wooden(b.id);
@@ -133,15 +170,15 @@ const TownView = (() => {
     }
     veil(l) { const g = this.g, f = this.fade[l.id], t = soft.matches ? 0 : this.time; const at = [[-.55, -.3], [.1, -.55], [.6, -.2], [-.2, .0], [.35, .2], [-.6, .3], [-.05, .5], [.62, .42]]; g.globalAlpha = f; at.forEach(([a, b], i) => { const w = l.rx * .86, h = w * 150 / 260, out = (1 - f) * 190; this.pic(i % 3 === 1 ? 'dust1' : 'dust2', l.x + a * l.rx - w / 2 + Math.sin(t * .5 + i) * 9 + a * out, l.y + b * l.ry * .8 - h * .55 + Math.cos(t * .6 + i * 2) * 5 - out * .5, w, h); }); g.globalAlpha = 1; }
     mon(a) {
-      const g = this.g, [c, e, y, f] = a.k, hero = !!a.hero, k = hero ? 1.12 : .8, walk = a.moving, s = walk ? Math.sin(a.step) : 0, idle = soft.matches ? 0 : Math.sin(this.time * 2.2 + a.seed * 9), jump = a.hop > 0 && !soft.matches ? Math.abs(Math.sin(a.hop * 5.2)) * 26 : 0, work = a.st === 'work' && !walk, job = work ? a.job : '', nap = job === 'nap', beat = soft.matches ? 0 : a.t * 6 + a.seed * 6, wave = work ? Math.sin(beat) : 0;
+      const g = this.g, [c, e, y, f] = a.k, hero = !!a.hero, k = hero ? 1.12 : .8, walk = a.moving, s = walk ? Math.sin(a.step) : 0, idle = soft.matches ? 0 : Math.sin(this.time * 2.2 + a.seed * 9), jump = a.hop > 0 && !soft.matches ? Math.abs(Math.sin(a.hop * 5.2)) * 26 : 0, work = (a.st === 'work' || a.st === 'yard') && !walk, job = work ? a.job : '', nap = job === 'nap', beat = soft.matches ? 0 : a.t * 6 + a.seed * 6, wave = work ? Math.sin(beat) : 0;
       let alpha = 1; if (a.st === 'walk' && a.then === 'in' && a.pts.length === 1) alpha = clamp(Math.hypot(a.x - a.pts[0][0], a.y - a.pts[0][1]) / 14, 0, 1); const hit = ['nail', 'climb', 'dig'].includes(job) ? Math.max(0, wave) : 0, stamp = job === 'clay' ? Math.abs(wave) * 9 : job === 'climb' ? Math.max(0, -wave) * 7 : 0;
       g.save(); g.globalAlpha = alpha; g.translate(a.x, a.y - a.z - jump - stamp); if (nap) { g.translate(4, -20); g.rotate(-1.42); g.translate(0, 28); } g.scale(a.dir * k, k);
       if (a.st === 'work' && a.job === 'cart') this.pic(a.load ? 'cart1' : 'cart0', -100, -54 + (walk ? Math.abs(s) * 2 : 0), 84, 58); // тележка едет следом
       if (job === 'climb') this.pic('ladder', -20, -78 + stamp / k, 40, 96); if (job === 'shine') { g.globalAlpha = .34 + wave * .06; g.fillStyle = '#fff07a'; g.beginPath(); g.arc(36, -62, 46, 0, TAU); g.fill(); g.globalAlpha = alpha; }
       // ноги отдельно: одна вверх, другая вниз
       const foot = (i, up) => this.pic('f' + c + f + i, (i ? -8 : -32), -20 - up, 30, 22), roll = f === '2'; foot(0, roll ? 0 : Math.max(0, s) * 9); foot(1, roll ? 0 : Math.max(0, -s) * 9);
-      g.rotate(s * (roll ? .03 : .075) + hit * .16 + (job === 'paint' ? wave * .2 : job === 'hold' ? .13 + wave * .015 : job === 'saw' ? wave * .05 : a.st === 'train' && !soft.matches ? .1 + Math.sin(this.time * 17) * .09 : 0)); const q = nap ? 1 + idle * .03 : 1 + idle * .012 + (walk ? Math.abs(s) * .03 : 0); g.scale(2 - q, q); this.pic('m' + c + e + y, -36, -89 - (walk && !roll ? Math.abs(s) * 4 : 0), 72, 92); if (nap) { const R = [12, 8.5, 6.3][y]; g.lineWidth = 2; g.strokeStyle = INK; [[0], [-9, 9], [-13.5, 0, 13.5]][y].forEach((x, i) => { const cy = (y === '2' && i === 1 ? 33 : 37) - 75; g.fillStyle = MON_C[c][1]; g.beginPath(); g.arc(x, cy, R + .4, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x - R * .8, cy + 1); g.quadraticCurveTo(x, cy + R * .7, x + R * .8, cy + 1); g.stroke(); }); } g.scale(1 / (2 - q), 1 / q);
-      if (job && !nap) this.tool(a, job, hit, wave, stamp / k);
+      g.rotate(s * (roll ? .03 : .075) + hit * .16 + (job === 'paint' ? wave * .2 : job === 'hold' ? .13 + wave * .015 : job === 'saw' ? wave * .05 : a.st === 'train' && !soft.matches ? .1 + Math.sin(this.time * 17) * .09 : 0)); const q = nap ? 1 + idle * .03 : 1 + idle * .012 + (walk ? Math.abs(s) * .03 : 0); g.scale(2 - q, q); this.pic('m' + c + e + y, -36, -89 - (walk && !roll ? Math.abs(s) * 4 : 0), 72, 92); if (hero && this.bumps) CrashArt.knobs(g, +e, this.bumps); if (nap) { const R = [12, 8.5, 6.3][y]; g.lineWidth = 2; g.strokeStyle = INK; [[0], [-9, 9], [-13.5, 0, 13.5]][y].forEach((x, i) => { const cy = (y === '2' && i === 1 ? 33 : 37) - 75; g.fillStyle = MON_C[c][1]; g.beginPath(); g.arc(x, cy, R + .4, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x - R * .8, cy + 1); g.quadraticCurveTo(x, cy + R * .7, x + R * .8, cy + 1); g.stroke(); }); } g.scale(1 / (2 - q), 1 / q);
+      if (job && !nap) a.st === 'yard' ? YardArt.tool(this, a, job, beat, wave) : this.tool(a, job, hit, wave, stamp / k); if (a.job && a.then === 'yard') YardArt.hat(g, a.job);
       if (job === 'nail' || job === 'climb') { g.save(); g.translate(30, -34); g.rotate(-1.1 + hit * 1.7); this.pic('hammer', -10, -38, 36, 40); g.restore(); if (hit > .98 && job === 'nail' && Math.random() < .2) this.dust(a.x + a.dir * 34, a.y - 16); }
       if (a.st === 'work' && a.job === 'plank' && a.load) this.pic('plank', -46, -84 - Math.abs(s) * 4, 92, 16); if (a.st === 'work' && a.job === 'help' && a.load) this.pic('nails', 14, -38 + s * 3, 34, 36); if (a.fresh > 0 && a.st === 'walk') this.pic('suitcase', 18, -32 + s * 3, 30, 26); g.restore();
       if (nap && !a.say) { g.fillStyle = INK; for (let i = 0; i < 2; i++) { const z = (this.time * .5 + i / 2) % 1; g.globalAlpha = Math.sin(z * Math.PI); g.font = `700 ${16 + z * 12}px ${FONT}`; g.fillText('z', a.x + 12 + z * 16, a.y - 70 - z * 36); } g.globalAlpha = 1; }
@@ -174,7 +211,7 @@ const TownView = (() => {
     fits(a, text) { if (!this.w || !this.ground) return false; const b = this.box(a, text), s = this.safe(); if (b.x < 20 || b.x > this.w - 20 || b.t < s.top + 4 || b.y > this.h - s.bottom - 20) return false; if ((this.tags || []).some(q => b.l < q.l + q.w + 4 && q.l < b.l + b.w + 4 && b.t < q.t + q.h + 4 && q.t < b.t + b.h + 14)) return false; return !this.life.talking().some(o => { if (o === a) return false; const q = this.box(o, o.say.text); return b.l < q.l + q.w + 8 && q.l < b.l + b.w + 8 && b.t < q.t + q.h + 14 && q.t < b.t + b.h + 14; }); }
     over() {
       const { g, dpr } = this, S = this.safe(); this.tags = []; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const own = this.tags.length; this.marks.lay();
+      const own = this.tags.length; if (this.mine) this.marks.list = []; else this.marks.lay();
       for (const a of this.life.list) if (a.hero && a.st !== 'in' && a === this.poked && a.say) this.nameTag(a); // подписи не висят над всеми: имя видно у того, кого нажали
       const shown = this.tags.slice(own, own + this.marks.list.length); for (const a of this.life.talking().sort((p, q) => (q === this.poked) - (p === this.poked) || q.say.t - p.say.t)) { // облачка: новое не закрывает старое
         if (a.st === 'in') continue; const b = this.box(a, a.say.text); if (shown.some(q => b.l < q.l + q.w + 4 && q.l < b.l + b.w + 4 && b.t < q.t + q.h + 8 && q.t < b.t + b.h + 8)) continue; if (b.x < -20 || b.x > this.w + 20) continue; if (a === this.poked) { const d = Math.max(0, S.top + 4 - b.t); b.t += d; } shown.push(b);
@@ -194,11 +231,11 @@ const TownView = (() => {
       if (this.cool && Math.abs(x - FRIDGE.x) < Math.max(46, near) && y < FRIDGE.y + 10 && y > FRIDGE.y - 134 - (this.cool.ready ? 44 : 0)) return ['fridge'];
       if (BeastView.camp(this, x, y)) return ['camp'];
       if (this.site && (over(this.site) || Math.hypot(x - PLOTS[this.site.plot].x, (y - PLOTS[this.site.plot].y) * 2) < 125)) return ['site']; const h = [...this.built].sort((p, q) => PLOTS[q.plot].y - PLOTS[p.plot].y).find(over); if (h) return ['house', h];
-      for (const id of this.can || []) { const p = PLOTS[id]; if (Math.hypot((x - p.x) / 118, (y - p.y) / 60) < 1) return ['plot', id]; } for (const l of LANDS) if (this.closed?.[l.id] && Math.hypot((x - l.x) / l.rx, (y - l.y) / l.ry) < 1) return ['land', l]; return ['empty'];
+      for (const id of this.can || []) { const p = PLOTS[id]; if (Math.hypot((x - p.x) / 118, (y - p.y) / 60) < 1) return ['plot', id]; } if (this.ship && this.wrecked(x, y, 0)) return ['ship']; for (const l of LANDS) if (this.closed?.[l.id] && Math.hypot((x - l.x) / l.rx, (y - l.y) / l.ry) < 1) return ['land', l]; return ['empty'];
     }
     input() {
       const cv = this.cv, P = new Map(); let moved = 0, last = 0, pinch = 0; const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-      cv.addEventListener('pointerdown', e => { if (e.button) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} P.set(e.pointerId, at(e)); this.vel = this.trip = null; if (P.size === 1) moved = 0; else { moved = 99; const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } last = performance.now(); this.v = [0, 0]; });
+      cv.addEventListener('pointerdown', e => { if (e.button) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} P.set(e.pointerId, at(e)); this.vel = this.trip = this.chase = null; if (P.size === 1) moved = 0; else { moved = 99; const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } last = performance.now(); this.v = [0, 0]; });
       cv.addEventListener('pointermove', e => { const old = P.get(e.pointerId); if (!old) { if (e.pointerType === 'mouse') cv.style.cursor = this.hit(...at(e))[0] === 'empty' ? 'grab' : 'pointer'; return; } const p = at(e), n = P.size, dx = (p[0] - old[0]) / n, dy = (p[1] - old[1]) / n; P.set(e.pointerId, p); moved += Math.hypot(dx, dy); if (moved < 6) { P.set(e.pointerId, old); moved = Math.hypot(p[0] - old[0], p[1] - old[1]); if (moved < 6) return; P.set(e.pointerId, p); }
         this.user = true; this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z; if (n === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 10) this.zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; }
         const now = performance.now(), dt = Math.max(1, now - last) / 1000; last = now; this.v = [this.v[0] * .6 + dx / dt * .4, this.v[1] * .6 + dy / dt * .4]; cv.style.cursor = 'grabbing'; this.hold(); });

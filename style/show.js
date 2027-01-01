@@ -109,6 +109,6 @@ const Show = (() => {
   }
   // Круглая кнопка «?»: повторяет показ. Одна на всю игру
   const button = id => `<button id="${id}" class="sh-again" type="button" aria-label="Как играть: показать ещё раз"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9Q7 4 12 4Q17 4 17 9Q17 12 12 14M12 20V20.1"/></svg></button>`;
-  return { CFG, DUR, SIGN, plan, frame, Guide, start, button };
+  return { CFG, DUR, SIGN, FINGER, plan, frame, Guide, start, button };
 })();
 if (typeof module !== 'undefined') module.exports = Show;

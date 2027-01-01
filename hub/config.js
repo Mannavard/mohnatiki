@@ -70,6 +70,9 @@ const TOWN = (() => {
   const FOOT = { rx: 108, ry: 50 }, YARD = 74; // дом стоит в этом овале вокруг точки участка, калитка на YARD ниже
   const BASE = 30; // низ картинки дома на столько ниже точки участка
   const FIRE = { x: 1200, y: 1055 }, FRIDGE = { x: 950, y: 1150 }; // холодильник с записками, см. daily.js
+  const WRECK = { x: 650, y: 1370 }; // разбитый корабль на ковре у посёлка: здесь он не закрывает ни участков, ни Ужасия, ни ополчения. Занимает x от −360 до +225, y от −290 до +45
+  // Дорога с корабля: пробоина, ковёр перед носом, низ и верх дощечки. Дальше по тропинкам от узла AWAY
+  const WAY = [[728, 1376], [765, 1414], [925, 1412], [955, 1345], [1020, 1208]], AWAY = 's1';
   // Тропинки. Узел [x, y, земля], калитка участка i называется d<i>
   const NODES = {
     a: [1060, 1025, 'mid'], b: [1345, 1025, 'mid'], c: [1200, 955, 'mid'], d: [1200, 1155, 'mid'], g: [1068, 900, 'mid'], h: [1058, 745, 'mid'], i: [860, 1035, 'mid'], j: [1560, 1035, 'mid'], in1: [1450, 1130, 'mid'], in0: [1590, 1290, 'mid'],
@@ -82,6 +85,6 @@ const TOWN = (() => {
   const EDGES = ['a c', 'c b', 'a d', 'd b', 'a i', 'i d0', 'c g', 'g a', 'g h', 'c d1', 'b j', 'j d2', 'i w1', 'w1 w2', 'w2 d4', 'w2 w3', 'd4 w3', 'w3 d3', 'j e1', 'e1 e2', 'e2 d5', 'd5 e3', 'e3 d6', 'h n1', 'n1 n2', 'n1 d7', 'n2 d8', 'n2 d7', 'in0 in1', 'in1 d', 'in1 b', 'd s1', 's1 s2', 's2 s3', 's3 d9'].map(e => e.split(' '));
   const GATE = 'in0'; // отсюда, с ковра, по трапу приходят новенькие
   const BRIDGES = { west: ['w1', 'w2'], east: ['e1', 'e2'], north: ['h', 'n1'], south: ['s1', 's2'] };
-  return { CFG, BUILDS, WEAR, WORK, workOf, LANDS, PLOTS, FOOT, YARD, BASE, FIRE, FRIDGE, GATE, NODES, EDGES, BRIDGES, build: id => BUILDS.find(b => b.id === id) };
+  return { CFG, BUILDS, WEAR, WORK, workOf, LANDS, PLOTS, FOOT, YARD, BASE, FIRE, FRIDGE, WRECK, WAY, AWAY, GATE, NODES, EDGES, BRIDGES, build: id => BUILDS.find(b => b.id === id) };
 })();
 if (typeof module !== 'undefined') module.exports = TOWN;

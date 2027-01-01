@@ -3,7 +3,7 @@
 const Splash = (() => {
   const KEY = 'mohnatiki-splash', HOLD = 1350, LOOK = 450, CALM = 1100, CAP = 6000, KICK = 150, FLY = 750; // мс: до пинка, сколько смотреть на город, спокойный вариант, дольше не ждём, замах, полёт букв
   const el = document.getElementById('splash'), root = document.documentElement, soft = matchMedia('(prefers-reduced-motion:reduce)');
-  const S = { on: false, after: null, show, city, close }; let shown = 0, asked = false, seen = false, timer = 0;
+  const S = { on: false, story: false, after: null, show, city, close }; let shown = 0, asked = false, seen = false, timer = 0;
 
   // Новый запуск или возврат. Память вкладки есть: верим ей. Нет: смотрим, откуда пришли
   function fresh() {
@@ -16,7 +16,7 @@ const Splash = (() => {
 
   // Картинка готова: рисуем. Открыли в фоновой вкладке: начнём, когда на неё перейдут
   function show() {
-    asked = true; if (!S.on || shown || document.hidden) return; shown = performance.now();
+    asked = true; if (!S.on || S.story || shown || document.hidden) return; shown = performance.now();
     try {
       el.querySelector('.trio').innerHTML = World.HEROES.map(h => `<img src="${monURL(h.m)}" alt="">`).join(''); FurText.mount(el.querySelector('[data-fur]'), true);
       if (!soft.matches) { const pop = 'cubic-bezier(.3,1.6,.5,1)'; letters().forEach((c, i) => c.animate({ scale: ['0', '1'] }, { duration: 300, delay: i * 60, easing: pop, fill: 'backwards' })); trio().forEach((h, i) => h.animate({ translate: ['0 70vh', '0 0'] }, { duration: 380, delay: 120 + i * 80, easing: pop, fill: 'backwards' })); }
@@ -49,8 +49,10 @@ const Splash = (() => {
   // Любая клавиша, кроме служебных и сочетаний браузера. До кнопок под заставкой нажатие не доходит
   function key(e) { if (e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Shift|Control|Alt|Meta|AltGraph|CapsLock)$/.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) close(); }
 
-  if (fresh()) {
-    S.on = true; root.classList.add('intro'); el.hidden = false; later(close, CAP + 2000);
+  // Вступление ещё не видели: вместо заставки тёмное небо, с которого начинается сцена. Название покажет она сама, в последнем кадре
+  const first = () => { let text = null, store = true; try { text = localStorage.getItem('mohnatiki-world'); } catch (e) { store = false; } return Intro.opening({ text, store, fresh: fresh(), game: location.hash.length > 1 }); };
+  const open = first(); if (open) {
+    S.on = true; if (S.story = open === 'story') el.className = 'night'; root.classList.add('intro'); el.hidden = false; later(close, CAP + 2000);
     el.addEventListener('click', close); addEventListener('keydown', key, true); // click, а не pointerdown: иначе палец попал бы в кнопку под заставкой
     document.addEventListener('visibilitychange', () => { if (!S.on || document.hidden) return; if (shown) setTimeout(close); else if (asked) show(); else later(close, CAP); }); // вернулись на вкладку: заставку уже не доигрываем
   } else el.remove();

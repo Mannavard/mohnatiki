@@ -37,48 +37,52 @@ const Ground = (() => {
   // Что стоит на каждом месте сейчас
   const props = built => SPOTS.map(s => { const n = built.length, neat = built.some(b => b.plot === s.plot) || n >= s.rank && PLOTS.some(p => p.land === s.land && built.some(b => b.plot === p.id)); return { ...s, kind: neat ? s.city : s.wild }; });
 
-  function paint(built, scale, canvas = document.createElement('canvas')) {
+  // skin: окраска планеты из planet.js
+  function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1)) {
+    const { rug, dry, wet, lawn } = skin;
     canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), open = LANDS.filter(l => l.open <= n), isOpen = id => open.some(l => l.id === id);
     g.scale(scale, scale); g.lineJoin = g.lineCap = 'round';
     const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
     // бабушкин ковёр
-    g.fillStyle = '#a893cf'; g.fillRect(0, 0, W, H); const dia = (x, y, q, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - q * .56); g.lineTo(x + q, y); g.lineTo(x, y + q * .56); g.lineTo(x - q, y); g.fill(); };
-    for (let y = -40, j = 0; y < H + 90; y += 112, j++) for (let x = j % 2 ? 0 : 200; x < W + 200; x += 400) { dia(x, y, 170, '#9f89c8'); dia(x, y, 120, '#b29fd6'); dia(x, y, 74, '#a28dca'); dia(x, y, 30, '#bfaee0'); }
-    g.strokeStyle = '#8d76b8'; g.lineWidth = 26; g.strokeRect(34, 34, W - 68, H - 68); g.strokeStyle = '#c9b8e6'; g.lineWidth = 7; g.setLineDash([22, 22]); g.strokeRect(34, 34, W - 68, H - 68); g.setLineDash([]);
+    g.fillStyle = rug[0]; g.fillRect(0, 0, W, H); const dia = (x, y, q, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - q * .56); g.lineTo(x + q, y); g.lineTo(x, y + q * .56); g.lineTo(x - q, y); g.fill(); };
+    for (let y = -40, j = 0; y < H + 90; y += 112, j++) for (let x = j % 2 ? 0 : 200; x < W + 200; x += 400) { [170, 120, 74, 30].forEach((q, i) => dia(x, y, q, rug[i + 1])); }
+    g.strokeStyle = skin.edge; g.lineWidth = 26; g.strokeRect(34, 34, W - 68, H - 68); g.strokeStyle = skin.trim; g.lineWidth = 7; g.setLineDash([22, 22]); g.strokeRect(34, 34, W - 68, H - 68); g.setLineDash([]);
     const segs = keys => { const p = new Path2D(); for (const e of keys) { const [a, b] = e.split(' ').map(k => NODES[k]); p.moveTo(a[0], a[1] / SQ); p.lineTo(b[0], b[1] / SQ); } return p; };
     const flat = f => { g.save(); g.scale(1, SQ); f(); g.restore(); };
     // половик: контур, полотно, цветные полоски поперёк
     const runner = p => flat(() => { const s = (c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(d || []); g.lineCap = d ? 'butt' : 'round'; g.stroke(p); }; s(INK, 58); s('#fff1d2', 50); s('#ff8f7a', 50, [11, 45]); g.lineDashOffset = -20; s('#5fc3b8', 50, [7, 49]); g.lineDashOffset = -36; s('#ffd15c', 50, [9, 47]); g.lineDashOffset = 0; s('#fff1d2', 7, [4, 10]); g.setLineDash([]); g.lineCap = 'round'; });
 
     // тени подушек на ковре
-    for (const l of LANDS) { g.save(); g.translate(16, DEEP + 26); g.fillStyle = '#7f69ab'; g.fill(BLOB[l.id].flat); g.restore(); }
+    for (const l of LANDS) { g.save(); g.translate(16, DEEP + 26); g.fillStyle = skin.shade; g.fill(BLOB[l.id].flat); g.restore(); }
     for (const l of [...LANDS].sort((a, b) => a.y - b.y)) {
-      const on = isOpen(l.id), t = on ? tidy(l.id, built) : 0, P = BLOB[l.id], top = on ? mix('#bfae70', '#8ed672', t) : '#b7aebf', lit = on ? mix('#cfc084', '#a9e588', t) : '#c6bdce', side = on ? mix('#8a744c', '#3f9270', t) : '#8d809f';
+      const on = isOpen(l.id), t = on ? tidy(l.id, built) : 0, P = BLOB[l.id], top = on ? mix(dry[0], wet[0], t) : '#b7aebf', lit = on ? mix(dry[1], wet[1], t) : '#c6bdce', side = on ? mix(dry[2], wet[2], t) : '#8d809f';
       const layer = (c, w) => { for (let d = DEEP; d >= 0; d -= 4) { g.save(); g.translate(0, d); if (w) { g.strokeStyle = c; g.lineWidth = w; g.stroke(P.flat); } else { g.fillStyle = c; g.fill(P.flat); } g.restore(); } };
       layer(INK, 11); layer(side); g.lineWidth = 4; for (const [d, c] of [[17, mix(side, '#ffffff', .3)], [32, mix(side, '#33253f', .28)]]) { g.save(); g.translate(0, d); g.strokeStyle = c; g.setLineDash([13, 11]); g.stroke(P.flat); g.restore(); } g.setLineDash([]);
       g.fillStyle = top; g.strokeStyle = INK; g.lineWidth = 7; g.stroke(P.fur); g.fill(P.fur); g.save(); g.clip(P.flat);
       g.strokeStyle = lit; g.lineWidth = 9; g.stroke(P.inner);
       if (on) {
         // проплешины пустыря бледнеют, светлые полянки прибавляются
-        for (let i = 0; i < l.rx / 26; i++) { const a = r() * 7, k = Math.sqrt(r()) * .9, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k, q = 34 + r() * 62; g.globalAlpha = i % 2 ? (1 - t) * .75 : .25 + t * .5; oval(x, y, q, q * .42, i % 2 ? '#a08a58' : lit); } g.globalAlpha = 1;
-        for (const b of built) { const p = PLOTS[b.plot]; if (p.land !== l.id) continue; g.fillStyle = '#7ccb66'; g.fill(new Path2D(FLUFF(p.x, p.y + 12, 186, 98, 44, 1.05))); g.fillStyle = '#97dd7c'; g.fill(new Path2D(FLUFF(p.x, p.y + 10, 160, 80, 40, 1.04))); }
+        for (let i = 0; i < l.rx / 26; i++) { const a = r() * 7, k = Math.sqrt(r()) * .9, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k, q = 34 + r() * 62; g.globalAlpha = i % 2 ? (1 - t) * .75 : .25 + t * .5; oval(x, y, q, q * .42, i % 2 ? skin.patch : lit); } g.globalAlpha = 1;
+        for (const b of built) { const p = PLOTS[b.plot]; if (p.land !== l.id) continue; g.fillStyle = lawn[0]; g.fill(new Path2D(FLUFF(p.x, p.y + 12, 186, 98, 44, 1.05))); g.fillStyle = lawn[1]; g.fill(new Path2D(FLUFF(p.x, p.y + 10, 160, 80, 40, 1.04))); }
         // травинки
-        g.lineWidth = 3; for (let i = 0; i < l.rx * l.ry / 330; i++) { const a = r() * 7, k = Math.sqrt(r()) * .95, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k, green = r() < t; g.strokeStyle = green ? (i % 3 ? '#6cbf5c' : '#c2f0a0') : i % 3 ? '#9c8a55' : '#ddcf95'; g.beginPath(); g.moveTo(x - 5, y - 6); g.lineTo(x, y); g.lineTo(x + 5, y - 8); g.stroke(); }
+        g.lineWidth = 3; for (let i = 0; i < l.rx * l.ry / 330; i++) { const a = r() * 7, k = Math.sqrt(r()) * .95, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k, green = r() < t; g.strokeStyle = (green ? skin.blades : skin.wilt)[i % 3 ? 0 : 1]; g.beginPath(); g.moveTo(x - 5, y - 6); g.lineTo(x, y); g.lineTo(x + 5, y - 8); g.stroke(); }
       }
       g.restore();
     }
     // протоптанное: пока тут пустырь, это просто пыльные следы
     const inside = ([a, b]) => isOpen(NODES[a][2]) && isOpen(NODES[b][2]) && !Object.values(BRIDGES).some(q => q[0] === a && q[1] === b);
-    const dirt = segs(EDGES.filter(inside).filter(e => !e.includes(GATE)).map(e => e.join(' '))); flat(() => { g.globalAlpha = .55; g.strokeStyle = mix('#a08a58', '#cbb678', n / 10); g.lineWidth = 34; g.stroke(dirt); g.globalAlpha = .6; g.strokeStyle = '#d9c990'; g.lineWidth = 6; g.setLineDash([3, 21]); g.stroke(dirt); g.setLineDash([]); g.globalAlpha = 1; });
+    const dirt = segs(EDGES.filter(inside).filter(e => !e.includes(GATE)).map(e => e.join(' '))); flat(() => { g.globalAlpha = .55; g.strokeStyle = mix(skin.path[0], skin.path[1], n / 10); g.lineWidth = 34; g.stroke(dirt); g.globalAlpha = .6; g.strokeStyle = skin.path[2]; g.lineWidth = 6; g.setLineDash([3, 21]); g.stroke(dirt); g.setLineDash([]); g.globalAlpha = 1; });
     // мостики: линейка, с делениями
     for (const [land, [a, b]] of Object.entries(BRIDGES)) if (isOpen(land)) { const A = NODES[a], B = NODES[b], L = Math.hypot(B[0] - A[0], (B[1] - A[1]) / SQ); g.save(); g.translate(0, 12); flat(() => { g.strokeStyle = INK; g.lineCap = 'butt'; g.lineWidth = 76; g.beginPath(); g.moveTo(A[0], A[1] / SQ); g.lineTo(B[0], B[1] / SQ); g.stroke(); }); g.restore();
       flat(() => { g.translate(A[0], A[1] / SQ); g.rotate(Math.atan2((B[1] - A[1]) / SQ, B[0] - A[0])); g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = '#ffd968'; g.beginPath(); g.rect(-6, -36, L + 12, 72); g.fill(); g.stroke(); g.lineWidth = 3; g.beginPath(); for (let i = 0, x = 6; x < L; x += 13, i++) { g.moveTo(x, -34); g.lineTo(x, i % 5 ? -24 : -14); } g.stroke(); g.strokeStyle = '#fff0b0'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 26); g.lineTo(L, 26); g.stroke(); }); }
     // трап для новеньких
     { const [a, b] = [NODES.in1, NODES[GATE]]; if (!pave.has('in0 in1')) flat(() => { g.lineCap = 'butt'; for (const [c, w] of [[INK, 58], ['#c9a878', 50]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0] + 40, (a[1] + 46) / SQ); g.lineTo(b[0], b[1] / SQ); g.stroke(); } g.strokeStyle = INK; g.lineWidth = 50; g.setLineDash([4, 18]); g.stroke(); g.setLineDash([]); }); }
+    // дощечка от корабля
+    { const [, , , a, b] = TOWN.WAY; flat(() => { g.lineCap = 'butt'; for (const [c, w] of [[INK, 56], ['#e0a868', 48]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1] / SQ); g.lineTo(b[0], b[1] / SQ); g.stroke(); } g.strokeStyle = '#8a5a2c'; g.lineWidth = 48; g.setLineDash([4, 26]); g.stroke(); g.setLineDash([]); }); }
     if (pave.size) runner(segs([...pave]));
     // круглый коврик у костра: на пустыре зола, в городе вязаный
     if (n > 1) { const rings = ['#e8576a', '#fff1d2', '#5fc3b8', '#ffd15c', '#fff1d2', '#c79be8']; oval(FIRE.x, FIRE.y, 176, 98, INK); rings.forEach((c, i) => oval(FIRE.x, FIRE.y, 171 - i * 21, 94 - i * 11.6, c)); g.strokeStyle = '#33253f44'; g.lineWidth = 3; g.setLineDash([9, 9]); for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(FIRE.x, FIRE.y, 161 - i * 21, 88 - i * 11.6, 0, 0, 7); g.stroke(); } g.setLineDash([]); }
-    else { oval(FIRE.x, FIRE.y, 150, 82, '#a99763'); oval(FIRE.x, FIRE.y, 92, 48, '#8f7d52'); }
+    else { oval(FIRE.x, FIRE.y, 150, 82, skin.ash[0]); oval(FIRE.x, FIRE.y, 92, 48, skin.ash[1]); }
     oval(FIRE.x, FIRE.y + 2, 58, 30, '#57506e');
     return canvas;
   }

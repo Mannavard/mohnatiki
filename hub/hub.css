@@ -1,7 +1,7 @@
 /* Только расположение хаба. Цвета, шрифт, кнопки, окна и живые буквы: style/look.css. Город тихий: жёлтая кнопка одна, ярких подложек нет */
 :root{--timer:18px;--timer-fill:var(--fill)} /* размер и заливка таймера на карте, их читает timer-view.js. Шрифт общий: --font */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:#a893cf;user-select:none;-webkit-user-select:none}
+body{background:var(--land,#a893cf);user-select:none;-webkit-user-select:none}
 #town{position:fixed;inset:0}#map{display:block;width:100%;height:100%;touch-action:none;outline:0}#map:focus-visible{box-shadow:inset 0 0 0 5px #fff}
 #live,h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 
@@ -12,7 +12,7 @@ header{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;align-items
 #crew{display:flex;flex-direction:column;align-items:center;min-width:60px;min-height:56px;margin-top:14px;padding:0 2px;border:0;background:none;box-shadow:none;font-size:17px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}#crew img{width:44px;height:36px;object-fit:contain;margin-bottom:-4px}#crew b{position:relative;padding:4px 7px 5px;border:2.5px solid var(--ink);border-radius:9px 11px 10px 12px;background:var(--tooth);font-size:16px}
 #heroes{display:flex;gap:4px;margin:14px 0 0}#heroes button{position:relative;width:54px;min-height:56px;padding:0;border:0;background:none;box-shadow:none}#heroes img{width:100%;height:52px;object-fit:contain;display:block}
 #heroes b{position:absolute;right:0;bottom:-4px;min-width:23px;padding:0 4px;background:var(--tooth);border:2.5px solid var(--ink);border-radius:9px 11px 10px 12px;font-size:16px;line-height:19px}
-#town::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#a893cfb3,#a893cf00 110px,#a893cf00 calc(100% - 250px),#a893cfd9)}
+#town{--haze:var(--land,#a893cf)}#town::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--haze) 70%,transparent),color-mix(in srgb,var(--haze) 0%,transparent) 110px,color-mix(in srgb,var(--haze) 0%,transparent) calc(100% - 250px),color-mix(in srgb,var(--haze) 85%,transparent))}
 #warn{position:absolute;z-index:3;left:var(--l);right:var(--r);top:calc(72px + var(--t));margin:0 auto;width:fit-content;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:6px 14px}
 #zoom{position:absolute;z-index:2;right:var(--r);top:50%;display:none;flex-direction:column;gap:10px;translate:0 -50%}#zoom button{font-size:27px;line-height:1}
 
@@ -110,3 +110,19 @@ h3.where{margin:14px 0 4px;font-size:19px}ul.where{list-style:none;margin:0;padd
 
 #slot .need{gap:3px;margin:0}#slot .need .tr{width:32px;height:26px}#slot .need i{width:15px;height:15px;border-width:2px}
 @media(max-width:345px){.timer{gap:8px}.timer>img{width:60px;height:70px}.timer b{font-size:24px}}
+
+/* Вступление «Крушение», crash.js. Тёмное небо вместо заставки, пока город загружается. Знак пропуска: палец показывает нажатие и удержание */
+#splash.night{background:linear-gradient(#1d1740,#33265f 50%,#4b3a86)}#splash.night>*{display:none}
+header.roped,footer,#zoom{transition:opacity .35s,visibility .35s}.crashing :is(header.roped,footer,#zoom){opacity:0;visibility:hidden;transition:none}#town::after{transition:opacity .5s}.crashing #town::after{opacity:0;transition:none}
+#crash{position:fixed;inset:0;z-index:8;overflow:hidden;touch-action:none;cursor:pointer}#crash canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#crash [data-snd]{position:absolute;left:var(--l);top:calc(10px + var(--t))}#crash [data-snd] img{width:28px;height:28px;display:block}
+#crash .next{position:absolute;right:var(--r);bottom:calc(16px + var(--b));width:64px;min-height:64px;height:64px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;transform:none}#crash .next:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#crash svg{display:block;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}#crash .rim{fill:#fff6e2;stroke-width:4}#crash .run{stroke:var(--gold);stroke-width:7;stroke-dasharray:100;stroke-dashoffset:100;rotate:-90deg;transform-origin:50% 50%}#crash :is(.one,.all){fill:var(--ink);stroke-width:4}#crash .all{opacity:0}
+#crash .ring{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;pointer-events:none;opacity:0}#crash.hold .ring{animation:cr-in .15s .2s both}#crash.hold .run{animation:cr-run .5s .2s linear both}#crash.hold .one{opacity:0}#crash.hold .all{opacity:1}@keyframes cr-in{to{opacity:1}}@keyframes cr-run{to{stroke-dashoffset:0}}
+#crash .tip{display:none;position:absolute;left:-13px;top:12px;width:46px;rotate:122deg;transform-origin:50% 4px;pointer-events:none}#crash .tip svg{height:auto}
+/* Показ в начале: тук, и один значок. Держим, кольцо полно, и двойной */
+#crash.demo .tip{display:block;animation:cr-tip 5.6s .5s both}#crash.demo .next .run{animation:cr-fill 5.6s .5s both}#crash.demo .next .one{animation:cr-one 5.6s .5s both}#crash.demo .next .all{animation:cr-all 5.6s .5s both}
+@keyframes cr-tip{0%{opacity:0;scale:1.3}6%,11%{opacity:1;scale:1.3}15%,18%{scale:1}23%,36%{scale:1.3}41%,76%{scale:1}82%{scale:1.3;opacity:1}90%,100%{opacity:0;scale:1.3}}
+@keyframes cr-fill{0%,41%{stroke-dashoffset:100}72%,80%{stroke-dashoffset:0;opacity:1}86%,100%{stroke-dashoffset:0;opacity:0}}@keyframes cr-one{0%,13%{scale:1}17%{scale:.8}22%{scale:1}52%{opacity:1}56%,82%{opacity:0}88%,100%{opacity:1}}@keyframes cr-all{0%,52%{opacity:0}56%,82%{opacity:1}88%,100%{opacity:0}}
+#crash .next :is(.one,.all){transform-origin:50% 50%}
+#film{position:absolute;left:var(--l);bottom:calc(100% + 80px)}#daily:not([hidden])~#film{left:calc(var(--l) + 74px);bottom:calc(100% + 74px)}#film svg{width:38px;height:38px}@media(prefers-reduced-motion:no-preference){#film{animation:film-in .35s cubic-bezier(.3,1.6,.5,1)}@keyframes film-in{from{scale:0;translate:0 40px}}}

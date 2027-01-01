@@ -127,6 +127,6 @@ const tests = {
     assert(Talk.total() >= 80, String(Talk.total())); for (const b of T.BUILDS) assert(TALK.house[b.id].length >= 3, b.id); for (const h of W.HEROES) assert(TALK.hero[h.id].length >= 5); const walk = o => typeof o === 'string' ? assert(o.length <= 38, o) : Object.values(o).forEach(walk); walk(TALK);
   },
 };
-Object.assign(tests, require('./daily-test.js'), require('./monster-test.js'), require('./time-test.js')); // каждый день, Ужасий, таймеры
+Object.assign(tests, require('./daily-test.js'), require('./monster-test.js'), require('./time-test.js'), require('./ship-test.js'), require('./move-test.js'), require('./crash-test.js'), require('./parts-test.js'), require('./depart-test.js')); // каждый день, Ужасий, таймеры, корабль, вступление, ремонт, чудеса
 let bad = 0; for (const [name, fn] of Object.entries(tests)) try { fn(); console.log('ок  ' + name); } catch (e) { bad++; console.log('НЕТ ' + name + '\n' + e.stack); }
 console.log(bad ? `Не прошло: ${bad}` : `Все ${Object.keys(tests).length} прошли`); process.exitCode = bad ? 1 : 0;

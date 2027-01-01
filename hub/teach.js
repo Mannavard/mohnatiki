@@ -15,16 +15,20 @@ const Teach = (() => {
     const { db, view } = c, s = db.s;
     if (!$('veil').hidden) {
       if (sheet('#dobuild:not(:disabled)')) return [tap('city.build', () => sheet('#dobuild'), { wait: 1 })];
+      if (sheet('.bunks [data-fit]')) return [tap('city.fit', () => sheet('.bunks [data-fit]'), { wait: .8 })]; if (sheet('.bunks [data-mend]')) return [tap('city.mend', () => sheet('.bunks [data-mend]'), { wait: 1.6 })];
+      if (sheet('.pod.z') && sheet('[data-up]')) return [tap('city.pod', () => sheet('.pod.z'), { wait: .9 })]; if (sheet('.pods') && sheet('.bunks .go[data-house]')) return [tap('city.beds', () => sheet('.bunks .go'), { wait: 1.2 })];
       if (sheet('[data-battle]')) return [tap('city.tickle', () => sheet('[data-battle]'), { wait: 1 })];
       if (sheet('[data-take]')) return [tap('city.take', () => sheet('[data-take]'), { wait: 1 })];
       if (sheet('.arcade')) return [tap('city.games', () => sheet('.arcade a'), { tag: 'in', wait: 1 })];
       return [sheet('.ask .btn') && tap('city.ask', () => sheet('.ask .btn'), { wait: 1.2 })];
     }
     const wait = Town.waiting(s)[0], w = wait ? null : Town.look(s, Date.now()), mark = k => view.marks.list.find(q => q.kind === k), no = w && lack(s, w), away = ['city.divan', 'city.pohod'].every(k => Shown.knows(s, k));
-    const poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army');
+    const step = Next.step(s), poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army');
     return [
       wait && tap('city.open', () => box(mark('ready')) || slot(c), { tag: wait.b }),
       !army.hidden && army.classList.contains('go') && tap('city.tickle', () => army, { tag: 'go' }),
+      step.do === 'fit' && tap('city.fit', () => box(mark('fit')) || slot(c), { tag: step.p }),
+      view.wait?.free > 0 && tap('city.ship', () => box(mark('ship'))), step.do === 'mend' && tap('city.part', () => slot(c), { tag: step.p }),
       !wait && !w && !poor && tap('city.plot', () => plus(c)),
       !$('daily').hidden && $('daily').classList.contains('wait') && tap('city.fridge', () => $('daily')),
       tap('city.divan', () => $('games').querySelector('a[href="divan/index.html"]')), tap('city.pohod', () => $('games').querySelector('a[href="#pohod"]')),
