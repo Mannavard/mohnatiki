@@ -1,6 +1,6 @@
 // Вступление «Крушение»: рисует crash-plan.js на своём холсте поверх города и озвучивает. О сохранении не знает: в конце зовёт done.
-// Crash.play({ view, home, finale, calm, mute, onMute, short, done }). Первые пять кадров закрывают город, последние три идут прямо на его карте:
-// камеру двигает сцена, корабль и землю рисует сам город, поэтому шва в конце нет.
+// Crash.play({ view, home, finale, calm, mute, onMute, short, done }). Первые семь кадров закрывают город, последние три идут прямо на его карте:
+// камеру двигает сцена, шлюпку и землю рисует сам город, поэтому шва в конце нет.
 // Тот же проигрыватель крутит и отлёт (sail.js): reel: { plan, label, scenes, sounds, open, before, hide, end, close }, from: с какой секунды начать. Crash.on значит «идёт сцена», любая. Crash.kit: холст, камера и рубка для других сцен.
 // home: город стоит, камера в конце покажет его весь. short: пересмотр, долгое нажатие закрывает сразу, без названия. done(skipped) один раз. Crash.stop(): закрыть молча.
 const Crash = (() => {
@@ -20,18 +20,18 @@ const Crash = (() => {
   }
   const wob = k => o.calm ? 0 : Math.sin(S.t * k); // всё, что само качается, в спокойном варианте стоит
 
-  // ---- 1. космос: ровные ряды спящих, потом весь корабль и планета впереди ----
+  // ---- 1. космос: ровные ряды спящих, потом весь корабль и впереди планета, к которой он летит ----
   function sSpace(u) {
-    const q = ease(at(u, 1.5, 3.1)); space(-u * 26 - q * 60); const c = go2([-150, 0, 300, 250], [60, h > w ? 130 : 60, 880, 640], q); c.x += Math.min(u, 1.9) * 26 * (1 - q); shot(c);
-    A.planet(g, h > w ? 210 : 400, h > w ? 760 : 430, h > w ? 330 : 270, S.t); g.save(); g.translate(0, wob(1.1) * 4); A.ship(g, { t: S.t, flame: 1 }); g.restore();
+    const q = ease(at(u, 1.4, 3)), tall = h > w, turn = tall ? -.62 * q : 0, [px, py, pr] = tall ? [212, -560, 160] : [560, -90, 122]; space(-u * 26 - q * 60); const c = go2([-150, 0, 300, 250], tall ? [30, -190, 820, 1240] : [165, 0, 1180, 560], q); c.x += Math.min(u, 1.9) * 26 * (1 - q); shot(c);
+    A.target(g, px, py, pr, at(u, 2.5, 2.9)); g.save(); g.translate(0, wob(1.1) * 4 + (tall ? q * 60 : 0)); g.rotate(turn); A.ship(g, { t: S.t, flame: 1 }); g.restore();
   }
 
   // ---- 2 и 3. рубка ----
   function room(t, tilt) {
-    const z = shot({ x: 10, y: 0, w: 470, h: 262 }, 0, h > w ? .66 : .9); g.rotate(tilt); const near = C.scene(t) === 'pass' ? .5 : 0;
+    const z = shot({ x: 10, y: 0, w: 470, h: 262 }, 0, h > w ? .66 : .9); g.rotate(tilt); // tilt: наклон. Во вступлении за стеклом планета, к которой летят, при отлёте своя картинка поверх
     g.fillStyle = '#dfe7f5'; g.fillRect(-1400, -1600, 2800, 1700); g.fillStyle = '#cad5ea'; for (const x of [-700, -460, 480, 720]) g.fillRect(x, -1600, 12, 1600);
     // лобовое стекло: там звёзды и планета, куда все летят
-    g.fillStyle = '#271d52'; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.roundRect(-226, -620, 472, 590, 46); g.fill(); g.save(); g.clip(); g.fillStyle = '#fff6d8'; for (let i = 0; i < 44; i++) { g.beginPath(); g.arc(-226 + rnd(i, 4) * 472, -620 + rnd(i, 5) * 600, 1.4 + rnd(i, 6) * 1.9, 0, TAU); g.fill(); } A.planet(g, 150, -440 - tilt * 300, 88 + near * 24, S.t); g.restore(); g.lineWidth = 14; g.strokeStyle = '#f4f8ff'; g.beginPath(); g.roundRect(-226, -620, 472, 590, 46); g.stroke(); g.lineWidth = 4.5; g.strokeStyle = INK; for (const d of [-8, 8]) { g.beginPath(); g.roundRect(-226 - d, -620 - d, 472 + 2 * d, 590 + 2 * d, 46 + d); g.stroke(); }
+    g.fillStyle = '#271d52'; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.roundRect(-226, -620, 472, 590, 46); g.fill(); g.save(); g.clip(); g.fillStyle = '#fff6d8'; for (let i = 0; i < 44; i++) { g.beginPath(); g.arc(-226 + rnd(i, 4) * 472, -620 + rnd(i, 5) * 600, 1.4 + rnd(i, 6) * 1.9, 0, TAU); g.fill(); } if (reel === INTRO) h > w ? A.target(g, 128, -400, 76 + t * .8) : A.target(g, 32, -198, 27 + t * .2); /* на лежачем экране от окна виден только низ */ else A.planet(g, 150, -440 - tilt * 300, 88, S.t); g.restore(); g.lineWidth = 14; g.strokeStyle = '#f4f8ff'; g.beginPath(); g.roundRect(-226, -620, 472, 590, 46); g.stroke(); g.lineWidth = 4.5; g.strokeStyle = INK; for (const d of [-8, 8]) { g.beginPath(); g.roundRect(-226 - d, -620 - d, 472 + 2 * d, 590 + 2 * d, 46 + d); g.stroke(); }
     // пульт
     g.fillStyle = '#8fa3cf'; g.beginPath(); g.roundRect(-262, -52, 544, 60, 12); g.fill(); g.stroke(); for (let i = 0; i < 17; i++) { g.fillStyle = ['#7fe0c8', '#ffd23f', '#fffaf0'][i % 3]; g.beginPath(); g.arc(-240 + i * 31, -30, 6, 0, TAU); g.fill(); g.lineWidth = 3; g.stroke(); }
     // под полом спят остальные: видно, за кого отвечает кнопка
@@ -41,23 +41,21 @@ const Crash = (() => {
   function gauge(x, y, tilt, bad) { // прибор над кнопкой: кораблик ровно или носом вниз
     g.save(); g.translate(x, y); g.fillStyle = bad ? '#ffb0a8' : '#c9f2d8'; g.strokeStyle = INK; g.lineWidth = 4.5; g.beginPath(); g.arc(0, 0, 32, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 2.5; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(-29, 0); g.lineTo(29, 0); g.stroke(); g.setLineDash([]); g.rotate(tilt); g.fillStyle = '#fff'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(-20, -8); g.lineTo(8, -8); g.quadraticCurveTo(22, -6, 24, 0); g.quadraticCurveTo(22, 6, 8, 8); g.lineTo(-20, 8); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#e8472b'; g.beginPath(); g.moveTo(-14, -8); g.lineTo(-22, -18); g.lineTo(-20, -8); g.fill(); g.stroke(); g.restore();
   }
-  function clock(x, y, ring, turn) {
-    g.save(); g.translate(x, y); g.rotate(ring * (o.calm ? .12 : Math.sin(S.t * 42) * .16)); g.strokeStyle = INK; g.lineWidth = 4; g.fillStyle = '#ff5a5f'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 17, -25, 12, 8, s * .6, 0, TAU); g.fill(); g.stroke(); } g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(0, 0, 27, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * TAU / 4); g.beginPath(); g.moveTo(0, -22); g.lineTo(0, -18); g.stroke(); g.restore(); } g.lineWidth = 4.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -12); g.stroke(); g.strokeStyle = '#e8472b'; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(turn) * 17, -Math.cos(turn) * 17); g.stroke(); g.restore();
-    if (ring) { g.strokeStyle = '#ffd23f'; g.lineWidth = 5; for (const a of [-2.3, -1.9, -1.25, -.85]) { g.beginPath(); g.moveTo(x + Math.cos(a) * 42, y + Math.sin(a) * 42); g.lineTo(x + Math.cos(a) * 54, y + Math.sin(a) * 54); g.stroke(); } }
+  function alarm(x, y, on) { // лампа тревоги. Горит ровно и только дышит: ничего не мигает
+    const k = on * (o.calm ? 1 : .85 + .15 * Math.sin(S.t * 5)); if (on) { const q = g.createRadialGradient(x, y, 10, x, y, 120); q.addColorStop(0, '#ff3b3bb0'); q.addColorStop(1, '#ff3b3b00'); g.globalAlpha = k; g.fillStyle = q; g.beginPath(); g.arc(x, y, 120, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    g.strokeStyle = INK; g.lineWidth = 4.5; g.fillStyle = on ? '#ff4b4f' : '#c98a94'; g.beginPath(); g.moveTo(x - 20, y + 16); g.lineTo(x - 20, y - 4); g.arc(x, y - 4, 20, Math.PI, 0); g.lineTo(x + 20, y + 16); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#57506e'; g.beginPath(); g.roundRect(x - 27, y + 14, 54, 12, 4); g.fill(); g.stroke(); if (on) { g.strokeStyle = '#ffd0d0'; g.lineWidth = 4; g.beginPath(); g.arc(x, y - 4, 11, 3.5, 4.6); g.stroke(); }
   }
   const BX = -62, PX = [-163, 76, 190]; // кнопка и трое
-  function sCabin(u, t) {
-    const up = C.up(t), sl = at(u, C.SLIP, C.SLIP + .5) * (u < C.SLIP + 1.05 ? 1 : 0), slam = u > C.SLIP + .9 && u < C.SLIP + 1.25, tilt = up * .34, wow = up > .1 || slam; room(t, tilt); gauge(BX, -214, up * .9, up > .1); clock(128, -226, 0, -.5 - .25 * (4.2 - u));
-    const breath = 1 + wob(2) * .008, knock = !wow && u < 1.5 ? Math.max(0, Math.sin(u * 12)) : 0, hy = -84 - up * 26, tired = at(u, .9, C.SLIP);
-    A.button(g, BX, 0, up, 1);
-    A.man(g, 'glaz', { x: PX[2], y: 0, sq: breath, lean: -tilt * 1.2, look: wow ? [-1, .2] : [0, -.1], brow: wow ? 1 : 0, mouth: wow ? 'o' : 'flat', dome: [0, 0], L: wow ? [-48, -74] : undefined, R: wow ? [46, -78] : undefined });
-    A.man(g, 'valenok', { x: PX[1], y: 0, sq: breath, lean: -tilt * 1.3, look: wow ? [-1, .2] : [.5, .6], brow: wow ? 1 : 0, mouth: wow ? 'o' : 'flat', dome: [0, 0], item: 'hammer', R: wow ? [50, -84] : [44 - knock * 2, -52 + knock * 8], turn: wow ? .3 : .5 + knock * .5, L: wow ? [-50, -76] : undefined });
-    A.man(g, 'kisel', { x: PX[0], y: 0, sq: breath - (slam ? .07 : 0), lean: slam ? .14 : sl ? -.06 - tilt : .03, look: sl && !slam ? [-.6, .9] : [.8, .6], brow: wow ? 1 : tired * .5, mouth: wow ? 'o' : 'flat', open: !wow && tired ? 1 - tired * .45 : 1, dome: [0, 0], R: sl && !slam ? [70, hy - 22] : [BX - PX[0] - 6, hy], over: true }); // рука лежит на кнопке; соскользнула, и всё поехало
-    if (slam) { const q = at(u, C.SLIP + .9, C.SLIP + 1.25); g.strokeStyle = '#ffd23f'; g.lineWidth = 6; for (let i = 0; i < 6; i++) { const a = -Math.PI + (i + .5) * Math.PI / 6; g.beginPath(); g.moveTo(BX + Math.cos(a) * (48 + q * 12), -76 + Math.sin(a) * (34 + q * 12)); g.lineTo(BX + Math.cos(a) * (60 + q * 20), -76 + Math.sin(a) * (46 + q * 20)); g.stroke(); } }
+  function sCabin(u, t) { // трое работают молча и всерьёз. Потом загорелась лампа
+    const on = at(u, C.ALARM, C.ALARM + .12), wow = u > C.ALARM + .18, br = 1 + wob(2) * .008, turn = Math.sin(at(u, .5, 1.1) * Math.PI) * .09; room(t, 0); gauge(BX, -214, 0, false); alarm(128, -226, on);
+    A.button(g, BX, 0, 0, 1);
+    A.man(g, 'glaz', { x: PX[2], y: 0, sq: br, look: wow ? [-.8, -1] : u < 1.1 ? [-.6, -.5] : [-.7, .6], brow: wow ? .6 : 0, dome: [0, 0], L: wow ? undefined : [-44, -58 - turn * 40] });
+    A.man(g, 'valenok', { x: PX[1], y: 0, sq: br, look: wow ? [.5, -1] : u < 1.3 ? [-.5, .7] : [0, -.3], brow: wow ? .6 : 0, dome: [0, 0], L: wow ? undefined : [-48, -50 - turn * 60] });
+    A.man(g, 'kisel', { x: PX[0], y: 0, sq: br, lean: .03, look: wow ? [1, -1] : [.8, u < 1.6 ? -.3 : .5], brow: wow ? .6 : 0, dome: [0, 0], R: [BX - PX[0] - 6, -84], over: true }); // рука лежит на кнопке
   }
   function sPass(u, t) {
     const E = C.PASS, up = C.up(t), see = u > E.see, arm = (t0, to, rest) => { const q = pop(at(u, t0, t0 + .22)) * (1 - ease(at(u, E.proud, E.proud + .3))); return [lerp(rest[0], to[0], q), lerp(rest[1], to[1], q)]; }, pt = t0 => u > t0 + .05 && u < E.proud + .1, nod = t0 => Math.sin(at(u, t0, t0 + .4) * Math.PI) * .12, ready = u > E.proud + .25 && !see;
-    room(t, 0); gauge(BX, -214, up * .1, up > .6); clock(128, -226, u > E.ring && u < .85 ? 1 : 0, .05);
+    room(t, 0); gauge(BX, -214, up * .1, up > .6); alarm(128, -226, 1);
     const L0 = [-43, -34], R0 = [43, -34], off = at(u, E.off - .35, E.off), sq = 1 + wob(2) * .008 + (ready ? .02 : 0), look = a => see ? a : ready ? [0, -.2] : null, br = see ? pop(at(u, E.see + .25, E.see + .45)) : 0;
     const press1 = [BX - PX[0] - 6, -84], kR = u < E.off ? [lerp(press1[0], 62, off), lerp(press1[1], -112, off)] : arm(E.k, [76, -128], [43, -34]);
     A.button(g, BX, 0, up, 1);
@@ -66,10 +64,10 @@ const Crash = (() => {
     A.man(g, 'kisel', { x: PX[0], y: 0, sq, nod: nod(E.k), look: look([1, .6]) || (u < E.off - .1 ? [1, -.9] : [.9, 0]), brow: br || (u > E.g && u < E.proud ? .5 : 0), dome: [0, 0], R: u < E.off ? kR : arm(E.k, [76, -128], [u < E.k ? 62 : 43, u < E.k ? -112 : -34]), pR: pt(E.k), over: u < E.off });
   }
 
-  // ---- 4. носом вниз ----
+  // ---- 4. носом вниз: мимо своей планеты, на чужую ----
   function sFall(u) {
     const F = C.FALL, tip = ease(at(u, F.tip, F.tip + .85)), a = tip * 1.2, d = Math.max(0, u - 1.35), dy = d * d * 520, port = h > w; space(-60, -dy * .35); shot({ x: 0, y: 0, w: 860, h: 620 }, tip > .5 ? 3 : 0, .46);
-    A.planet(g, port ? 150 : 330, 860 - dy * .45, port ? 360 : 330, S.t); const X = d * 60, Y = dy * .3, loc = (x, y) => [X + x * Math.cos(a) - y * Math.sin(a), Y + x * Math.sin(a) + y * Math.cos(a)], [hx, hy] = loc(118, 14);
+    A.target(g, (port ? 190 : 400) + tip * (port ? 60 : 20), (port ? -430 : -200) - tip * (port ? 60 : 10) - dy * .2, port ? 92 : 62, 1 - at(u, F.tip, F.tip + .5)); A.planet(g, port ? 60 : 110, (port ? 900 : 660) - dy * (port ? .5 : .25), port ? 400 : 380, S.t); const X = d * 60, Y = dy * .3, loc = (x, y) => [X + x * Math.cos(a) - y * Math.sin(a), Y + x * Math.sin(a) + y * Math.cos(a)], [hx, hy] = loc(118, 14);
     g.save(); g.translate(X, Y); g.rotate(a); A.ship(g, { t: S.t, flame: u < F.off ? 1 : Math.max(0, 1 - (u - F.off) * 5), hole: pop(at(u, F.hole, F.hole + .2)) }); g.restore();
     for (let i = 0; i < 13; i++) { const s = u - F.hole - .04 - i * .075; if (s < 0) continue; const side = -170 + (i * 5 % 13) * 42 + rnd(i, 1) * 40, x = hx + side * s * 1.25, y = hy - (300 + rnd(i, 2) * 240) * s + 90 * s * s; A.pod(g, x, y, s * (2 + rnd(i, 3) * 3) * (i % 2 ? 1 : -1), 1.15 * pop(s / .2), i); } // капсулы сыплются, как семечки
     A.puff(g, -400, 0, 34, at(u, F.off + .05, F.off + .6), '#cfc6dc'); A.puff(g, hx, hy, 74, at(u, F.hole - .05, F.hole + .55), '#fffaf0');
@@ -79,46 +77,74 @@ const Crash = (() => {
   function sChange(u, t) {
     let i = C.SHOTS.findLastIndex(s => u >= s); const q = u - C.SHOTS[i], tc = C.TOUCH, rot = .42 + wob(9) * .012, loc = (x, y) => [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)];
     space(); flat(); g.fillStyle = sky.pink; g.fillRect(0, 0, w, h);
-    const aim = [loc(-60, -170), loc(-330, 0), [-60, -250], [50, -230]][i], room = [[330, 310], [420, 330], [820, 930], [620, 560]][i]; if (i === 3) { aim[0] += ease(at(q, .5, 1.2)) * 130; } shot({ x: aim[0], y: aim[1], w: room[0], h: room[1] }, 2.5);
+    const aim = [loc(-60, -170), loc(-330, 0), [-60, -250]][i], room = [[330, 310], [420, 330], [820, 930]][i]; shot({ x: aim[0], y: aim[1], w: room[0], h: room[1] }, 2.5);
     const far = (n, k, sp, seed) => { const W = Math.max(room[0], room[1] * w / h) * 1.5 + 300, H = Math.max(room[1], room[0] * h / w) * 1.3 + 260; for (let j = 0; j < n; j++) { const x = aim[0] + (rnd(j, seed) - .5) * W, y = aim[1] + H / 2 - ((rnd(j, seed + 1) * H + u * sp) % H); A.cloud(g, x - (aim[1] - y) * .2, y, k * (.7 + rnd(j, seed + 2) * .6), '#f7a3d2', '#ffc4e2'); } }; far(9, i > 1 ? 1.1 : .6, 430, 11);
-    if (i >= 2) { const k2 = C.turned(t, 2), a0 = loc(-150, -98), open = i > 2 ? 1 : pop(at(q, 0, .22)); g.save(); g.translate(a0[0], a0[1]); g.rotate(.06 + wob(3) * .03); g.translate(0, -196 * open * 1.45); if (k2 < .5) A.chute(g, 0, 0, 1.45 * open * (1 - k2 * .6), wob(8)); else A.rug(g, 0, 0, 1.45 * (.75 + .25 * pop((k2 - .5) * 2)), o.calm ? .4 : S.t); g.restore(); }
+    if (i >= 2) { const k2 = C.turned(t, 2), a0 = loc(-150, -98), open = pop(at(q, 0, .22)); g.save(); g.translate(a0[0], a0[1]); g.rotate(.06 + wob(3) * .03); g.translate(0, -196 * open * 1.45); if (k2 < .5) A.chute(g, 0, 0, 1.45 * open * (1 - k2 * .6), wob(8)); else A.rug(g, 0, 0, 1.45 * (.75 + .25 * pop((k2 - .5) * 2)), o.calm ? .4 : S.t); g.restore(); }
     g.save(); g.rotate(rot); A.ship(g, { t: o.calm ? .7 : S.t, lamp: C.turned(t, 0), wash: C.turned(t, 1), hole: 1, flame: i === 1 && q < tc ? .55 : 0 }); g.restore();
     // облако налетело, пуф, и вещь уже другая
-    const hit = [loc(-60, -170), loc(-340, 0), [-250, -430], null][i], c = pop(at(q, .06, .2)); if (hit) { const s = [1.0, 1.05, 2.6][i], d = (q - tc) * [620, 680, 1500][i]; A.cloud(g, hit[0] + d * .55 * -1, hit[1] - d, s); A.puff(g, hit[0], hit[1], [92, 110, 250][i], at(q, tc - .04, tc + .5), '#ffc4e2'); }
-    if (i === 3) { // кнопка выскочила из крыши, стала пуговицей и ускакала по облакам
-      const [bx, by] = loc(170, -92), fly = at(q, .05, tc), k2 = C.turned(t, 3), px = lerp(bx, bx + 10, fly), py = by - Math.sin(Math.min(1, fly) * Math.PI / 2) * 190; if (k2 < .5) { g.save(); g.translate(px, py); g.rotate(fly * .5 - .1); A.button(g, 0, 70, 0, 1, false); g.restore(); A.cloud(g, px + 260 - q * 520, py + 40 - (q - tc) * 60, .8); }
-      else { const s = q - tc, hop = .36, n = Math.floor(s / hop), f = s / hop - n, x = px + s * 330, y = py + 52 - Math.sin(f * Math.PI) * (s < .06 ? 20 : 92) + n * 16; for (let j = 0; j < 4; j++) { const lx = px + (j + (j ? 0 : .1)) * hop * 330, sq = n === j && f < .25 ? .1 : 0; A.cloud(g, lx, py + 128 + j * 16 + sq * 90, .62); } A.sewn(g, x, y, 1.25 * pop((k2 - .5) * 2), s * 7); } A.puff(g, px, py, 86, at(q, tc - .04, tc + .45), '#ffc4e2');
-    }
+    const hit = [loc(-60, -170), loc(-340, 0), [-250, -430]][i]; { const s = [1.0, 1.05, 2.6][i], d = (q - tc) * [620, 680, 1500][i]; A.cloud(g, hit[0] + d * .55 * -1, hit[1] - d, s); A.puff(g, hit[0], hit[1], [92, 110, 250][i], at(q, tc - .04, tc + .5), '#ffc4e2'); }
     if (i < 2) far(3, .5, 760, 31);
   }
 
-  // ---- 6, 7, 8. на карте города ----
+  // ---- 6. трое в шлюпку. Остальные спят и остаются ----
+  const HX = 118, HY = -98; // люк в стене
+  function sBoat(u, t) { const B = C.BOAT; u < B.cut ? hatch(u) : drop(u - B.cut, t); }
+  function hatch(u) {
+    const B = C.BOAT, shut = ease(at(u, B.shut, B.shut + .22)), lean = .11 + wob(7) * .012; shot({ x: 0, y: -30, w: 560, h: 330 }, 2.5, h > w ? .56 : .62); g.rotate(lean);
+    g.fillStyle = '#dfe7f5'; g.fillRect(-1600, -1800, 3200, 1810); g.fillStyle = '#cad5ea'; for (const x of [-520, -270, 270, 520]) g.fillRect(x, -1800, 12, 1810); g.fillStyle = '#2f9fa6'; g.fillRect(-1600, -222, 3200, 12); alarm(-34, -258, 1);
+    const ring = r => { g.beginPath(); g.arc(HX, HY, r, 0, TAU); }; g.strokeStyle = INK; g.lineWidth = 6; g.fillStyle = '#fffaf0'; ring(92); g.fill(); g.stroke(); g.lineCap = 'butt'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(HX, HY, 80, i * TAU / 4 + .45, i * TAU / 4 + 1.12); g.lineWidth = 20; g.strokeStyle = '#e8472b'; g.stroke(); } g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 5; ring(92); g.stroke(); g.fillStyle = '#57407a'; ring(68); g.fill(); g.stroke();
+    g.save(); ring(66); g.clip(); [['kisel', -40, 0], ['glaz', 40, -2], ['valenok', 0, 12]].forEach(([id, dx, dy], j) => { const i = [0, 2, 1][j], q = pop(at(u, B.run[i] + B.go, B.run[i] + B.go + .22)); if (q > 0) A.man(g, id, { x: HX + dx, y: HY + 100 + dy + (1 - q) * 60, k: .86, look: [u < B.shut ? -.3 : 0, .1], brow: .6, dome: [0, 0] }); }); g.restore();
+    if (shut) { g.save(); ring(66); g.clip(); g.fillStyle = '#8fd0f055'; g.fillRect(HX - 70, HY - 70, 140 * shut, 140); g.strokeStyle = '#ffffffcc'; g.lineWidth = 6; g.beginPath(); g.arc(HX, HY, 52, 3.5, 4.4); g.stroke(); g.restore(); g.strokeStyle = INK; g.lineWidth = 5; ring(68); g.stroke(); }
+    g.fillStyle = '#f4f8ff'; g.fillRect(-1600, 8, 3200, 1400); g.fillStyle = '#2f9fa6'; g.fillRect(-1600, 14, 3200, 9); g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(-1600, 8); g.lineTo(1600, 8); g.stroke(); for (let r = 0; r < 4; r++) for (let i = -9; i < 10; i++) A.sleeper(g, 10 + i * 78, 72 + r * 82, 30, i + 40 + r * 3);
+    for (const i of [2, 1, 0]) { const q = at(u, B.run[i], B.run[i] + B.go); if (q >= 1) continue; const e = Math.min(1, q / .72), j = at(q, .72, 1), x = lerp(-330 - i * 40, HX - 46, e) + j * 46, y = -Math.sin(j * Math.PI * .6) * 62; A.man(g, IDS[i], { x, y, k: .92 - j * .14, lean: .1, step: q < .72 ? u * 19 + i : undefined, look: [1, -.1], brow: .5, dome: [0, 0], L: [-50, -56], R: [52, -66] }); }
+  }
+  function drop(s, t) { // отстегнулись. Корабль летит дальше, шлюпка отстаёт и раскрывает парашют
+    const B = C.BOAT, go = Math.max(0, s - B.off), e = ease(at(s, B.off, B.off + 1.5)), open = pop(at(s, B.chute, B.chute + .3)), rot = .3 + wob(9) * .01, bx = 40 - e * 90, by = 128 + e * 150, a = .12 * (1 - open) + wob(2.6) * .07 * open, k2 = at(s, B.pants - .1, B.pants + .3), X = go * go * 230, Y = -go * 46 - go * go * 14;
+    space(); flat(); g.fillStyle = sky.pink; g.fillRect(0, 0, w, h); const c = go2([0, 20, 820, 520], [bx + 30, by - 120, 470, 560], ease(at(s, .5, 1.7))); shot(c, s < B.off + .3 ? 3 : 0);
+    for (let j = 0; j < 8; j++) { const W = 1500, H = 1500, x = c.x + (rnd(j, 51) - .5) * W, y = c.y + H / 2 - ((rnd(j, 52) * H + s * 210) % H); A.cloud(g, x, y, .6 + rnd(j, 53) * .5, '#f7a3d2', '#ffc4e2'); }
+    g.save(); g.translate(X, Y); g.rotate(rot); g.scale(1 - .3 * at(go, 0, 2.4), 1 - .3 * at(go, 0, 2.4)); A.ship(g, { t: o.calm ? .7 : S.t, lamp: 1, wash: 1, hole: 1 }); g.restore();
+    g.save(); g.translate(bx, by); g.rotate(a); if (open > 0) { if (k2 < .5) { g.save(); g.translate(0, -62); A.chute(g, 0, -190 * open * .95, .95 * open * (1 - k2 * .6), wob(8)); g.restore(); } else A.pants(g, 0, -62 - 150 * 1.15, 1.15 * (.75 + .25 * pop((k2 - .5) * 2)), o.calm ? 0 : S.t); } A.boat(g, 0, 0, 1, 0, { men: true, look: s < B.pants ? [1, -.5] : [0, -1], brow: s > B.pants ? 1 : .5, mouth: s > B.pants + .2 ? 'o' : 'flat' }); g.restore();
+    A.puff(g, 40, 100, 62, at(s, B.off - .05, B.off + .5), '#fffaf0'); const d = (s - B.pants) * 900; if (Math.abs(d) < 900) A.cloud(g, bx - 30 - d * .5, by - 230 - d, 1.5); A.puff(g, bx, by - 235, 150, at(s, B.pants - .04, B.pants + .5), '#ffc4e2');
+  }
+
+  // ---- 7. корабль уходит за горизонт и падает где-то там. Шлюпка висит на трусах и смотрит ----
+  function sAway(u) {
+    const E = C.AWAY, port = h > w, hor = h * (port ? .6 : .66), z = Math.min(w / 420, h / 500), L = A.skin, q = at(u, 0, E.down), pos = q => [lerp(w * .42, w * .8, q), lerp(h * .11, hor + 26 * z, q * .35 + q * q * .65), lerp(.5, .15, ease(q)) * z]; space(); flat(); g.fillStyle = sky.pink; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) A.cloud(g, (rnd(i, 61) * 1.2 - .1) * w + u * 5, hor * (.1 + .75 * rnd(i, 62)), (.3 + .4 * rnd(i, 63)) * z, '#f7a3d2', '#ffc4e2');
+    for (let i = 14; i > 0; i--) { const p = u / E.down - i * .05; if (p < 0 || p > 1) continue; const [x, y, k] = pos(p), r = 150 * k * (.25 + i * .035) * (1 - i / 17); g.fillStyle = i % 2 ? '#cfc6dc' : '#b9aecb'; g.beginPath(); g.arc(x - 200 * k, y - 20 * k, Math.max(0, r), 0, TAU); g.fill(); }
+    if (q < 1) { const [x, y, k] = pos(q); g.save(); g.translate(x, y); g.rotate(.16 + q * .3); g.scale(k, k); A.rug(g, -40, -350, 1.3, o.calm ? .4 : S.t); A.ship(g, { t: o.calm ? .7 : S.t, lamp: 1, wash: 1, hole: 1 }); g.restore(); }
+    const fx = w * .8, s = u - E.smoke; if (s > 0) { const gl = ease(at(s, 0, .3)) * (1 - .65 * at(s, .3, 1.4)), R = 130 * z, G = g.createRadialGradient(fx, hor, 4, fx, hor, R); G.addColorStop(0, '#fff3a8'); G.addColorStop(1, '#fff3a800'); g.globalAlpha = gl; g.fillStyle = G; g.beginPath(); g.arc(fx, hor, R, 0, TAU); g.fill(); g.globalAlpha = 1; for (const [c, e] of [[INK, 3], ['#e4d8f6', 0]]) { g.fillStyle = c; for (let i = 0; i < 7; i++) { const p = ease(at(s, i * .07, .9 + i * .07)); if (!p) continue; g.beginPath(); g.arc(fx + Math.sin(i * 2.1) * 7 * z + wob(1.4) * i * .5, hor + 14 * z - p * i * 22 * z, (15 + (i > 4 ? 15 : 0) + i * 2) * z * p + e, 0, TAU); g.fill(); } } }
+    const ridge = (y, amp, c, n, seed) => { g.beginPath(); g.moveTo(-20, h + 20); g.lineTo(-20, y); for (let i = 0; i < n; i++) { const a = -20 + (w + 40) * i / n, b = -20 + (w + 40) * (i + 1) / n; g.quadraticCurveTo((a + b) / 2, y - amp * (.6 + rnd(i, seed) * .9), b, y); } g.lineTo(w + 20, h + 20); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = INK; g.lineWidth = 4 * Math.max(.7, z); g.stroke(); };
+    ridge(hor + 6 * z, 24 * z, '#c48ccf', 6, 71); ridge(hor + 52 * z, 34 * z, L.rug[0], 4, 72); ridge(hor + 118 * z, 46 * z, L.wet[0], 3, 73); ridge(hor + 210 * z, 40 * z, L.trim, 3, 74);
+    const sx = w * (port ? .36 : .3), sy = h * (port ? .6 : .64) + u * 9 * z, k = .95 * z, a = wob(2.2) * .09; g.save(); g.translate(sx, sy); g.scale(k, k); g.rotate(a); A.pants(g, 0, -62 - 150 * 1.15, 1.15, o.calm ? 0 : S.t); A.boat(g, 0, 0, 1, 0, { men: true, look: q < 1 ? [lerp(-.2, 1, q), lerp(-1, -.1, q)] : [1, 0], brow: q < 1 ? .6 : 1, mouth: q < 1 ? 'flat' : 'o' }); g.restore();
+  }
+
+  // ---- 8, 9, 10. на карте города ----
   const mapX = x => (x - cam.x) * cam.z + w / 2, mapY = y => (y - cam.y) * cam.z + h / 2, toMap = () => { flat(); g.translate(w / 2, h / 2); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y); };
   function aim(c, shake = 0, end = null, q = 0) { // камера города: держим в пределах карты
     let z = Math.min(w / c.w, h / c.h), { x, y } = c; if (end) { const e = ease(q); z = z * (end.z / z) ** e; x = lerp(x, end.x, e); y = lerp(y, end.y, e); } z = Math.max(z, w / TOWN.CFG.W, h / TOWN.CFG.H); const a = w / 2 / z, b = h / 2 / z, k = o.calm ? 0 : shake;
     cam = { x: clamp(x, a, TOWN.CFG.W - a) + Math.sin(S.t * 47) * k, y: clamp(y, b, Math.max(TOWN.CFG.H, end?.low ? lerp(TOWN.CFG.H, end.low, ease(q)) : 0) - b) + Math.cos(S.t * 41) * k, z }; Object.assign(o.view.cam, cam);
   }
-  // Последний кадр: корабль и место первого дома, а у кого город уже стоит, то и он
-  function finale() { const s = o.view.safe(), B = o.home ? [330, 560, 1560, WY + 50] : [330, 740, 1022, WY + 50], W = B[2] - B[0], H = B[3] - B[1]; if (!o.home && h > w && h < 640) return { x: 1018 - w, y: WY, z: .5 }; /* низкий экран: ближе, иначе корабль уйдёт под кнопки */ const z = clamp(Math.min(w / W, (h - s.top - s.bottom) / H), Math.max(.42, o.view.min), 1.1); return { x: (B[0] + B[2]) / 2, y: (B[1] + B[3]) / 2 + (s.bottom - s.top) / 2 / z, z }; }
+  // Последний кадр: шлюпка и место первого дома, а у кого город уже стоит, то и он
+  function finale() { const s = o.view.safe(), B = o.home ? [330, 560, 1560, WY + 50] : [500, 740, 1022, WY + 50], W = B[2] - B[0], H = B[3] - B[1]; if (!o.home && h > w && h < 640) return { x: 1018 - w, y: WY, z: .5 }; /* низкий экран: ближе, иначе шлюпка уйдёт под кнопки */ const z = clamp(Math.min(w / W, (h - s.top - s.bottom) / H), Math.max(.42, o.view.min), 1.1); return { x: (B[0] + B[2]) / 2, y: (B[1] + B[3]) / 2 + (s.bottom - s.top) / 2 / z, z }; }
   function dust(q) { // пыль с ковра закрывает весь экран и оседает
     if (q <= 0 || q >= 1) return; flat(); const cx = mapX(TOWN.WRECK.x), cy = mapY(TOWN.WRECK.y - 30), far = Math.hypot(w, h), B = [], nx = Math.ceil(w / 92) + 1, ny = Math.ceil(h / 92) + 1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (i + (j % 2) * .5 + rnd(i * 7 + j, 1) * .4 - .2) * 92 - 20, y = (j + rnd(j * 5 + i, 3) * .4 - .2) * 92, d = Math.hypot(x - cx, y - cy) / far, k = pop(at(q, d * .2, d * .2 + .14)) * (1 - ease(at(q, .36 + (1 - d) * .3 + rnd(i + j * 20, 2) * .12, .74 + (1 - d) * .24))); if (k > .02) B.push([x, y - q * 40, (82 + rnd(i, j) * 30) * k, (i + j) % 3]); }
     g.fillStyle = INK; g.beginPath(); for (const [x, y, r] of B) { g.moveTo(x + r + 4, y); g.arc(x, y, r + 4, 0, TAU); } g.fill(); g.fillStyle = '#e4d8f6'; g.beginPath(); for (const [x, y, r] of B) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); g.fillStyle = '#eadffa'; g.beginPath(); for (const [x, y, r] of B) { g.moveTo(x + r * .24, y - r * .34); g.arc(x - r * .18, y - r * .34, r * .42, 0, TAU); } g.fill();
   }
-  function sLand(u) {
-    const L = C.LAND, { x, y } = TOWN.WRECK, down = at(u, .1, L.hit), e = down * down, sh = u > L.hit ? 13 * Math.max(0, 1 - (u - L.hit) / .7) : 0; aim({ x, y: y - 90, w: 560, h: 420 }, sh); o.view.ship = u >= L.full; o.view.draw(); flat(); g.clearRect(0, 0, w, h);
-    if (u < L.full) { toMap(); g.fillStyle = '#33253f55'; g.beginPath(); g.ellipse(x, y + 6, 60 + e * 210, 10 + e * 36, 0, 0, TAU); g.fill(); g.save(); g.translate(x - (1 - e) * 260, y - CrashArt.AT.up - (1 - e) * 1250); g.rotate(CrashArt.AT.lean + (1 - e) * .5); if (u > L.hit) g.scale(1.08, .84); g.scale(CrashArt.AT.k, CrashArt.AT.k); if (u < L.hit) A.rug(g, -40, -350, 1.3, S.t); A.ship(g, { t: S.t, lamp: 1, wash: 1, hole: 1 }); g.restore(); }
+  function sLand(u) { // шлюпка падает на ковёр
+    const L = C.LAND, { x, y } = TOWN.BOATS[0], down = at(u, .05, L.hit), e = down * down, sh = u > L.hit ? 11 * Math.max(0, 1 - (u - L.hit) / .6) : 0; aim({ x, y: y - 90, w: 460, h: 380 }, sh); o.view.boat = u >= L.full ? 0 : null; o.view.draw(); flat(); g.clearRect(0, 0, w, h);
+    if (u < L.full) { toMap(); g.fillStyle = '#33253f55'; g.beginPath(); g.ellipse(x, y + 6, 40 + e * 90, 8 + e * 18, 0, 0, TAU); g.fill(); g.save(); g.translate(x - 6 - (1 - e) * 130, y - 72 - (1 - e) * 900); g.rotate(-.3 * e + (1 - e) * .25); g.scale(1.28, 1.28); if (u > L.hit) g.scale(1.1, .82); A.pants(g, 0, -62 - 150 * 1.15, 1.15, S.t); A.boat(g, 0, 0, 1, 0, { men: true, brow: 1, mouth: 'o', look: [0, 1] }); g.restore(); }
     dust(at(u, L.hit, L.clear + .2));
   }
 
-  // Трое у корабля. Люди, вдох, пауза, пуф, пуф... и третий, который до последнего не дышал
+  // Трое у шлюпки. Люди, вдох, пауза, пуф, пуф... и третий, который до последнего не дышал
   const K0 = .92, shadow = (x, y, r) => { g.fillStyle = '#33253f3d'; g.beginPath(); g.ellipse(x, y + 1, r, r * .36, 0, 0, TAU); g.fill(); };
   function human(i, u) {
-    const F = C.FLUFF, id = IDS[i], [mx, my] = MARK[i], [hx, hy] = A.spot(118, 30), s = u - F.out - [0, .42, .84][i], q = at(s, 0, .55); if (q <= 0) return; const x = lerp(hx, mx, ease(q)), y = lerp(hy + 30, my, q * q) - Math.sin(q * Math.PI) * 54, k = K0 * lerp(.45, 1, Math.min(1, q * 1.6)), land = s > .55 && s < .8 ? Math.sin((s - .55) / .25 * Math.PI) * .12 : 0;
-    const p = { x, y, k, L: undefined, R: undefined, look: [0, 0] }, lift = ease(at(u, F.helm, F.helm + .3)), side = ease(at(u, F.helm + .3, F.helm + .55)), cb = at(u, F.comb, F.comb + .6), P0 = F.puff, last = i === 2, mine = P0[i], ch = ease(at(u, F.inhale, F.inhale + .7));
+    const F = C.FLUFF, id = IDS[i], [mx, my] = MARK[i], [hx, hy] = [TOWN.BOATS[0].x, TOWN.BOATS[0].y - 78], s = u - F.out - [0, .34, .68][i], q = at(s, 0, .55); if (q <= 0) return; const x = lerp(hx, mx, ease(q)), y = lerp(hy + 30, my, q * q) - Math.sin(q * Math.PI) * 54, k = K0 * lerp(.45, 1, Math.min(1, q * 1.6)), land = s > .55 && s < .8 ? Math.sin((s - .55) / .25 * Math.PI) * .12 : 0;
+    const p = { x, y, k, L: undefined, R: undefined, look: [0, 0] }, lift = ease(at(u, F.helm, F.helm + .3)), side = ease(at(u, F.helm + .3, F.helm + .55)), P0 = F.puff, last = i === 2, mine = P0[i], ch = ease(at(u, F.inhale, F.inhale + .7));
     p.sq = 1 - land + (o.calm ? 0 : Math.sin(S.t * 2 + i) * .006); if (q < 1) { p.dome = [0, 0]; p.look = [0, .6]; p.L = [-50, -70]; p.R = [50, -70]; A.man(g, id, p); return; } shadow(mx, my, 34);
     if (u < F.helm + .55) { p.dome = side < 1 ? [-side * 48, -lift * 46 + side * 92, 1 - side * .22] : null; const H = CrashArt.MEN[id].head + 2; p.L = lift ? [lerp(-32, -62, side), lerp(H - lift * 46, -24, side)] : undefined; p.R = lift && side < 1 ? [lerp(34, 43, side), lerp(H - lift * 46, -34, side)] : undefined; if (!lift) p.L = p.R = undefined; p.over = lift > 0 && side < .8; p.look = lift ? [0, -.5] : [0, 0]; } // шлемы снимают разом, как на параде
     else p.carry = true;
-    if (cb > 0 && cb < 1) { const H = CrashArt.MEN[id].head - 24; p.R = [lerp(30, -22, ease(at(cb, .25, .8))) + (cb > .8 ? (cb - .8) * 260 : 0), cb < .8 ? H + 4 : lerp(H, -34, (cb - .8) * 5)]; p.over = true; p.look = [-.2, -1]; p.nod = -.06; } // пригладили пробор
     if (ch > 0) { p.chest = ch; p.cheek = ch * .55; p.mouth = u < F.hold ? 'o' : 'puff'; p.open = u < F.hold ? 1 - ch * .85 : 1; p.sq += ch * .05; p.nod = -.09 * Math.sin(ch * Math.PI); } // вдохнули
     if (u > F.hold) { p.brow = .15; const sp = at(u, F.sprout, F.sprout + .16); if (i === 0) { p.sprout = pop(sp); p.look = u > F.sprout + .2 ? [.3, -1] : [0, 0]; p.brow = u > F.sprout + .2 ? .7 : .1; } else p.look = u > F.sprout + .22 && u < P0[0] ? (i === 2 ? [-1, -.5] : [-1, -.3]) : [0, 0]; }
     const seen = P0.filter((v, j) => j !== i && u > v + .14).length; if (seen && u < mine) { p.brow = 1; p.look = i === 1 ? [-1, .5] : seen === 1 ? [-1, .5] : [1, .5]; }
@@ -135,25 +161,26 @@ const Crash = (() => {
     const left = s - .05; if (left > 0) { const r = at(left, 0, .8), x = mx + [-44, 46, 40][i] * r, y = my + 16 - Math.abs(Math.sin(r * Math.PI * 2)) * 26 * (1 - r); A.helmet(g, x, y - 20, r * 5 * (i ? 1 : -1) + .5, .5); } // шлем остался не у дел
     if (i === 0 && u > F.take && u < toss) { const up = pop(at(u, F.take, F.take + .25)), wind = at(u, toss - .22, toss); A.comb(g, mx + 46 - wind * 8, my - 30 - up * 26 + wind * 14, -.35 - wind * .9, .95); }
   }
-  function fling(s) { // расчёска летит через плечо в окно
-    const [wx, wy] = A.spot(-102, -36), [x0, y0] = [MARK[0][0] + 38, MARK[0][1] - 44], q = s / (C.LEN.fluff - C.FLUFF.toss + C.HOME.knock); if (q <= 0) return null; if (q < 1) return [lerp(x0, wx + 20, q), lerp(y0, wy - 16, q) - Math.sin(q * Math.PI) * 74, -s * 16]; const d = s - (C.LEN.fluff - C.FLUFF.toss + C.HOME.knock); return [wx + 20 + d * 34, wy - 16 - 50 * d + 260 * d * d, -11 - d * 7];
-  }
+  function fling(s) { const [x0, y0] = [MARK[0][0] + 38, MARK[0][1] - 44]; return s > 0 && s < 1 ? [x0 - 560 * s, y0 - 250 * s + 210 * s * s, -s * 16] : null; } // расчёска летит через плечо куда глаза глядят
   function sFluff(u) {
     const F = C.FLUFF, z1 = [655, WY + 8, 300, 232], close = [668, WY + 16, 158, 150], q = ease(at(u, .2, 1.5)), c = go2([650, WY - 90, 560, 420], z1, q); let e = 0; if (u > F.stare && u < F.puff[2]) { e = ease(at(u, F.stare, F.puff[2] - .25)); Object.assign(c, go2(z1, close, e)); } // камера подкрадывается к той, что не дышит
-    const kick = o.calm ? 0 : Math.max(...F.puff.map(p => u > p && u < p + .3 ? Math.sin((u - p) / .3 * Math.PI) : 0)); c.w *= 1 - kick * .05; c.h *= 1 - kick * .05; aim(c, kick * 2.4); o.view.ship = true; o.view.draw(); flat(); g.clearRect(0, 0, w, h); toMap();
+    const kick = o.calm ? 0 : Math.max(...F.puff.map(p => u > p && u < p + .3 ? Math.sin((u - p) / .3 * Math.PI) : 0)); c.w *= 1 - kick * .05; c.h *= 1 - kick * .05; aim(c, kick * 2.4); o.view.boat = 0; o.view.draw(); flat(); g.clearRect(0, 0, w, h); toMap();
     for (const i of [0, 1, 2]) u < F.puff[i] ? human(i, u) : furry(i, u); for (const i of [0, 1, 2]) A.puff(g, MARK[i][0], MARK[i][1] - 62, 70, at(u, F.puff[i] - .03, F.puff[i] + .62), '#fff4fa', SUIT[i]);
     const f = fling(u - F.toss); if (f) A.comb(g, ...f, .95);
   }
 
-  // Дом: расчёска стукнула в окно, за ним спят. Валенок пнул ящик, ящик стал домиком
+  // Вспомнили про корабль. Валенок пнул ящик, ящик стал домиком
   const RUN = [[822, 1004], [985, 1008], [905, 1022]], box0 = [846, WY + 68];
   function heroAt(i, u) { // где герой в последнем кадре и что делает
     const H = C.HOME, a = [[604, WY + 80], [772, WY + 72], [690, WY + 90]][i], t0 = H.kick + .25 + [.1, .35, .25][i], q = at(u, t0, t0 + 2.3), x = lerp(a[0], RUN[i][0], q), y = lerp(a[1], RUN[i][1], q), run = q > 0 && q < 1, oops = u > H.fall + .2 ? Math.sin(at(u, H.fall + .2, H.fall + .75) * Math.PI) * 24 : 0; return { x, y, run, hop: oops, step: u * 17 + i };
   }
   function sHome(u) {
-    const H = C.HOME, P = TOWN.PLOTS[0], [wx, wy] = A.spot(-102, -36); o.view.ship = true;
-    if (u < H.wide) { const q = ease(at(u, 0, H.wide)), c = go2([wx + 6, wy + 44, 200, 184], [wx + 6, wy + 44, 178, 174], q); aim(c); o.view.draw(); flat(); g.clearRect(0, 0, w, h); toMap(); const jolt = u > H.knock && u < H.knock + .25 && !o.calm ? Math.sin((u - H.knock) * 60) * .05 : 0; g.save(); g.translate(wx, wy); g.scale(A.AT.k, A.AT.k); A.cap(g, 0, 0, o.calm ? 0 : Math.sin(u * 3.2), A.AT.lean * .5 + jolt, u > H.knock + .1 && u < H.knock + .7 ? 1 : 0); g.restore(); // спит как спал, только брови поднял
-      const f = fling(C.LEN.fluff - C.FLUFF.toss + u); if (f && u < 1) A.comb(g, ...f, .7); A.puff(g, wx + 20, wy - 16, 13, at(u, H.knock, H.knock + .4), '#fffaf0'); for (const i of [0, 2, 1]) { const q = ease(at(u, H.peek - .15 + i * .1, H.peek + .25 + i * .1)), x = wx + [-52, 62, 6][i] + (1 - q) * [-150, 190, 230][i]; if (q > 0) { shadow(x, WY + 54 + i, 32); A.mon(g, World.HEROES[i], { x, y: WY + 54 + i, k: 1.12, look: [[.5, -.6, 0][i], -1], bump: 1, step: q < 1 ? u * 22 : undefined }); } } return; } // трое подошли и заглянули
+    const H = C.HOME, P = TOWN.PLOTS[0]; if (u < H.swap) o.view.boat = 0;
+    if (u < H.wide) { // над тремя вырастает мысль: корабль, в нём спят, а где он, никто не видел
+      aim({ x: 668, y: WY - 60, w: 330, h: 330 }); o.view.draw(); flat(); g.clearRect(0, 0, w, h); toMap(); const up = u > H.think + .15; for (const i of [0, 1, 2]) { shadow(...MARK[i], 34); A.mon(g, World.HEROES[i], { x: MARK[i][0], y: MARK[i][1], k: 1.12, sq: 1 + wob(2.2 + i * .3) * .012, look: up ? [[.6, .1, -.4][i], -1] : [-.7, -1], bump: 1 }); }
+      const p = i => pop(at(u, H.think + i * .11, H.think + i * .11 + .22)), X = 690, Y = WY - 128, k = p(2) * (1 + wob(2) * .01); for (const [i, x, y, r] of [[0, 664, WY - 24, 7], [1, 672, WY - 46, 12]]) if (p(i) > 0) { g.fillStyle = '#fffaf0'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r * p(i), 0, TAU); g.fill(); g.stroke(); }
+      if (k > 0) { g.save(); g.translate(X, Y); g.scale(k, k); A.cloud(g, 0, 0, 1.35, '#fffaf0', '#fffaf0'); g.save(); g.translate(0, 2); g.rotate(.1); g.scale(.235, .235); A.ship(g, { t: .7, lamp: 1, wash: 1, hole: 1, cap: o.calm ? 0 : Math.sin(u * 3) }); g.restore(); g.fillStyle = '#e8472b'; g.strokeStyle = INK; g.lineWidth = 7; g.font = '900 54px Bitter,Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.strokeText('?', 66, -16); g.fillText('?', 66, -16); g.restore(); } return;
+    }
     const q = at(u, H.kick + .1, H.kick + 1.35), sh = u > H.box && u < H.box + .25 ? 3 : 0; aim({ x: 740, y: WY, w: 400, h: 292 }, sh, finale(), q); const live = u >= H.swap; o.view.bare(!live); if (live) puppet(u); o.view.draw(); flat(); g.clearRect(0, 0, w, h); toMap();
     if (!live) for (const i of [0, 2, 1]) { const a = heroAt(i, u), v = i === 1, wind = v ? at(u, H.wide + .12, H.kick - .06) : 0, hit = v ? at(u, H.kick - .06, H.kick + .06) * (1 - at(u, H.kick + .12, H.kick + .3)) : 0; shadow(a.x, a.y, 32); A.mon(g, World.HEROES[i], { x: a.x + (v ? -18 * ease(wind) * (1 - hit) + hit * 26 : 0), y: a.y - hit * 12, k: 1.12, rot: -.28 * ease(wind) * (1 - hit) + hit * .42, look: u < H.kick ? [1, v ? .3 : .1] : [.8, -1], bump: 1 - at(u, H.swap - .2, H.swap), step: a.run ? a.step : undefined }); }
     // ящик: стоит, летит, раскрылся домиком, постоял и сложился
@@ -171,18 +198,19 @@ const Crash = (() => {
   // С этого мига на карте живут настоящие жители, а троих ведёт сцена
   function puppet(u) { for (const a of o.view.life.list) { const i = IDS.indexOf(a.hero); if (i < 0) continue; const q = heroAt(i, u); if (a.st !== 'idle') { o.view.life.leave(a); Object.assign(a, { st: 'idle', pts: null, then: null, job: null, spot: null }); } Object.assign(a, { x: q.x, y: q.y, z: 0, t: 3 + i * 1.5, at: 'd0', moving: q.run, step: q.step, dir: q.x > 905 ? -1 : 1, say: null, hop: 0 }); if (q.hop) a.z = q.hop; } }
 
-  const DRAW = { space: sSpace, cabin: sCabin, pass: sPass, fall: sFall, change: sChange, land: sLand, fluff: sFluff, home: sHome };
+  const DRAW = { space: sSpace, cabin: sCabin, pass: sPass, fall: sFall, change: sChange, boat: sBoat, away: sAway, land: sLand, fluff: sFluff, home: sHome };
   function draw(t) { S.t = t; const R = reel.plan, q = o.calm ? R.still(t) : t, k = R.scene(q); S.t = q; reel.before?.(k); reel.scenes[k](q - R.T[k], q); S.t = t; const bare = reel.hide(k, q); if (bare !== S.bare) document.documentElement.classList.toggle('crashing', S.bare = bare); } // кнопки города появляются на месте осыпавшегося названия
 
   // Что и когда звучит: [секунда, звук]
-  const introSounds = ({ tone, noise, bell, pif, boing, hum }) => { const F = C.FLUFF; return [[0, () => { hum(3.6); [523, 659, 784, 659].forEach((f, i) => bell(f, .2 + i * .42, .07)); }], [T.cabin, () => hum(1.8)], ...[.25, .75, 1.25].map(d => [T.cabin + d, () => tone(1500, 1300, .05, .07, 'square')]), [T.cabin + C.SLIP, () => { tone(620, 190, .9, .18, 'sawtooth'); [0, .28, .56].forEach(d => tone(880, 660, .2, .12, 'square', d)); }], [T.cabin + C.SLIP + .92, () => { noise(300, .16, .6); tone(110, 60, .16, .6, 'sine'); }],
-      [T.pass + C.PASS.ring, () => { for (let i = 0; i < 9; i++) bell(i % 2 ? 1180 : 1320, i * .075, .1); }], ...['k', 'v', 'g'].map((k, i) => [T.pass + C.PASS[k], () => tone(300 + i * 90, 420 + i * 120, .12, .2, 'triangle')]), [T.pass + 2, () => tone(140, 330, 2, .05, 'sine', 0, .6)], [T.pass + C.PASS.pop, () => { tone(900, 1500, .07, .32, 'sine'); }],
+  const introSounds = ({ tone, noise, bell, pif, boing, hum }) => { const F = C.FLUFF; return [[0, () => { hum(3.6); [523, 659, 784, 659].forEach((f, i) => bell(f, .2 + i * .42, .07)); }], [T.cabin, () => hum(2)], ...[.5, 1.1].map(d => [T.cabin + d, () => tone(1500, 1300, .05, .07, 'square')]), ...[0, .55].map(d => [T.cabin + C.ALARM + d, () => tone(620, 470, .4, .15, 'sawtooth')]), ...[0, .7, 1.4, 2.1].map(d => [T.pass + d, () => tone(620, 470, .4, .07, 'sawtooth')]),
+      ...['k', 'v', 'g'].map((k, i) => [T.pass + C.PASS[k], () => tone(300 + i * 90, 420 + i * 120, .12, .2, 'triangle')]), [T.pass + 1.6, () => tone(140, 330, 1.7, .05, 'sine', 0, .6)], [T.pass + C.PASS.pop, () => { tone(900, 1500, .07, .32, 'sine'); }],
       [T.fall + C.FALL.off, () => { tone(200, 70, .5, .22, 'sawtooth'); }], [T.fall + C.FALL.tip + .2, () => tone(1150, 170, 1.7, .2, 'sine', 0, .1)], [T.fall + C.FALL.hole, () => { pif(.5, 300); for (let i = 0; i < 11; i++) tone(500 + i * 50, 900 + i * 50, .07, .1, 'sine', .08 + i * .1); }],
-      [T.change, () => noise(600, 4.8, .1, 'bandpass', 0, .5)], ...C.SHOTS.map((s, i) => [T.change + s + C.TOUCH, () => { pif(.45, 430 + i * 90); i === 3 ? [0, .36, .72].forEach(d => boing(d)) : bell([880, 660, 520][i], .1, .12); }]),
-      [T.land, () => tone(900, 130, .75, .22, 'sine', 0, .05)], [T.land + C.LAND.hit, () => { noise(240, 1.1, .95); tone(95, 32, .7, .9, 'sine'); tone(620, 560, .3, .12, 'square', .5); }], ...[0, .42, .84].map(d => [T.fluff + F.out + d + .55, () => { tone(160, 80, .1, .3, 'sine'); }]),
-      [T.fluff + F.helm + .3, () => { noise(2600, .16, .2, 'highpass'); bell(740, 0, .08); }], [T.fluff + F.comb + .15, () => noise(3200, .3, .07, 'bandpass', 0, .1)], [T.fluff + F.inhale, () => noise(1300, .75, .3, 'bandpass', 0, .6)], [T.fluff + F.sprout, () => tone(1250, 2100, .14, .22, 'sine')],
+      [T.change, () => noise(600, 3.5, .1, 'bandpass', 0, .5)], ...C.SHOTS.map((s, i) => [T.change + s + C.TOUCH, () => { pif(.45, 430 + i * 90); bell([880, 660, 520][i], .1, .12); }]),
+      ...C.BOAT.run.map(d => [T.boat + d + C.BOAT.go, () => tone(260, 520, .12, .2, 'triangle')]), ...C.BOAT.run.flatMap(d => [0, .16, .32, .48].map(q => [T.boat + d + q, () => tone(150, 90, .06, .2, 'sine')])), [T.boat + C.BOAT.shut + .15, () => { noise(500, .12, .4); tone(160, 90, .12, .4, 'sine'); }], [T.boat + C.BOAT.cut + C.BOAT.off, () => pif(.7, 300)], [T.boat + C.BOAT.cut + C.BOAT.chute, () => noise(900, .35, .3, 'bandpass')], [T.boat + C.BOAT.cut + C.BOAT.pants, () => { pif(.45, 520); boing(.1); }],
+      [T.away, () => tone(520, 90, 2, .14, 'sine', 0, .2)], [T.away + C.AWAY.smoke, () => { noise(200, 1.2, .5); tone(70, 30, .8, .5, 'sine'); }], [T.land, () => tone(900, 130, .6, .22, 'sine', 0, .05)], [T.land + C.LAND.hit, () => { noise(240, 1.1, .95); tone(95, 32, .7, .9, 'sine'); tone(620, 560, .3, .12, 'square', .5); }], ...[0, .34, .68].map(d => [T.fluff + F.out + d + .55, () => { tone(160, 80, .1, .3, 'sine'); }]),
+      [T.fluff + F.helm + .3, () => { noise(2600, .16, .2, 'highpass'); bell(740, 0, .08); }], [T.fluff + F.inhale, () => noise(1300, .75, .3, 'bandpass', 0, .6)], [T.fluff + F.sprout, () => tone(1250, 2100, .14, .22, 'sine')],
       ...F.puff.map((p, i) => [T.fluff + p, () => { pif(.8, [430, 330, 620][i]); tone([520, 390, 760][i], [820, 600, 1250][i], .16, .2, 'triangle', .14); }]), [T.fluff + F.stare, () => tone(190, 520, 1.35, .11, 'sine', 0, .3)], [T.fluff + F.toss, () => noise(1700, .3, .16, 'bandpass', 0, .08)],
-      [T.home + C.HOME.knock, () => { tone(900, 700, .06, .3, 'square'); noise(260, 1, .12, 'bandpass', .35, .5); }], [T.home + C.HOME.kick, () => { noise(400, .1, .5); tone(170, 60, .15, .7, 'sine'); tone(300, 950, .9, .12, 'sine', .05); }], [T.home + C.HOME.box, () => { pif(.6, 350); [523, 659, 784, 1047].forEach((f, i) => bell(f, .2 + i * .1, .14)); }], [T.home + C.HOME.fall, () => { noise(700, .35, .35); tone(420, 120, .35, .2, 'triangle'); }]]; };
+      [T.home + C.HOME.think + .2, () => [660, 880, 740].forEach((f, i) => bell(f, i * .16, .1))], [T.home + C.HOME.kick, () => { noise(400, .1, .5); tone(170, 60, .15, .7, 'sine'); tone(300, 950, .9, .12, 'sine', .05); }], [T.home + C.HOME.box, () => { pif(.6, 350); [523, 659, 784, 1047].forEach((f, i) => bell(f, .2 + i * .1, .14)); }], [T.home + C.HOME.fall, () => { noise(700, .35, .35); tone(420, 120, .35, .2, 'triangle'); }]]; };
   // ---- звук. Без него всё понятно ----
   function Sound(on, sounds) {
     let ac, out, buf, dead = false; const V = { on, get live() { return !!ac && ac.state === 'running'; } };
@@ -224,13 +252,13 @@ const Crash = (() => {
   }
   // Всё, что своё у вступления
   const INTRO = {
-    plan: C, scenes: DRAW, sounds: introSounds, label: 'Вступление: корабль летел, никто не держал кнопку «Не падать», корабль упал на странную планету, и экипаж стал мохнатым',
+    plan: C, scenes: DRAW, sounds: introSounds, label: 'Вступление: корабль летел к планете KX-2207 c, сломался и упал на другую. Трое спаслись в шлюпке и стали мохнатыми, а корабль с остальными улетел за горизонт',
     open() { plotFree = !o.view.built.some(b => b.plot === 0) && o.view.site?.plot !== 0; o.view.bare(true); }, before(k) { if (k !== 'home') o.view.bare(true); }, hide: (k, t) => k !== 'home' || t - T.home < C.HOME.fall + .35,
-    end() { aim({ x: 740, y: WY, w: 400, h: 292 }, 0, finale(), 1); o.view.bare(false); puppet(C.LEN.home); }, close() { o.view.bare(false); o.view.ship = true; },
+    end() { aim({ x: 740, y: WY, w: 400, h: 292 }, 0, finale(), 1); o.view.bare(false); puppet(C.LEN.home); }, close() { o.view.bare(false); },
   };
   S.kit = { shot, flat, space, aim, finale, toMap, dust, room, wob, letters, get g() { return g; }, get w() { return w; }, get h() { return h; }, get cam() { return cam; }, get o() { return o; } };
   const hush = () => { was = performance.now(); release(); snd?.hold(document.hidden); };
-  // Всё вернуть городу: настоящих жителей, корабль на месте, троих у первого участка
+  // Всё вернуть городу: настоящих жителей, корабль или шлюпку, троих у первого участка
   function stop() { if (!S.on) return false; S.on = false; document.documentElement.classList.remove('crashing'); cancelAnimationFrame(raf); release(); snd.end(); removeEventListener('resize', size); for (const k of ['pointerup', 'pointercancel']) removeEventListener(k, lift); document.removeEventListener('visibilitychange', hush); removeEventListener('keydown', key, true); reel.close(o); el.remove(); return true; }
   function finish(skipped) { const f = o.done; reel.end(o); o.view.user = true; if (!stop()) return; const eat = e => { e.stopPropagation(); e.preventDefault(); }; if (skipped) { addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 350); } f?.(skipped); } // тот же палец не должен нажать кнопку города под сценой
   // Для проверок: показать миг t и замереть, потом go() дальше

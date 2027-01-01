@@ -56,3 +56,17 @@ dialog:has(.maw){width:min(460px,100%);max-width:none;max-height:100dvh;margin:a
 @media(max-height:480px){.veil,.veil.lined{padding:calc(34px + var(--t)) 20px calc(14px + var(--b))}.veil.lined .maw{max-width:calc(100vw - 2*max(138px,var(--l),var(--r)))}.maw{padding:20px 12px 12px;width:min(620px,100%)}.maw>.eyes{top:-26px;--s:46px}.maw>.kear{width:54px;top:-30px}.cap h2{font-size:21px;margin-bottom:4px!important}.jaw{padding-top:16px}
   .window .acts{bottom:-16px;margin:8px -12px -16px!important;padding:8px 14px 14px}.jaw>.window>.acts>.go{flex:1.6 0 auto}.jaw .acts>:not(.go,.sh-again){padding-inline:6px;font-size:15px}
   .kface{width:300px;margin:0;padding:20px 16px 0}.kface>.eyes{--s:42px;top:-22px}.kface>.kear{width:48px;top:-28px}.kface nav>*{height:calc(68px + var(--b))}.kface nav img{height:30px!important}.khold{width:290px;margin:0 0 30px}}
+
+/* Зубы режутся по одному (hub/unlock.js). Ни одного: рот закрыт и дразнится языком. Один или два стоят посередине беззубого рта */
+.kface nav:not(:has(>:not([hidden])~:not([hidden]))){justify-content:center;grid-auto-columns:minmax(0,128px)}
+.kface nav>[hidden]{display:none!important}
+.kface.mum nav{position:relative;height:calc(52px + var(--b));border-color:#0000!important;background:none!important;overflow:visible}
+.kface.mum nav::before{content:"";position:absolute;inset:0 0 auto;height:52px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 52' stroke='%2333253f' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M92 20Q90 46 108 47Q127 47 124 17Z' fill='%23ff9db4' stroke-width='4'/%3E%3Cpath d='M108 20V34' stroke='%23d9577b' stroke-width='3.5'/%3E%3Cpath d='M26 7Q90 34 154 7M20 11Q24 8 27 2M160 11Q156 8 153 2' fill='none' stroke-width='5'/%3E%3C/svg%3E") 50% 0/180px 52px no-repeat;transform-origin:50% 0;transition:transform .15s}.kface.mum:active nav::before{transform:scale(1.12,1.3)}
+.grow .eye>i{transform:translate(0,22%)}
+@media(prefers-reduced-motion:no-preference){
+  .kface nav>.born{animation:tooth .75s .25s cubic-bezier(.3,1.5,.5,1) both}@keyframes tooth{from{transform:translateY(112%)}}
+  .yawn nav{transform-origin:50% 0;animation:yawn .3s ease-out both}@keyframes yawn{from{transform:scale(.72,.12)}}
+  .grow>.eyes{animation:gawk 1.2s both}@keyframes gawk{20%,80%{transform:scale(1.14)}}
+  .roped>.born{transform-origin:50% 0;animation:hang .9s cubic-bezier(.3,1.5,.5,1) both}@keyframes hang{0%{transform:scale(0)}45%{transform:scale(1.08) rotate(7deg)}70%{transform:rotate(-4deg)}}
+  :is(.sh-again,#zoom).born{animation:puff .5s cubic-bezier(.3,1.6,.5,1) both}@keyframes puff{from{scale:0}}
+}

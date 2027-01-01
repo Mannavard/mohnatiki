@@ -1,6 +1,6 @@
 // Переселение с корабля: кто вышел сам, кому какая кровать, дорога до дома, перенос старого ключа. Запускается из test.js
 const assert = require('assert'), fs = require('fs'), path = require('path'), W = require('../../world/world.js'), T = require('../config.js'), K = require('../ship.js'), S = require('../ship-config.js'), F = require('../folk.js'), Rare = require('../rare.js'), Shown = require('../../world/shown.js');
-const T0 = 1.8e12, HUB = path.join(__dirname, '..'), city = (n = 0, met = []) => { const s = W.fresh(); s.town.built = T.BUILDS.slice(0, n).map((b, i) => ({ b: b.id, plot: i, at: T0 })); for (const k of met) W.meet(s, k); K.land(s, T0); return s; };
+const T0 = 1.8e12, HUB = path.join(__dirname, '..'), city = (n = 0, met = []) => { const s = W.fresh(); s.town.built = T.BUILDS.slice(0, n).map((b, i) => ({ b: b.id, plot: i, at: T0 })); for (const k of met) W.meet(s, k); K.land(s, T0); K.find(s); return s; };
 const all81 = Array.from({ length: 81 }, (_, i) => i.toString(3).padStart(4, '0')), rng = (seed = 5) => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 module.exports = {
   'переселение: старые пельмени становятся редким предметом, второй раз не прибавляются'() {

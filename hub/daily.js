@@ -6,7 +6,7 @@
 // seen: часы, когда город видели в последний раз, top: самое позднее время, за которое уже дарили. gift: { ms, who, why } ждёт, пока заберут.
 // told: о скольких выполненных заданиях город уже сказал. shown: день, когда окно открывалось само.
 const Daily = (() => {
-  const D = typeof DAILY !== 'undefined' ? DAILY : require('./daily-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), R = typeof Town !== 'undefined' ? Town : require('./rules.js'), T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js');
+  const D = typeof DAILY !== 'undefined' ? DAILY : require('./daily-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), R = typeof Town !== 'undefined' ? Town : require('./rules.js'), T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js');
   const { CFG, DAYS } = D, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), int = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, time = v => Number.isFinite(v) ? v : null, isDate = v => typeof v === 'string' && /^\d{4,}-\d\d-\d\d$/.test(v);
   function shelf(s) { // чинит битое, лишнего не выдумывает
     const d = s.daily = isObj(s.daily) ? s.daily : {}; for (const k of ['date', 'clock', 'calDate', 'shown']) if (!isDate(d[k])) d[k] = '';
@@ -20,14 +20,14 @@ const Daily = (() => {
   function rng(text) { let a = 2166136261; for (const c of text) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const shuffle = (list, r) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  const active = s => R.built(s) >= CFG.FROM, tier = s => Math.max(0, CFG.TIERS.findLastIndex(n => R.built(s) >= n));
+  const active = s => R.built(s) >= CFG.FROM && U.open(s, 'daily'), tier = s => Math.max(0, CFG.TIERS.findLastIndex(n => R.built(s) >= n));
   // Что сейчас возможно в мире. games: какие мини-игры есть в городе
   function about(s, games = []) {
-    const t = R.shelf(s), place = !t.site && R.free(s)[0], best = Number(s.games.divan?.best); return { tier: tier(s), built: t.built.length, best: best > 0 ? best : 0, games, canBuild: !!place && T.BUILDS.some(b => R.why(s, place.id, b.id) === null) };
+    const t = R.shelf(s), place = !t.site && R.free(s)[0], best = Number(s.games.divan?.best); return { tier: tier(s), built: t.built.length, best: best > 0 ? best : 0, games: games.filter(id => U.open(s, id)), shut: ['divan', 'pohod'].filter(id => !U.open(s, id)) /* туда записки не зовут */, canBuild: !!place && T.BUILDS.some(b => R.why(s, place.id, b.id) === null) };
   }
   // Три задания из трёх разных мест, без вчерашних
   function choose(date, c, before = []) {
-    const r = rng(date), can = D.TASKS.filter(t => !t.ok || t.ok(c)), fresh = can.filter(t => !before.includes(t.id)), out = [];
+    const r = rng(date), can = D.TASKS.filter(t => !c.shut?.includes(t.at) && (!t.ok || t.ok(c))), fresh = can.filter(t => !before.includes(t.id)), out = [];
     for (const list of [fresh, can]) for (const at of shuffle(['divan', 'pohod', 'games', 'town', 'any'], r)) { if (out.length === CFG.TASKS || out.some(t => t.at === at)) continue; const mine = list.filter(t => t.at === at); if (mine.length) out.push(mine[Math.floor(r() * mine.length)]); }
     return out.map(t => ({ id: t.id, n: t.n(c) }));
   }

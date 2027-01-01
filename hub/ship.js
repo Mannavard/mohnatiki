@@ -1,7 +1,8 @@
 // Правила корабля: кто спит, кого будят, какие детали готовы, отлёт и шишки. Ни DOM, ни картинок, время приходит снаружи.
 // Меняется только внутри db.change(). Вход в город: Ship.land(s, now), потом Ship.tick(s, now, live) рядом с Town.tick.
-// s.ship = { asleep, woke, up, cots, told, seen, at, parts: [{ p, at, wait }], work, friend }: корабль на этой планете.
+// s.ship = { found, asleep, woke, up, cots, told, seen, at, parts: [{ p, at, wait }], work, friend }: корабль на этой планете.
 //   asleep: ключи тех, кто спал после посадки. Встретился такой в походе или на диване, значит вышел во сне: в списке он остаётся, но asleep(s) его уже не считает.
+//   found: корабль найден. Пока нет, на карте шлюпка, а всё корабельное молчит: asleep, walkers и guests пустые, why отвечает 'lost'. Ставит только find(s).
 //   woke: скольких разбудил игрок, столько занято кроватей. up: кого именно. Остальные, кто из asleep уже в городе, вышли во сне сами: walkers(s).
 //   told, seen: о скольких таких уже сказали на карте и скольких игрок видел на экране корабля. cots: раскладушки. friend: находка за дружбу с Ужасием на этой планете уже выдана.
 //   work: { p, need, done, last, owed, folk }, как стройка в rules.js. wait: деталь готова, но игрок её ещё не поставил.
@@ -12,9 +13,10 @@ const Ship = (() => {
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0, int = v => Math.floor(num(v)), isKey = k => typeof k === 'string' && /^[0-2]{4}$/.test(k);
   function shelf(s) { // чинит битое, лишнего не выдумывает
     const h = s.ship = isObj(s.ship) ? s.ship : {}, seen = new Set(); if (h.asleep !== undefined) h.asleep = Array.isArray(h.asleep) ? [...new Set(h.asleep.filter(isKey))] : undefined; if (h.asleep === undefined) delete h.asleep;
-    h.woke = int(h.woke); h.up = Array.isArray(h.up) ? [...new Set(h.up.filter(isKey))] : []; h.told = int(h.told); h.seen = int(h.seen); h.cots = int(h.cots); h.parts = (Array.isArray(h.parts) ? h.parts : []).filter(x => isObj(x) && S.part(x.p) && !seen.has(x.p) && seen.add(x.p)); for (const x of h.parts) if (x.wait !== true) delete x.wait;
+    h.woke = int(h.woke); h.up = Array.isArray(h.up) ? [...new Set(h.up.filter(isKey))] : []; h.told = int(h.told); h.seen = int(h.seen); h.cots = int(h.cots); h.parts = (Array.isArray(h.parts) ? h.parts : []).filter(x => isObj(x) && S.part(x.p) && !seen.has(x.p) && seen.add(x.p)); for (const x of h.parts) if (x.wait !== true) delete x.wait; if (typeof h.found !== 'boolean') delete h.found;
     const q = h.work; if (!isObj(q) || !S.part(q.p) || seen.has(q.p)) h.work = null;
     else { q.need = num(q.need) || S.part(q.p).min * MIN; q.done = Math.min(num(q.done), q.need); q.owed = num(q.owed); q.last = Number.isFinite(q.last) ? q.last : null; q.folk = int(q.folk) || R.crew(s); }
+    if (h.woke || h.up.length || h.cots || h.parts.length || h.work) h.found = true; // кораблём уже пользовались: потерять его нельзя
     return h;
   }
   function space(s) {
@@ -25,19 +27,24 @@ const Ship = (() => {
   const boost = bumps => 1 + CFG.BOOST * num(bumps) / (num(bumps) + CFG.HALF); // во сколько раз быстрее с такими шишками
   const keys = s => s.residents.map(r => r.k);
 
-  // Корабль лёг рядом с городом, каким бы тот ни был. Спят только те, кого в городе ещё нет. Второй раз вернёт false
+  // ---- найден ли корабль ----
+  // Поля нет в сохранениях до этого правила: там корабль лежал у города с первой минуты. Домов хватает или планета не первая, значит он на месте
+  const found = s => shelf(s).found ?? (space(s).worlds.length > 0 || R.built(s) >= CFG.FIND);
+  const due = s => !found(s) && homes(s).length >= CFG.FIND; // пора ему найтись самому. Появится разведка, и это правило уйдёт
+  function find(s) { if (found(s)) return false; const h = shelf(s); h.found = true; h.told = walkers(s).length; return true; } // один раз. О тех, кто давно вышел сам, отдельно не объявляем
+  // Пассажиры расписаны по капсулам, даже если корабль ещё не найден. Корабль лёг рядом с городом, каким бы тот ни был. Спят только те, кого в городе ещё нет. Второй раз вернёт false
   function land(s, now) {
-    const h = shelf(s), o = space(s), t = R.shelf(s); if (o.bumps && !t.swift) t.swift = boost(o.bumps); if (h.asleep) return false; o.paid ??= { week: weeks(s), trip: trips(s) }; // за походы и недели до корабля не платим
+    const h = shelf(s), o = space(s), t = R.shelf(s); if (o.bumps && !t.swift) t.swift = boost(o.bumps); h.found = found(s); if (h.asleep) return false; o.paid ??= { week: weeks(s), trip: trips(s) }; // за походы и недели до корабля не платим
     h.asleep = W.queue(W.VILLAGE.SEED + 97 * o.n).filter(k => !W.has(s, k)).slice(0, CFG.SLEEP); h.at = Math.min(now, ...t.built.map(x => num(x.at) || now)); return true;
   }
   // ---- спящие ----
-  const asleep = s => (shelf(s).asleep || []).filter(k => !W.has(s, k));
+  const asleep = s => found(s) ? (shelf(s).asleep || []).filter(k => !W.has(s, k)) : [];
   // Кровати нужны только тем, кого разбудили: они из капсул, нежные. Кто пришёл сам, тот привык спать в траве
   // Дом под одеялом ещё никто не открыл: кроватей из него пока не видно
   const homes = s => R.shelf(s).built.filter(x => !x.wait);
   function beds(s) { const all = homes(s).reduce((n, x) => n + T.build(x.b).seats, shelf(s).cots), used = Math.min(all, shelf(s).woke); return { all, used, free: all - used }; }
   // Кто из спавших вышел сам, в порядке прихода в город
-  const walkers = s => { const h = shelf(s), was = new Set(h.asleep); return keys(s).filter(k => was.has(k) && !h.up.includes(k)); };
+  const walkers = s => { if (!found(s)) return []; const h = shelf(s), was = new Set(h.asleep); return keys(s).filter(k => was.has(k) && !h.up.includes(k)); };
   const news = s => { const h = shelf(s), all = walkers(s), list = all.slice(h.told); h.told = all.length; return list; }; // о ком на карте ещё не говорили
   // Кто из спящих достанется дому: сначала займут то, что свободно уже сейчас
   const guests = (s, b) => asleep(s).slice(beds(s).free, beds(s).free + T.build(b).seats);
@@ -76,9 +83,9 @@ const Ship = (() => {
   const has = (s, id) => shelf(s).parts.some(x => x.p === id);
   const work = (s, p) => { const need = p.min * MIN, t = R.rest({ need, done: 0 }, speeds(keys(s), p, 1, of(s)), CUTS), top = p.most * 60 * MIN; return t > top ? need * top / t : need; }; // как у домов: мало жителей, значит работы меньше
   const time = (s, p) => R.rest({ need: work(s, p), done: 0 }, speeds(keys(s), p, R.aid(s), of(s)), CUTS);
-  // Почему нельзя: null значит можно. house: нет нужного дома, last: сначала все остальные детали
+  // Почему нельзя: null значит можно. lost: корабль не найден, house: нет нужного дома, last: сначала все остальные детали
   function why(s, id) {
-    const p = S.part(id), h = shelf(s); if (!p) return 'nothing';
+    const p = S.part(id), h = shelf(s); if (!p) return 'nothing'; if (!found(s)) return 'lost';
     return h.work ? 'busy' : has(s, id) ? 'have' : !R.has(s, p.house) ? 'house' : p.last && h.parts.length < PARTS.length - 1 ? 'last' : s.socks < p.cost ? 'poor' : null;
   }
   function start(s, id, now) {
@@ -124,11 +131,11 @@ const Ship = (() => {
     const t = R.shelf(s), g = gain(s), f = nextFeat(s), heroes = W.HEROES.map(h => ({ k: W.toKey(h.m), n: 1 })), bag = Math.min(s.socks, CFG.BAG);
     const colony = { n: o.n, name: planet(o.n), from: num(shelf(s).at) || now, at: now, built: t.built.map(({ b, plot }) => ({ b, plot })), wear: isObj(t.wear) ? t.wear : {}, site: t.site ? { b: t.site.b, plot: t.site.plot } : null, folk: keys(s), friend: s.monster?.st === 'friend', socks: s.socks - bag, bumps: g.all };
     o.album = album(s); o.worlds.push(colony); o.bumps += g.all; o.rare += RARE.FLY; o.n++; if (f) o.feats.push(f.id);
-    s.socks = bag; s.residents = heroes; s.town = { built: [], site: null, folk: 0, swift: boost(o.bumps) }; s.monster = { st: 'none', band: [], ...(s.monster?.mute === true && { mute: true }) /* звук сцен выключает игрок, а не планета */ }; s.ship = {}; o.hello = o.n;
+    s.socks = bag; s.residents = heroes; s.town = { built: [], site: null, folk: 0, swift: boost(o.bumps) }; s.monster = { st: 'none', band: [], ...(s.monster?.mute === true && { mute: true }) /* звук сцен выключает игрок, а не планета */ }; s.ship = { found: true }; /* упали вместе с ним */ o.hello = o.n;
     const d = s.games?.divan, p = s.games?.pohod; if (isObj(d)) { d.guest = null; if ('guest2' in d) d.guest2 = null; } if (isObj(p)) { p.camp = []; p.last = []; if (p.road) p.gone = p.road.seed; delete p.road; } // гости и лагерь остались на той планете
     if (isObj(s.bonus)) s.bonus.slips = []; D.move(s, heroes[0].k); // записки сняли с холодильника, а подарок, который ещё не забрали, привезёт Кисель
     W.count(s, 'departs', 1, W.today(new Date(now))); land(s, now); return { colony, bumps: g.all, feat: f?.id || null, n: o.n, name: planet(o.n) };
   }
-  return { shelf, space, planet, boost, land, asleep, walkers, news, beds, guests, rooms, way, wake, cot, spark, team, lack, power, has, time, why, start, tick, waiting, open, look, missing, ready, gain, more, welcomed, nextFeat, feat, promise, album, depart };
+  return { shelf, space, planet, boost, found, due, find, land, asleep, walkers, news, beds, guests, rooms, way, wake, cot, spark, team, lack, power, has, time, why, start, tick, waiting, open, look, missing, ready, gain, more, welcomed, nextFeat, feat, promise, album, depart };
 })();
 if (typeof module !== 'undefined') module.exports = Ship;

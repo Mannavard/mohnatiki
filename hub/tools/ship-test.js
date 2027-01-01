@@ -3,7 +3,7 @@ const assert = require('assert'), W = require('../../world/world.js'), T = requi
 const MIN = 6e4, HOUR = 60 * MIN, DAY = 24 * HOUR, T0 = 1767000000000, key = i => i.toString(3).padStart(4, '0');
 const box = (o = {}) => { const m = new Map(Object.entries(o).map(([k, v]) => [k, JSON.stringify(v)])); return { m, getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); } }; };
 const built = n => T.BUILDS.slice(0, n).map((b, i) => ({ b: b.id, plot: i, at: T0 - DAY })), fix = s => { s.ship.parts = S.PARTS.map(p => ({ p: p.id, at: T0 })); return s; };
-const town = (n, socks = 1e5) => { const s = W.fresh(); s.town.built = built(n); s.socks = socks; assert(K.land(s, T0)); return s; };
+const town = (n, socks = 1e5) => { const s = W.fresh(); s.town.built = built(n); s.socks = socks; assert(K.land(s, T0)); K.find(s); return s; };
 module.exports = {
   'корабль: черты все при деле, тексты помещаются, у каждой детали свой дом'() {
     for (let i = 0; i < 81; i++) for (const role of ['sci', 'eng']) assert.equal(S.CREW.filter(c => c.role === role && +key(i)[c.t] === c.v).length, 2, key(i) + role);

@@ -7,10 +7,10 @@ const ShipView = (() => {
   // Спящие лица в ряд, остальные числом
   const faces = (list, top) => `${list.slice(0, top).map(k => `<img src="${Pods.face(k)}" alt="">`).join('')}${list.length > top ? `<b>+${list.length - top}</b>` : ''}`;
   // Дом в списке построек: сколько в нём кроватей и кого из спящих он заберёт
-  function offer(s, b) { const who = Ship.guests(s, b.id); return `<span class="seats"><i><img src="${Pods.bed}" alt="Кроватей:">${b.seats}</i>${who.length ? `<span class="wait">${sr(`Заселятся с корабля: ${who.length}`)}${faces(who, 4)}</span>` : ''}</span>`; }
+  function offer(s, b) { if (!Ship.found(s)) return ''; const who = Ship.guests(s, b.id); return `<span class="seats"><i><img src="${Pods.bed}" alt="Кроватей:">${b.seats}</i>${who.length ? `<span class="wait">${sr(`Заселятся с корабля: ${who.length}`)}${faces(who, 4)}</span>` : ''}</span>`; }
   // Дом изнутри: кто из разбуженных где спит и какие кровати свободны
   function inside(s, id) {
-    const list = Ship.rooms(s), i = list.findIndex(r => r.b === id), r = list[i]; if (!r) return ''; const from = list.slice(0, i).reduce((n, x) => n + x.used, 0), who = Ship.shelf(s).up.slice(from, from + r.used), all = r.seats + (r.cots || 0), cots = r.cots ? Ship.shelf(s).up.slice(from + r.used, from + r.used + r.cots) : [];
+    if (!Ship.found(s)) return ''; const list = Ship.rooms(s), i = list.findIndex(r => r.b === id), r = list[i]; if (!r) return ''; const from = list.slice(0, i).reduce((n, x) => n + x.used, 0), who = Ship.shelf(s).up.slice(from, from + r.used), all = r.seats + (r.cots || 0), cots = r.cots ? Ship.shelf(s).up.slice(from + r.used, from + r.used + r.cots) : [];
     const cell = (k, cot) => `<li class="${k ? 'on' : ''}"><img src="${cot ? Pods.cot : k ? Pods.busy : Pods.bed}" alt="">${k ? `<img class="in" src="${mon(k)}" alt="">` : ''}</li>`, free = all - who.length - cots.length, call = free > 0 && Ship.asleep(s).length > 0;
     return `<section class="rooms">${sr(`Кроватей ${all}, свободно ${free}`)}<ul>${Array.from({ length: r.seats }, (_, j) => cell(who[j])).join('')}${Array.from({ length: r.cots || 0 }, (_, j) => cell(cots[j], true)).join('')}</ul>${call ? `<button type="button" data-ship>${faces(Ship.asleep(s), 3)}<span>Позвать с корабля</span></button>` : ''}</section>`;
   }
@@ -44,7 +44,7 @@ const ShipView = (() => {
     const { db, life } = o, sheet = $('sheet'), V = Wake.Sound; let pend = [], later = [], yard = null, left = 0, open_ = false, auto = 0, fin = 0;
     const state = () => { const s = db.s; return { mute: o.mute(), next: o.next(), site: Town.shelf(s).site, wait: Town.waiting(s)[0] }; }, on = () => open_ && !$('veil').hidden && !!sheet.querySelector('.pods');
     function open() {
-      const s = db.s; if (!Ship.shelf(s).asleep) return; V.mute(o.mute()); if (Ship.asleep(s).length && Ship.beds(s).free) o.hints()?.did('city.ship'); const body = html(s, state()), n = Ship.walkers(s).length; if (Ship.shelf(s).seen !== n || Ship.shelf(s).told !== n) db.change(s => { const h = Ship.shelf(s); h.seen = h.told = n; });
+      const s = db.s; if (!Ship.shelf(s).asleep || !Ship.found(s)) return; V.mute(o.mute()); if (Ship.asleep(s).length && Ship.beds(s).free) o.hints()?.did('city.ship'); const body = html(s, state()), n = Ship.walkers(s).length; if (Ship.shelf(s).seen !== n || Ship.shelf(s).told !== n) db.change(s => { const h = Ship.shelf(s); h.seen = h.told = n; });
       o.show(body); sheet.classList.add('ship'); open_ = true; yard?.stop(); yard = YardView.run(sheet.querySelector('.yard'), () => ({ s: db.s, yard: o.view().yard || { parts: [] } }), o.calm); o.ticks(); if (innerHeight <= 480 && Next.step(s).do !== 'up') sheet.scrollTop = sheet.querySelector('.yard').offsetTop - 6; // на низком экране сразу ремонт
     }
     // Камера к кораблю и сразу экран: одно нажатие, откуда бы ни нажали

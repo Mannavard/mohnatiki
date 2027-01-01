@@ -1,7 +1,7 @@
 // Ремонт корабля: что важнее (next.js), бригада у корабля, деталь и находка, тексты. Запускается из test.js
 const assert = require('assert'), fs = require('fs'), path = require('path'), W = require('../../world/world.js'), T = require('../config.js'), R = require('../rules.js'), S = require('../ship-config.js'), K = require('../ship.js'), N = require('../next.js'), F = require('../folk.js'), Shown = require('../../world/shown.js');
 const HOUR = 36e5, DAY = 24 * HOUR, T0 = 1767000000000;
-const town = (n, socks = 1e5) => { const s = W.fresh(); s.town.built = T.BUILDS.slice(0, n).map((b, i) => ({ b: b.id, plot: i, at: T0 - DAY })); s.socks = socks; K.land(s, T0); return s; };
+const town = (n, socks = 1e5) => { const s = W.fresh(); s.town.built = T.BUILDS.slice(0, n).map((b, i) => ({ b: b.id, plot: i, at: T0 - DAY })); s.socks = socks; K.land(s, T0); K.find(s); return s; };
 const people = (s, n) => { let i = 0; while (s.residents.length < n) { const k = (i++).toString(3).padStart(4, '0'); if (!W.has(s, k)) W.meet(s, k); } return s.residents.map(r => r.k); };
 module.exports = {
   'что важнее: открыть дом, поставить деталь, разбудить, чинить, строить'() {

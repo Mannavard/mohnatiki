@@ -17,14 +17,20 @@ const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.to
 let f, mode = 'home', sinceEnd = 0, stop = 0, sockN = 0, drag = null, acc = 0, last = 0, bestShown = false;
 const v = { t: 0, guests: [], kick: 0, rot: 0, spin: 0, sq: 0, sqv: 0, pull: false, dots: null, crew: START, best: 0, busy: false };
 
-function setMode(m) { mode = body.dataset.mode = m; $('socks').dataset.sock = m === 'home' ? '' : 'bare'; } // в полёте верёвки нет, носок лежит у кнопок
+function setMode(m) { mode = body.dataset.mode = m; $('socks').dataset.sock = m === 'home' ? '' : 'bare'; $('socks').hidden = m === 'home' && !world().socks; /* ноль не показываем */ } // в полёте верёвки нет, носок лежит у кнопок
 function ready() {
   const sv = mine(); f = new Flight({ team: team(), up: sv.up, home: homeAt(), seed: Math.random() * 2 ** 32, known: new Set(world().residents.map(r => r.k)), perks: perks() });
   v.guests = [sv.guest, two() && sv.guest2].filter(Boolean).map(World.toMon); v.kick = 0; v.best = sv.best; v.rot = v.spin = v.sq = v.sqv = 0; v.pull = true; v.dots = null; v.busy = false; acc = 0; sockN = 0; bestShown = false; parts = []; pops = [];
   setMode('home'); $('home').classList.remove('aim'); follow(f, 0, 'snap');
-  const q = QUESTS[sv.quest]; $('quest').hidden = !q; if (q) $('quest').innerHTML = `<span class="sr">${q.t}, награда: ${q.pay} носков</span><span aria-hidden="true"><img src="${q.i === 'mon' ? monURL([1, 2, 1, 0]) : pic(q.i)}" alt=""><b>${q.s}</b><i>+${q.pay}</i><img class="pay" src="${pic('🧦')}" alt=""></span>`;
+  sprout(); const q = sv.flights > 0 && QUESTS[sv.quest]; $('quest').hidden = !q; /* в самый первый раз только рогатка */ if (q) $('quest').innerHTML = `<span class="sr">${q.t}, награда: ${q.pay} носков</span><span aria-hidden="true"><img src="${q.i === 'mon' ? monURL([1, 2, 1, 0]) : pic(q.i)}" alt=""><b>${q.s}</b><i>+${q.pay}</i><img class="pay" src="${pic('🧦')}" alt=""></span>`;
   const help = World.perks(world(), 'divan'); $('help').hidden = !help.length; $('help').innerHTML = `Помогает город: ${help.map(p => p.short).join(', ')}`;
   $('sk').textContent = world().socks; $('best').style.left = Math.min(100, sv.best / homeAt() * 100) + '%'; hud();
+}
+// Кнопки прорезаются по одной, как зубы в городе: сначала Мастерская, потом Экипаж. Порядок в hub/unlock.js
+function sprout() {
+  const sv = mine(), rich = UPS.some(u => sv.up[u.id] < UP_MAX && upCost(u, sv.up[u.id]) <= world().socks), id = Unlock.next(world(), { at: 'divan', rich }); if (id) db.change(s => Unlock.grow(s, id));
+  for (const k of ['shop', 'crew']) $('b' + k).hidden = !Unlock.open(world(), k); const face = document.querySelector('#home .kface'), mum = $('bshop').hidden && $('bcrew').hidden; face.classList.toggle('mum', mum); if (!id) return;
+  const e = $('b' + id); e.classList.add('born'); face.classList.add('grow'); setTimeout(() => { e.classList.remove('born'); face.classList.remove('grow'); }, 1300);
 }
 function hud() { $('m').textContent = Math.floor(f.s.dist); $('fill').style.width = Math.min(100, f.x / f.home * 100) + '%'; if (mode === 'fly') $('sk').textContent = f.s.socks; const n = f.kasha; if ($('pips').childElementCount !== n) { $('pips').innerHTML = '<i></i>'.repeat(n); $('boost').classList.toggle('no', !n); }
   const c = f.carry, act = mode !== 'fly' ? null : c ? [c.k, 1 - c.t / c.dur] : f.bubble > 0 ? ['bubble', f.bubble / 3] : f.wave > 0 ? ['wave', f.wave / 1.8] : f.slick > 0 ? ['slick', f.slick / 3.5] : f.needles ? ['needles', 1] : null;
@@ -52,7 +58,8 @@ function scenes() {
   if (mode === 'fly') { const low = f.kasha > 0 && !f.carry, slow = low && f.vx < 26, down = !f.carry && f.vy < 0 && f.y > 6 && prey(); return [slow && KASHA, down && DIVE, low && !slow && hints.knows('divan.dive') && f.y < 14 && KASHA]; }
   if (mode !== 'home') return []; const sv = mine(), poor = !UPS.some(u => sv.up[u.id] < UP_MAX && upCost(u, sv.up[u.id]) <= world().socks), alone = !sv.guest && world().residents.length > START.length;
   if (!$('veil').hidden) return [inSheet('divan.shop', '[data-a^="buy"]:not(:disabled)'), inSheet('divan.crew', '.album button:not(:disabled):not(.in)')];
-  return [PULL, !poor && { key: 'divan.shop', beats: [{ tap: '#bshop' }], wait: 2 }, alone && { key: 'divan.crew', beats: [{ tap: '#bcrew' }], wait: 3 }];
+  const NEW = { shop: { key: 'divan.shop', tag: 'new', beats: [{ tap: '#bshop' }], wait: 1.2 }, crew: { key: 'divan.crew', tag: 'new', beats: [{ tap: '#bcrew' }], wait: 1.2 } }[Unlock.pending(world(), 'divan')];
+  return [NEW, PULL, Unlock.open(world(), 'shop') && !poor && { key: 'divan.shop', beats: [{ tap: '#bshop' }], wait: 2 }, Unlock.open(world(), 'crew') && alone && { key: 'divan.crew', beats: [{ tap: '#bcrew' }], wait: 3 }];
 }
 const hints = Show.start({ db, scenes, busy: () => !!drag || mode === 'home' && $('home').classList.contains('aim') && !v.demo }); $('again').onclick = () => hints.replay();
 function unaim() { f.x = 0; f.y = CFG.START_Y; v.rot = 0; v.dots = null; $('home').classList.remove('aim'); }
@@ -118,7 +125,7 @@ function results() {
   // Всё, что полёт принёс в мир, записывается одной правкой
   const { rec, q, val, won, where } = db.change(s => {
     const sv = mine(), rec = d > sv.best && sv.flights > 0, q = QUESTS[sv.quest], val = q && (q.k === 'dist' ? d : Math.floor(f.s[q.k] || 0)), won = q && val >= q.n, socks = f.s.pay + (won ? q.pay : 0);
-    sv.flights++; sv.best = Math.max(sv.best, d); sv.aim = aim; if (won) sv.quest++; const where = f.won ? sv.wins++ : 0;
+    sv.flights++; Unlock.skip(s, 'divan'); sv.best = Math.max(sv.best, d); sv.aim = aim; if (won) sv.quest++; const where = f.won ? sv.wins++ : 0;
     World.earn(s, socks); for (const m of f.found) if (World.meet(s, m)) news.push(m); heroXP(f.s).forEach((x, i) => World.train(s, HEROES[i].id, x));
     World.count(s, 'flights'); World.count(s, 'meters', d); World.count(s, 'kasha', f.s.boosts); World.count(s, 'socks', socks); World.count(s, 'found', f.found.length); if (f.s.pay > 0) Bonus.slip(s, 'flight', id, f.s.pay); return { rec, q, val, won, where };
   });
@@ -133,9 +140,9 @@ function results() {
     ${grew.length ? `<p class="grew"><b>Подросли!</b> ${grew.join(', ')}</p>` : ''}
     ${news.length ? `<p><b>Новые жители города:</b></p><div class="new">${news.map(m => `<img src="${monURL(m)}" alt="Новый мохнатик">`).join('')}</div>` : ''}
     <details><summary>Подробнее</summary><p>Это ${plural(n, forms)}, если положить в ряд.</p><dl><dt>Высота</dt><dd>${Math.round(f.s.high)} м</dd><dt>Лучшее комбо</dt><dd>×${f.s.combo}</dd><dt>Точных плюхов</dt><dd>${f.s.slam}</dd><dt>Носков за полёт</dt><dd>+${f.s.pay}</dd>${q ? `<dt>${won ? 'Задание выполнено' : 'Задание'}: ${q.t}</dt><dd>${won ? '+' + q.pay : `${Math.min(val, q.n)} из ${q.n}`}</dd>` : ''}</dl></details><div id="extra"></div>
-    <div class="acts"><button class="go" data-a="again" type="button">Ещё раз</button><button data-a="shop" type="button">Мастерская</button><a class="btn" href="../index.html">В город</a></div>`); FurText.all($('sheet'));
+    <div class="acts"><button class="go" data-a="again" type="button">Ещё раз</button>${Unlock.open(world(), 'shop') ? '<button data-a="shop" type="button">Мастерская</button>' : ''}<a class="btn" href="../index.html">В город</a></div>`); FurText.all($('sheet'));
   // Удваивается только сам полёт: задание платит один раз
-  Reel.put($('extra'), { db, what: 'flight', id, text: `Удвоить полёт: ещё +${plural(f.s.pay, ['носок', 'носка', 'носков'])}` });
+  if (Unlock.open(world(), 'shop')) /* новичку сначала сам полёт, предложения потом */ Reel.put($('extra'), { db, what: 'flight', id, text: `Удвоить полёт: ещё +${plural(f.s.pay, ['носок', 'носка', 'носков'])}` });
 }
 function shop() {
   $('sheet').classList.remove('party');
@@ -165,7 +172,8 @@ $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-a]
   if (a === 'buy') { db.change(s => { const { up } = mine(); if (up[x] < UP_MAX && World.pay(s, upCost(UPS.find(u => u.id === x), up[x]))) up[x]++; }); const t = $('sheet').scrollTop; hints.did('divan.shop'); shop(); $('sheet').scrollTop = t; }
   if (a === 'put') { db.change(() => { seatGuest(mine(), x, two()); }); hints.did('divan.crew'); crew(); } });
 $('veil').addEventListener('click', e => { if (e.target === $('veil') && mode === 'home') close(); });
-$('bshop').onclick = () => { Snd.init(); Snd.play('tap'); shop(); }; $('bcrew').onclick = () => { Snd.init(); Snd.play('tap'); crew(); };
+const open1 = id => { if (Unlock.pending(world(), 'divan') === id) db.change(s => Unlock.use(s, id)); };
+$('bshop').onclick = () => { open1('shop'); Snd.init(); Snd.play('tap'); shop(); }; $('bcrew').onclick = () => { open1('crew'); Snd.init(); Snd.play('tap'); crew(); };
 function icon() { const sv = mine(); $('mute').innerHTML = `<img src="${pic(sv.mute ? '🔇' : '🔊')}" alt="">`; $('mute').setAttribute('aria-pressed', sv.mute); }
 function mute() { const off = db.change(() => { const sv = mine(); return sv.mute = !sv.mute; }); Snd.set(!off); icon(); } $('mute').onclick = mute; Snd.set(!mine().mute); icon();
 // Мир изменился в другой вкладке или игрок вернулся кнопкой «назад»
