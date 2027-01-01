@@ -11,9 +11,10 @@ const Purse = (() => {
   const levels = s => W.HEROES.map(h => W.level(s, h.id));
   // Герои растут во всех играх сразу, поэтому и платят им везде одинаково
   const boost = lv => 1 + lv.reduce((a, l) => a + l - 1, 0) / lv.length * PER_LEVEL;
+  // У дома есть друг (World.perk ответил 2): будильник звенит каждую вторую партию, зрители кидают по FANS_PAL носка.
   // Помощь города. bell: Будильня, каждая третья партия вдвое. fans: Телетеатр, жители кидают по носку, но не больше, чем заработал сам
-  const BELL = 3, BELL_MUL = 2, toBell = (db, id) => W.perk(db.s, 'clock') ? BELL - 1 - shelf(db, id).rounds % BELL : null; // сколько партий до звонка, 0: эта и есть, null: будильни нет
-  const fans = (s, socks) => W.perk(s, 'tv') ? Math.min(s.residents.length, num(socks)) : 0;
+  const BELL = 3, BELL_PAL = 2, BELL_MUL = 2, toBell = (db, id) => { const p = W.perk(db.s, 'clock'), every = p === 2 ? BELL_PAL : BELL; return p ? every - 1 - shelf(db, id).rounds % every : null; }; // сколько партий до звонка, 0: эта и есть, null: будильни нет
+  const FANS_PAL = 2, fans = (s, socks) => { const p = W.perk(s, 'tv'); return p ? Math.min(s.residents.length * (p === 2 ? FANS_PAL : 1), num(socks)) : 0; };
   const roundId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // Закончить партию. Один номер оплачивается один раз, второй вызов вернёт null и ничего не изменит
   function finish(db, id, round, { socks = 0, score = 0, kind = 'all', xp = [0, 0, 0] }) {

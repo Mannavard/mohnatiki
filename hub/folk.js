@@ -37,6 +37,10 @@ const Folk = (() => {
       if (old && (!town.site || town.site.plot !== old.plot)) for (const a of this.list) if (a.st === 'work' || a.then === 'work') this.free(a, 'd' + old.plot);
       this.hire(first); this.staff(first);
     }
+    // Двое поменялись чертами: те же люди на тех же местах, только вид другой. to: { старый ключ: новый }
+    rename(to) { for (const a of this.list) if (to[a.k]) { a.k = to[a.k]; a.hop = Math.max(a.hop, 1.2); } this.pool = this.pool.map(k => to[k] || k); for (const o of this.out) if (to[o.k]) o.k = to[o.k]; }
+    // Дом переехал: кто сидел внутри, едет вместе с ним. Кто к нему шёл, идёт дальше по своим делам. to: { старый участок: новый }
+    shifted(to) { const was = this.list.filter(a => a.plot in to && (a.st === 'in' || a.then === 'in')).map(a => [a, to[a.plot]]); for (const [a, plot] of was) if (a.st === 'in') { const h = this.town.built.find(h => h.plot === a.plot), b = h && T.build(h.b), p = PLOTS[plot]; a.plot = plot; a.at = 'd' + plot; if (b) { a.x = p.x + b.door[0]; a.y = p.y + BASE + b.door[1]; } } else { this.leave(a); a.st = 'idle'; a.then = null; a.plot = null; a.pts = []; a.at = this.close(a); a.t = 1; } }
     enter(k, fresh) {
       const h = W.HEROES.find(h => W.toKey(h.m) === k), r = this.rng, a = { k, hero: h?.id || null, x: 0, y: 0, z: 0, dir: r() < .5 ? -1 : 1, st: 'idle', t: r() * 5, at: 'a', step: r() * 9, lx: (r() - .5) * 26, ly: (r() - .5) * 13, sp: (h ? 74 : 54) + r() * 22, hop: 0, fresh: 0, seed: r() };
       this.list.push(a);

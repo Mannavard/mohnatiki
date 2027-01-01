@@ -19,12 +19,16 @@ const Town = (() => {
   const twins = s => s.residents.reduce((n, r) => n + r.n - 1, 0); // сколько раз приходили уже знакомые виды
   // ---- роли: на каждой стадии свои четыре дела, и на каждое нужно team умельцев ----
   const CUTS = CFG.STAGES.map((x, i) => CFG.STAGES[i + 1]?.from ?? 1), keys = s => s.residents.map(r => r.k);
-  const crewFor = (folk, b, stage) => T.WORK.filter(w => w.stage === stage).map(w => ({ ...w, have: folk.filter(k => +k[w.t] === w.v).length, want: b.team }));
+  const count = (folk, w, of = {}) => folk.reduce((n, k) => n + (+k[w.t] !== w.v ? 0 : of[k]?.t.includes(w.t) ? CFG.BORROW : 1), 0); // сколько умельцев. of: у кого какие черты чужие, в чужом стараются
+  const crewFor = (folk, b, stage, of) => T.WORK.filter(w => w.stage === stage).map(w => ({ ...w, have: count(folk, w, of), want: b.team }));
+  // Кто ходит с чужими ушами (ears.js): { day, of: { ключ: { t: '13', p } } }
+  function ears(s) { const t = isObj(s.town) ? s.town : {}, q = t.ears; if (!isObj(q) || !isObj(q.of) || typeof q.day !== 'string') { const o = isObj(q) ? q : {}; t.ears = { day: typeof o.day === 'string' ? o.day : '', of: isObj(o.of) ? o.of : {} }; } const of = t.ears.of; for (const k in of) if (!isObj(of[k]) || !/^[0-3]{1,4}$/.test(of[k].t) || !W.has(s, k)) delete of[k]; else of[k].p = Math.floor(num(of[k].p)); return t.ears; }
+  const lent = s => isObj(s.town?.ears) ? ears(s).of : {};
   const fill = list => list.reduce((n, w) => n + Math.min(1, w.have / w.want), 0) / list.length;
-  const power = (folk, b, stage) => CFG.ALONE + (1 - CFG.ALONE) * fill(crewFor(folk, b, stage)); // 1: умельцев хватает
+  const power = (folk, b, stage, of) => CFG.ALONE + (1 - CFG.ALONE) * fill(crewFor(folk, b, stage, of)); // 1: умельцев хватает
   const aid = s => (s.monster?.st === 'friend' ? HELP : 1) * (s.town?.swift >= 1 && s.town.swift <= 3 ? s.town.swift : 1); // добрый монстр держит крышу одной лапой, а шишки помнят, как надо
-  const speeds = (folk, b, help = 1) => { const all = help * (1 + Math.max(0, folk.length - CFG.CREW) * CFG.PER); return CUTS.map((_, i) => all * power(folk, b, i)); };
-  const team = (s, b, stage) => crewFor(keys(s), b, stage);
+  const speeds = (folk, b, help = 1, of) => { const all = help * (1 + Math.max(0, folk.length - CFG.CREW) * CFG.PER); return CUTS.map((_, i) => all * power(folk, b, i, of)); };
+  const team = (s, b, stage) => crewFor(keys(s), b, stage, lent(s));
   const lack = (s, b, stage) => team(s, b, stage).filter(w => w.have < w.want).sort((p, q) => p.have / p.want - q.have / q.want); // кого не хватает, самое нужное первым
   // Сколько станет сделано за ms, если у стадий скорости v. spare: сколько времени осталось, когда всё готово. cuts: где кончаются стадии, у деталей корабля они свои
   function push(q, ms, v, cuts = CUTS) { let done = q.done; cuts.forEach((c, i) => { const end = c === 1 ? q.need : q.need * c; if (done >= end || ms <= 0) return; const t = (end - done) / v[i]; if (t <= ms) { done = end; ms -= t; } else { done += ms * v[i]; ms = 0; } }); return { done, spare: ms }; }
@@ -36,8 +40,8 @@ const Town = (() => {
   const price = (s, b) => built(s) ? b.cost : 0; // первую складывают из хлама с пустыря, она ничего не стоит
   // Помощь монстра сюда не входит, поэтому с ним быстрее и та стройка, что упёрлась в most
   // Сколько работы закажут. Мало жителей: проект попроще, чтобы ни одна стройка не тянулась дольше most часов
-  const work = (s, b) => { const need = b.min * MIN, t = rest({ need, done: 0 }, speeds(keys(s), b)), top = b.most * 60 * MIN; return t > top ? need * top / t : need; };
-  const time = (s, b) => rest({ need: work(s, b), done: 0 }, speeds(keys(s), b, aid(s))); // сколько займёт с нынешними жителями, мс
+  const work = (s, b) => { const need = b.min * MIN, t = rest({ need, done: 0 }, speeds(keys(s), b, 1, lent(s))), top = b.most * 60 * MIN; return t > top ? need * top / t : need; };
+  const time = (s, b) => rest({ need: work(s, b), done: 0 }, speeds(keys(s), b, aid(s), lent(s))); // сколько займёт с нынешними жителями, мс
   // Почему нельзя: null значит можно
   function why(s, plot, id) {
     const t = shelf(s), b = T.build(id); if (!b || !PLOTS[plot]) return 'nothing';
@@ -58,14 +62,14 @@ const Town = (() => {
   function tick(s, now, live = 0) {
     const t = shelf(s), q = t.site, n = crew(s), again = twins(s) - t.twins, out = []; t.twins += again;
     if (!q) { if (t.folk && n > t.folk) out.push({ t: 'folk', n: n - t.folk, saved: 0 }); t.folk = n; return out; }
-    const house = T.build(q.b), folk = keys(s), old = folk.slice(0, t.folk || n), { add, owed } = clock(q, now, live), help = aid(s), was = speeds(old, house, help), gone = push(q, add, was); q.owed = owed; q.last = now; q.done = gone.done;
+    const house = T.build(q.b), folk = keys(s), old = folk.slice(0, t.folk || n), { add, owed } = clock(q, now, live), help = aid(s), of = lent(s), was = speeds(old, house, help, of), gone = push(q, add, was); q.owed = owed; q.last = now; q.done = gone.done;
     let at = now - (q.done >= q.need ? gone.spare : 0);
     if (n > t.folk && q.done < q.need) { // пришли новенькие: сразу впряглись, и дальше бригада быстрее. Нужный умелец делает больше
-      const fresh = folk.slice(t.folk), before = rest(q, was), need = crewFor(old, house, stageAt(q.done / q.need)).filter(w => w.have < w.want), fits = fresh.map(k => need.find(w => +k[w.t] === w.v)), rush = fits.reduce((r, w) => r + (w ? CFG.RUSH_FIT : CFG.RUSH), 0);
-      q.done = Math.min(q.need, q.done + q.need * Math.min(CFG.RUSH_MAX, rush)); at = now; out.push({ t: 'folk', n: fresh.length, saved: before - rest(q, speeds(folk, house, help)), fit: fits.filter(Boolean).at(-1)?.id || null });
+      const fresh = folk.slice(t.folk), before = rest(q, was), need = crewFor(old, house, stageAt(q.done / q.need), of).filter(w => w.have < w.want), fits = fresh.map(k => need.find(w => +k[w.t] === w.v)), rush = fits.reduce((r, w) => r + (w ? CFG.RUSH_FIT : CFG.RUSH), 0);
+      q.done = Math.min(q.need, q.done + q.need * Math.min(CFG.RUSH_MAX, rush)); at = now; out.push({ t: 'folk', n: fresh.length, saved: before - rest(q, speeds(folk, house, help, of)), fit: fits.filter(Boolean).at(-1)?.id || null });
     }
     if (again > 0 && q.done < q.need && W.perk(s, 'jar')) { // Огуречная контора: знакомые виды идут на подработку
-      const v = speeds(folk, house, help), before = rest(q, v); q.done = Math.min(q.need, q.done + Math.min(again * CFG.TWIN * MIN, q.need * CFG.TWIN_MAX)); at = now; out.push({ t: 'twins', n: again, saved: before - rest(q, v) });
+      const x = W.perk(s, 'jar') === 2 ? CFG.TWIN_PAL : 1, v = speeds(folk, house, help, of), before = rest(q, v); q.done = Math.min(q.need, q.done + x * Math.min(again * CFG.TWIN * MIN, q.need * CFG.TWIN_MAX)); at = now; out.push({ t: 'twins', n: again, saved: before - rest(q, v) });
     }
     t.folk = n;
     if (q.done >= q.need) { // стройка убирается той же правкой, что записывает дом. Дальше бригада свободна, а подарок ждёт нажатия
@@ -84,8 +88,8 @@ const Town = (() => {
   }
   // Подтолкнуть стройку дома id на ms вперёд, но не дальше конца. Ответ: { saved, done } или null, если толкать уже нечего. Дом запишет обычный tick, с праздником и подарком
   function hurry(s, id, now, ms, live = 0) {
-    const t = shelf(s), q = t.site; if (!q || q.b !== id) return null; const house = T.build(id), folk = keys(s), { add, owed } = clock(q, now, live), done = push(q, add, speeds(folk.slice(0, t.folk || folk.length), house, aid(s))).done; if (done >= q.need) return null;
-    q.owed = owed; q.last = now; q.done = done; const v = speeds(folk, house, aid(s)), saved = Math.min(ms, rest(q, v)), all = saved < ms; q.done = all ? q.need : push(q, saved, v).done; return { saved, done: all };
+    const t = shelf(s), q = t.site; if (!q || q.b !== id) return null; const house = T.build(id), folk = keys(s), { add, owed } = clock(q, now, live), done = push(q, add, speeds(folk.slice(0, t.folk || folk.length), house, aid(s), lent(s))).done; if (done >= q.need) return null;
+    q.owed = owed; q.last = now; q.done = done; const v = speeds(folk, house, aid(s), lent(s)), saved = Math.min(ms, rest(q, v)), all = saved < ms; q.done = all ? q.need : push(q, saved, v).done; return { saved, done: all };
   }
   // Наряды: трата, когда город уже стоит. t.wear: { дом: номер наряда }, t.worn: сколько куплено всего. shown: цена, которую видел игрок
   const full = s => built(s) === BUILDS.length, worn = t => Math.floor(num(t.worn)), wearing = (s, id) => { const w = shelf(s).wear; return isObj(w) && T.WEAR[w[id]] || null; };
@@ -96,9 +100,9 @@ const Town = (() => {
   const stageAt = p => p >= 1 ? CFG.STAGES.length : CFG.STAGES.findLastIndex(x => p >= x.from);
   // Для экрана: ничего не меняет
   function look(s, now, live = 0) {
-    const q = shelf(s).site; if (!q) return null; const b = T.build(q.b), v = speeds(keys(s), b, aid(s)), { add, owed } = clock(q, now, live), { done } = push(q, add, v), p = done / q.need, i = stageAt(p), k = Math.min(i, CFG.STAGES.length - 1);
-    return { b: q.b, plot: q.plot, p, stage: i, name: CFG.STAGES[k].name, left: rest({ need: q.need, done }, v), speed: v[k], power: power(keys(s), b, k), rewound: owed > MIN };
+    const q = shelf(s).site; if (!q) return null; const b = T.build(q.b), v = speeds(keys(s), b, aid(s), lent(s)), { add, owed } = clock(q, now, live), { done } = push(q, add, v), p = done / q.need, i = stageAt(p), k = Math.min(i, CFG.STAGES.length - 1);
+    return { b: q.b, plot: q.plot, p, stage: i, name: CFG.STAGES[k].name, left: rest({ need: q.need, done }, v), speed: v[k], power: power(keys(s), b, k, lent(s)), rewound: owed > MIN };
   }
-  return { shelf, crew, speeds, team, lack, power, built, has, landOpen, buildOpen, free, price, time, why, start, tick, waiting, open, hurry, full, wearing, wearPrice, nextWear, dress, look, stageAt, aid, clock, push, rest };
+  return { shelf, crew, count, ears, lent, speeds, team, lack, power, built, has, landOpen, buildOpen, free, price, time, why, start, tick, waiting, open, hurry, full, wearing, wearPrice, nextWear, dress, look, stageAt, aid, clock, push, rest };
 })();
 if (typeof module !== 'undefined') module.exports = Town;

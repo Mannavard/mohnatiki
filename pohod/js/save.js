@@ -23,19 +23,20 @@ const Camp = (() => {
     r.took.push(id); W.earn(s, n); W.count(s, 'socks', n); W.count(s, 'stops'); return n;
   }
   // Торшер-маяк: носков на лёгких узлах втрое больше
-  const loot = (s, n) => W.perk(s, 'lamp') ? n * 3 : n;
+  // У дома есть друг (World.perk ответил 2): носков впятеро, отставших двое, чая две чашки
+  const LAMP = 3, LAMP_PAL = 5, LATE_PAL = 2, TEA_PAL = 2, loot = (s, n) => { const p = W.perk(s, 'lamp'); return p === 2 ? n * LAMP_PAL : p ? n * LAMP : n; }, tea = s => { const p = W.perk(s, 'teapot'); return p === 2 ? TEA_PAL : +p; };
   // Отряд дошёл. Один номер похода засчитывается один раз. Ответ: [{ k, isNew, n }] или null, если уже засчитан.
   // Если стоит Коробка «Не бросать», последним в списке один отставший из лагеря, boxed: true. Сначала берём вид, которого в городе ещё нет
   function arrive(s, id, party, seed) {
     const g = shelf(s); if (g.done.includes(id) || seed !== undefined && seed === g.gone) return null; if (g.road && g.road.seed === seed) delete g.road;
     g.done = [...g.done, id].slice(-KEEP); W.count(s, 'trips'); if (!party.length && !W.perk(s, 'box')) return [];
-    const boxed = W.perk(s, 'box') ? late(s, g, party) : null; g.last = [...party.map(W.toKey), ...(boxed ? [boxed] : [])]; g.home += g.last.length;
+    const box = W.perk(s, 'box'), boxed = box ? late(s, g, party, box === 2 ? LATE_PAL : 1) : []; g.last = [...party.map(W.toKey), ...boxed]; g.home += g.last.length;
     const out = g.last.map(k => { const at = g.camp.indexOf(k); if (at >= 0) g.camp.splice(at, 1); const isNew = W.meet(s, k); return { k, isNew, n: W.met(s, k) }; });
-    if (boxed) out.at(-1).boxed = true; W.count(s, 'found', out.length); W.count(s, 'home', out.length); return out;
+    for (const x of boxed.length ? out.slice(-boxed.length) : []) x.boxed = true; W.count(s, 'found', out.length); W.count(s, 'home', out.length); return out;
   }
-  function late(s, g, party) { // кто остаётся в лагере, когда дошедшие ушли
-    const left = [...g.camp]; for (const m of party) { const i = left.indexOf(W.toKey(m)); if (i >= 0) left.splice(i, 1); } return left.find(k => !W.has(s, k)) || left[0] || null;
+  function late(s, g, party, n) { // кто остаётся в лагере, когда дошедшие ушли
+    const left = [...g.camp]; for (const m of party) { const i = left.indexOf(W.toKey(m)); if (i >= 0) left.splice(i, 1); } const out = []; while (left.length && out.length < n) { const i = Math.max(0, left.findIndex(k => !W.has(s, k) && !out.includes(k))); out.push(...left.splice(i, 1)); } return out;
   }
-  return { shelf, tripId, camp, road, loot, take, start, arrive };
+  return { shelf, tripId, camp, road, loot, tea, take, start, arrive };
 })();
 if (typeof module !== 'undefined') module.exports = Camp;

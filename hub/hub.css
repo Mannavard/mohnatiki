@@ -1,5 +1,5 @@
 /* Только расположение хаба. Цвета, шрифт, кнопки, окна и живые буквы: style/look.css. Город тихий: жёлтая кнопка одна, ярких подложек нет */
-:root{--timer:18px;--timer-fill:var(--fill)} /* размер и заливка таймера на карте, их читает timer-view.js. Шрифт общий: --font */
+:root{--timer:18px;--timer-fill:var(--fill);--push:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 56 61'%3E%3Cg stroke='%2333253f' stroke-width='3'%3E%3Ccircle cx='30' cy='35' r='26' fill='%23c97a10'/%3E%3Ccircle cx='30' cy='30' r='26' fill='%23ffcd34'/%3E%3C/g%3E%3Cpath d='M12 22Q17 10 29 9' stroke='%23fff0b0' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M25 19L37 30L25 41' stroke='%2333253f' stroke-width='6.500' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")} /* размер и заливка таймера на карте, их читает timer-view.js. Шрифт общий: --font */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--land,#a893cf);user-select:none;-webkit-user-select:none}
 #town{position:fixed;inset:0}#map{display:block;width:100%;height:100%;touch-action:none;outline:0}#map:focus-visible{box-shadow:inset 0 0 0 5px #fff}
@@ -8,8 +8,7 @@ body{background:var(--land,#a893cf);user-select:none;-webkit-user-select:none}
 header{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(6px + var(--t)) var(--r) 0 var(--l);pointer-events:none}header>*{pointer-events:auto}
 .roped{align-items:flex-start!important;gap:10px!important;padding-top:var(--t)!important}
 #purse{margin:calc(16px) 0 0 auto}
-#folk{width:62px;height:54px;min-height:0;margin-top:20px;padding:17px 0 0;justify-content:center;font-size:21px;line-height:1;font-variant-numeric:tabular-nums;display:flex;align-items:center}#folk .kear{width:25px;top:-14px}#folk .kear.l{left:2px}#folk .kear.r{right:2px}#folk .eyes{top:-6px;--s:24px}#folk .eye{border-width:2.5px}
-#crew{display:flex;flex-direction:column;align-items:center;min-width:60px;min-height:56px;margin-top:14px;padding:0 2px;border:0;background:none;box-shadow:none;font-size:17px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}#crew img{width:44px;height:36px;object-fit:contain;margin-bottom:-4px}#crew b{position:relative;padding:4px 7px 5px;border:2.5px solid var(--ink);border-radius:9px 11px 10px 12px;background:var(--tooth);font-size:16px}
+#folk{width:62px;height:54px;min-height:0;margin-top:20px;padding:17px 0 0;justify-content:center;font-size:21px;line-height:1;font-variant-numeric:tabular-nums;display:flex;align-items:center}#folk b{color:#fff;font-size:24px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}#folk .kear{width:25px;top:-14px}#folk .kear.l{left:2px}#folk .kear.r{right:2px}#folk .eyes{top:-6px;--s:24px}#folk .eye{border-width:2.5px}
 #heroes{display:flex;gap:4px;margin:14px 0 0}#heroes button{position:relative;width:54px;min-height:56px;padding:0;border:0;background:none;box-shadow:none}#heroes img{width:100%;height:52px;object-fit:contain;display:block}
 #heroes b{position:absolute;right:0;bottom:-4px;min-width:23px;padding:0 4px;background:var(--tooth);border:2.5px solid var(--ink);border-radius:9px 11px 10px 12px;font-size:16px;line-height:19px}
 #town{--haze:var(--land,#a893cf)}#town::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--haze) 70%,transparent),color-mix(in srgb,var(--haze) 0%,transparent) 110px,color-mix(in srgb,var(--haze) 0%,transparent) calc(100% - 250px),color-mix(in srgb,var(--haze) 85%,transparent))}
@@ -34,13 +33,13 @@ footer{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-dir
 .album button{width:100%;min-height:0;box-shadow:none;border:2px solid var(--ink);border-radius:14px;background:var(--soft);padding:2px;font-size:15px}.album button.hero1{background:var(--gold)}.album img{width:100%;display:block}
 .team{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:0 0 12px;padding:0;list-style:none}.team li>button{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;background:var(--soft);border:2px solid var(--ink);border-radius:14px;padding:4px 10px 4px 4px;box-shadow:none;text-align:left;font:400 16px/1.25 var(--font)}.team img{width:42px}.team button>span{flex:1}.team .bar{margin-top:3px;height:10px}
 
-/* Таймер стройки: внизу, в карточке и бригада в шапке */
+/* Таймер стройки: внизу, в карточке */
 [data-left]{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.run{display:flex;align-items:center;gap:9px;margin-top:4px}.run .bar{flex:1;margin:0!important}.run em{font-weight:700;font-size:16px;line-height:1.1}
 .timer{display:flex;align-items:center;gap:12px;margin:10px 0}.timer>img{width:84px;height:92px;object-fit:contain;flex:none}.timer>div{flex:1}.timer b{display:block;font-size:31px;line-height:1.15;font-weight:700}.timer .bar{height:20px;border-width:3px;border-radius:99px;margin-top:4px}.timer .bar i{background:var(--timer-fill)}
 .extra b:has(.cut){display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px}.extra .cut{flex:none;font-style:normal;font-weight:700;font-size:22px;line-height:1.1;white-space:nowrap}.hands{font-size:16px}
-#crew.ready{background:var(--soft)}#crew.ready img{animation:hat 1s ease-in-out infinite}@keyframes hat{40%{transform:translateY(-4px) rotate(-6deg)}}
 
 /* Карточки мохнатика, стройки и дома */
+#slot.call::after{content:"";flex:none;width:48px;height:52px;margin-right:-6px;background:var(--push) 50%/contain no-repeat}@media(prefers-reduced-motion:no-preference){#slot.call::after{animation:push 1.3s ease-in-out infinite}@keyframes push{0%,45%,100%{transform:none}60%{transform:translateY(4px) scale(.94)}75%{transform:translateY(-3px) scale(1.06)}}}
 #slot.more::after{content:"";flex:none;width:11px;height:11px;border:solid var(--ink);border-width:4px 4px 0 0;border-radius:2px;rotate:45deg;margin-right:4px}
 .who1{display:flex;align-items:center;gap:12px;margin:8px 0 12px}.who1 img{width:84px;height:96px;object-fit:contain;flex:none}.big1 img{width:120px;height:130px}#sheet .who1 p{margin:0}
 .stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:12px 0}.stages section{border:3px solid var(--ink);border-radius:18px;padding:7px 12px 9px;background:#fff}.stages .now{background:var(--soft);box-shadow:inset 0 0 0 3px #2b8fd1}
@@ -51,7 +50,7 @@ footer{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-dir
 #sheet>.perk{border:3px solid var(--ink);border-radius:18px;padding:9px 12px;background:var(--soft)}#sheet>.perk i{background:var(--paper)}.acts1{margin:14px 0 6px;display:flex;justify-content:center}
 @media(max-width:430px){.ask{flex-wrap:wrap}.ask .btn{width:100%}#sheet .shop label{align-items:flex-start;gap:9px;padding-right:8px}.shop .perk{margin-left:-73px;margin-top:9px}}
 
-.shop{display:grid;gap:8px}.shop label{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border:3px solid var(--ink);border-radius:18px;background:var(--paper);cursor:pointer}.shop label:has(:checked){background:var(--soft);box-shadow:inset 0 0 0 3px #2b8fd1}.shop label:has(:focus-visible){outline:4px solid var(--rug);outline-offset:1px}
+.shop{display:grid;gap:8px}.shop label{position:relative;display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border:3px solid var(--ink);border-radius:18px;background:var(--paper);cursor:pointer}.shop label:has(:checked){background:var(--soft);box-shadow:inset 0 0 0 3px #2b8fd1}.shop label:has(:focus-visible){outline:4px solid var(--rug);outline-offset:1px}
 .shop input{position:absolute;opacity:0;pointer-events:none}.shop img{width:76px;height:76px;object-fit:contain;flex:none}.shop label>span{flex:1}.shop b{display:block;font-size:18px;font-weight:700;line-height:1.2}.shop small{display:block;font-size:16px;line-height:1.35}
 .shop .shut{background:var(--off);border-color:var(--offtext);color:var(--offtext);cursor:default}.shop .shut img{width:52px;height:52px;margin:0 12px;filter:grayscale(1)}
 /* Цена и время крупно и рядом, шутка и польза только у выбранного дома */
@@ -68,8 +67,11 @@ footer{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-dir
 @media(max-width:400px){#sheet .arcade .door{gap:9px;padding:8px 8px 12px}#sheet .arcade img{width:42px}#sheet .arcade b{font-size:16px}}
 
 /* Каждый день: кнопка с холодильником и окно с записками */
-#daily{position:absolute;left:var(--l);bottom:calc(100% + 10px);width:60px;height:68px;padding:0;border:0;background:none;box-shadow:none}#daily img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 0 1px var(--tooth)) drop-shadow(0 0 2px var(--tooth)) drop-shadow(0 3px 0 #33253f55)}
-#daily b{display:none;position:absolute;right:-9px;top:-9px;min-width:26px;padding:0 5px;background:var(--pink);border:3px solid var(--ink);border-radius:99px;font-size:16px;line-height:21px;font-weight:700}#daily.wait b{display:block}#daily.wait img{animation:cool 3s ease-in-out infinite}
+#games>#daily[hidden]{display:none!important}#daily{position:relative}#daily span{font:900 16px/1.15 var(--head)}
+#daily b{display:none;position:absolute;right:1px;top:-1px;min-width:25px;padding:0 4px;background:var(--pink);border:3px solid var(--ink);border-radius:99px;font:900 16px/20px var(--head)}#daily.wait b{display:block}#daily.wait img{animation:cool 3s ease-in-out infinite}
+/* Низ города ниже, чем в играх: карте нужно место. Четыре зуба влезают на 320 px */
+#hold{margin-bottom:36px}#face{width:min(372px,100%);padding:18px 14px 0}#face>.eyes{top:-23px;--s:44px}#face>.kear{top:-32px;width:52px}#face nav{padding:9px 8px 0!important;gap:4px;grid-auto-columns:auto}#face nav>*{height:calc(62px + var(--b));min-width:0}#face nav img{width:42px!important;height:32px!important}#face nav b:not(#daily b){font-size:16px}
+@media(max-width:359px){#face{padding-inline:6px}#face nav{padding-inline:4px!important;gap:2px}#daily span,#face nav b:not(#daily b){font-size:15px;letter-spacing:-.3px}}
 @keyframes cool{0%,80%,100%{rotate:0deg}84%,92%{rotate:-6deg}88%,96%{rotate:6deg}}
 /* «Подарки»: неделя на верхних зубах, одна кнопка на языке, записки на нижних */
 #sheet.gifts{padding:0;background:radial-gradient(circle at 50% 34%,#8d3566,#4b163800 62%) var(--gum);color:#fff;border-radius:0}.jaw:has(.gifts){padding:0 5px}.jaw:has(.gifts)::before{display:none}
@@ -97,7 +99,9 @@ footer{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-dir
 @media(max-height:480px){#battle .say{min-height:calc(66px + var(--b));padding-bottom:calc(8px + var(--b))}#battle .say p{max-width:760px;padding:5px 18px 7px;font-size:17px}#battle .say b{display:inline;margin-right:8px;font-size:17px}#battle .say b::after{content:":"}}
 
 /* Ужасий и ополчение: кнопка над полоской и окна, army.js */
-#army{position:absolute;right:var(--r);bottom:calc(100% + 10px);display:flex;align-items:center;gap:6px;min-height:64px;padding:3px 16px 8px 6px;text-align:left}#army img{width:54px;height:54px;object-fit:contain}#army b{display:block;font-size:18px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}#army small{display:block;font-size:15px;font-weight:500;line-height:1.2}
+#army{position:absolute;right:var(--r);bottom:calc(100% + 8px)}#army b{font-variant-numeric:tabular-nums;white-space:nowrap}#army.go{display:flex;align-items:center;gap:6px;min-height:64px;padding:3px 16px 8px 6px}#army.go img{width:54px;height:54px;object-fit:contain}#army.go b{font-size:18px;line-height:1.1}
+/* Ополчение собирается: кольцо вокруг морды полнеет */
+#army:not(.go){width:66px;height:66px;min-height:0;margin-bottom:12px;padding:0;border:3px solid var(--ink);border-radius:50%;box-shadow:none;background:conic-gradient(var(--fill) var(--p,0%),#fff 0)}#army:not(.go)::before{content:"";position:absolute;inset:6px;border:2.5px solid var(--ink);border-radius:50%;background:var(--soft)}#army:not(.go) img{position:absolute;inset:8px;width:44px;height:44px;object-fit:contain}#army:not(.go) b{position:absolute;left:50%;bottom:-15px;translate:-50%;padding:1px 7px;border:2.5px solid var(--ink);border-radius:9px 11px 10px 12px;background:var(--tooth);font-size:16px;line-height:19px}
 .beast1 img{width:112px;height:112px}
 .muster{border:3px solid var(--ink);border-radius:18px;padding:10px 14px 12px;margin:12px 0;background:var(--soft)}.muster h3{margin:0 0 7px;font-size:19px;display:flex;justify-content:space-between}.muster h3 b{font-variant-numeric:tabular-nums}.muster .bar{height:18px;border-width:3px;border-radius:99px}#sheet .muster p{margin:8px 0 0;font-size:15px;line-height:1.35}.muster button{width:100%;margin-top:11px;min-height:54px;font-size:19px}
 h3.where{margin:14px 0 4px;font-size:19px}ul.where{list-style:none;margin:0;padding:0}ul.where li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:2px dashed #33253f33}ul.where b{display:block;font-size:17px;font-weight:700;line-height:1.2}ul.where small{display:block;font-size:15px;line-height:1.3}ul.where .btn{flex:none;font-size:16px;padding:8px 14px}
@@ -105,10 +109,10 @@ h3.where{margin:14px 0 4px;font-size:19px}ul.where{list-style:none;margin:0;padd
 .beastrow{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:4px 14px 4px 6px;border-radius:18px;text-align:left;box-shadow:none;background:var(--soft)}.beastrow img{width:56px;height:56px}.beastrow b{display:block;font-weight:700}.beastrow small{display:block;font-size:15px}
 
 /* Показ: кнопка «?» рядом с холодильником и черты, которых ждёт стройка */
-#again{position:absolute;left:var(--l);bottom:calc(100% + 12px)}#daily:not([hidden])~#again{left:calc(var(--l) + 74px)}
+#again{position:absolute;left:var(--l);bottom:calc(100% + 8px);width:46px;height:50px;min-height:50px}
 .need{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;vertical-align:middle;margin-right:14px}.need .tr{width:38px;height:32px}.need i{width:18px;height:18px;border:2.5px dashed var(--ink);border-radius:50%;background:var(--paper)}.need .got{border-style:solid;background:var(--fill)}
 
-#slot .need{gap:3px;margin:0}#slot .need .tr{width:32px;height:26px}#slot .need i{width:15px;height:15px;border-width:2px}
+#slot .need{gap:3px;margin:0}#slot .need b{font-size:16px;margin-left:3px;font-variant-numeric:tabular-nums}#slot .need .tr{width:32px;height:26px}#slot .need i{width:15px;height:15px;border-width:2px}
 @media(max-width:345px){.timer{gap:8px}.timer>img{width:60px;height:70px}.timer b{font-size:24px}}
 
 /* Вступление «Крушение», crash.js. Тёмное небо вместо заставки, пока город загружается. Знак пропуска: палец показывает нажатие и удержание */
@@ -125,4 +129,4 @@ header.roped,footer,#zoom{transition:opacity .35s,visibility .35s}.crashing :is(
 @keyframes cr-tip{0%{opacity:0;scale:1.3}6%,11%{opacity:1;scale:1.3}15%,18%{scale:1}23%,36%{scale:1.3}41%,76%{scale:1}82%{scale:1.3;opacity:1}90%,100%{opacity:0;scale:1.3}}
 @keyframes cr-fill{0%,41%{stroke-dashoffset:100}72%,80%{stroke-dashoffset:0;opacity:1}86%,100%{stroke-dashoffset:0;opacity:0}}@keyframes cr-one{0%,13%{scale:1}17%{scale:.8}22%{scale:1}52%{opacity:1}56%,82%{opacity:0}88%,100%{opacity:1}}@keyframes cr-all{0%,52%{opacity:0}56%,82%{opacity:1}88%,100%{opacity:0}}
 #crash .next :is(.one,.all){transform-origin:50% 50%}
-#film{position:absolute;left:var(--l);bottom:calc(100% + 80px)}#daily:not([hidden])~#film{left:calc(var(--l) + 74px);bottom:calc(100% + 74px)}#film svg{width:38px;height:38px}@media(prefers-reduced-motion:no-preference){#film{animation:film-in .35s cubic-bezier(.3,1.6,.5,1)}@keyframes film-in{from{scale:0;translate:0 40px}}}
+#film{position:absolute;left:var(--l);bottom:calc(100% + 66px)}#film svg{width:38px;height:38px}@media(prefers-reduced-motion:no-preference){#film{animation:film-in .35s cubic-bezier(.3,1.6,.5,1)}@keyframes film-in{from{scale:0;translate:0 40px}}}

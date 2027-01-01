@@ -57,7 +57,8 @@ const World = (() => {
     { id: 'lamp',    at: 'pohod', gives: 'На карте похода видно носки, и их втрое больше', short: 'маяк светит на карту' },
     { id: 'samovar', at: 'divan', gives: 'Диван встал? Самовар несёт его дальше', short: 'самовар' },
   ];
-  const perk = (s, id) => isObj(s.town) && Array.isArray(s.town.built) && s.town.built.some(x => x?.b === id);
+  // Ответ: false нет дома, true есть, 2 есть и дружит с соседом (ставит hub/pals.js). Во сколько раз друг усиливает пользу, решает сама игра
+  const perk = (s, id) => { const x = isObj(s.town) && Array.isArray(s.town.built) && s.town.built.find(x => x?.b === id); return !!x && (x.pal === true ? 2 : true); };
   const perks = (s, at) => PERKS.filter(p => p.at === at && perk(s, p.id));
 
   // ---- версии: STEPS[1] превратит сохранение версии 1 в версию 2 и так далее ----

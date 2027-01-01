@@ -7,9 +7,9 @@ const db = World.open(), world = () => db.s;
 const mine = () => { const d = db.game('divan', { up: {}, guest: null, best: 0, flights: 0, wins: 0, quest: 0, mute: false, aim: [42, .9] }); for (const u of UPS) d.up[u.id] = d.up[u.id] || 0; return d; };
 let aim = [...mine().aim]; // прицел меняется каждый кадр, поэтому в мир уходит только вместе с результатом
 const isHero = k => START.some(m => m.join('') === k), levels = () => HEROES.map(h => World.level(world(), h.id)), met = k => World.met(world(), k);
-const seat = k => k ? { m: World.toMon(k), l: guestLevel(met(k)) } : null, two = () => World.perk(world(), 'yarn'); // второе место для гостя даёт Клубок-общежитие
-const team = () => ({ heroes: levels(), guest: seat(mine().guest), guest2: two() ? seat(mine().guest2) : null });
-const perks = () => Object.fromEntries(World.perks(world(), 'divan').map(p => [p.id, true]));
+const seat = k => k ? { m: World.toMon(k), l: guestLevel(met(k)) } : null, two = () => World.perk(world(), 'yarn'), helper = () => { const g = two() ? seat(mine().guest2) : null; return g && two() === 2 ? { ...g, x: CFG.PAL.yarn } : g; }; // второе место для гостя даёт Клубок-общежитие
+const team = () => ({ heroes: levels(), guest: seat(mine().guest), guest2: helper() });
+const perks = () => Object.fromEntries(World.perks(world(), 'divan').map(p => [p.id, World.perk(world(), p.id)]));
 const homeAt = () => CFG.HOME + mine().wins * CFG.HOME_STEP;
 const pic = k => svgURL(ICON[k]), any = a => a[Math.floor(Math.random() * a.length)];
 const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };

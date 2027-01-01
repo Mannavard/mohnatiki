@@ -76,8 +76,8 @@ function look(id){
 }
 function found(n){
   const got=db.change(s=>Camp.take(s,game.seed,n.id,loot(n))),[title,,luck,none]=EASY[n.kind],say=got===null?'Тут пусто: носки отсюда вы уже забрали.':got||!none?luck[n.look%luck.length]:none[n.look%none.length];
-  const tea=n.kind==='rest'&&World.perk(db.s,'teapot');if(tea)game.tea++;
-  trailBar();show(`${sceneIcon(n.kind,'pic')}<h2>${title}</h2><p>${say}</p>${tea?'<p><b>Приехал чай из Чайник-дома!</b> Теперь любой герой может подсказать ещё раз.</p>':''}${got?`<p class="won">🧦 +${plural(got,['носок','носка','носков'])}</p>`:''}<div class="row">${btn('stay','Дальше','go')}</div>`,title);
+  const tea=n.kind==='rest'&&Camp.tea(db.s);if(tea)game.tea+=tea;
+  trailBar();show(`${sceneIcon(n.kind,'pic')}<h2>${title}</h2><p>${say}</p>${tea?'<p><b>Приехал чай из Чайник-дома!</b> '+(tea>1?'Две чашки: герои подскажут ещё два раза.':'Теперь любой герой может подсказать ещё раз.')+'</p>':''}${got?`<p class="won">🧦 +${plural(got,['носок','носка','носков'])}</p>`:''}<div class="row">${btn('stay','Дальше','go')}</div>`,title);
 }
 
 const loot=n=>Camp.loot(db.s,n.socks),socks3=['носок','носка','носков'];
@@ -104,9 +104,9 @@ function guides(){
   return `<div class="guides" role="group" aria-label="Подсказки героев, по одной за поход">${Show.button('again')}${World.HEROES.map(h=>`<button class="guide ${game.used[h.id]&&!game.tea?'off':''}" data-a="hint:${h.id}" ${game.canHint(h.id)?'':'disabled'}>${mon(h.m)}<span>${h.name}</span></button>`).join('')}</div><div aria-live="polite">${said.length?`<div class="told">${said.join('')}</div>`:''}</div>`;
 }
 function arrival(){
-  const s=db.s,fresh=came.filter(c=>c.isNew).length,box=came.find(c=>c.boxed),n=came.length-(box?1:0);
+  const s=db.s,fresh=came.filter(c=>c.isNew).length,late=came.filter(c=>c.boxed).length,box=late>0,n=came.length-late;
   return `<h1 ${n?'data-fur data-legs':'class="plain"'}>${n?'Дома!':'Отряд не дошёл'}</h1><div class="scene hero">${land(4,Math.min(8,Math.ceil(Camp.shelf(s).home/6)),Camp.shelf(s).home>=36)}${row(World.HEROES.map(h=>h.m))}</div>
-  <p class="note">${n?`Дошли ${n} из ${N}.${fresh?` Новых: ${fresh}.`:''}`:'Никто не дошёл сам.'}${box?' Один приехал в коробке.':''}</p>
+  <p class="note">${n?`Дошли ${n} из ${N}.${fresh?` Новых: ${fresh}.`:''}`:'Никто не дошёл сам.'}${box?late>1?' Двое приехали в коробке.':' Один приехал в коробке.':''}</p>
   ${db.saved?'':'<p class="note">Браузер не дал сохранить. Жители пропадут, когда закроешь страницу</p>'}
   <div class="row">${btn('home','В город','go big')}${btn('new','Ещё поход')}</div>
   <ul class="came">${[...came].sort((a,b)=>!!b.boxed-!!a.boxed||b.isNew-a.isNew).map(c=>`<li class="${c.isNew?'new':''} ${c.boxed?'boxed':''}">${mon(World.toMon(c.k))}${c.boxed?'<b>В коробке!</b><br>':''}${c.isNew?'Новый житель':isHero(c.k)?'Двойник героя, ×'+c.n:'Знакомый, ×'+c.n}</li>`).join('')}</ul>`;

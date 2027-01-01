@@ -11,9 +11,14 @@ const Teach = (() => {
   }
   // Кого не хватает стройке: такие жители подпрыгивают, пока палец зовёт нажать
   const lack = (s, w) => Town.lack(s, TOWN.build(w.b), Math.min(w.stage, 2))[0];
+  // Место на карте, но только если оно сейчас на экране и не под кнопками
+  const seen = (v, [x, y, w, h]) => { const k = v.on.keep(); return x > 0 && y > k.top && x + w < v.w && y + h < v.h - k.floor ? [x, y, w, h] : null; };
   function scenes(c) {
     const { db, view } = c, s = db.s;
+    if (view.place) { const t = c.place(); return [t && tap('city.pals', () => t.go ? $('place').querySelector('.go') : [view.sx(t.x) - 30, view.sy(t.y) - 30, 60, 60], { tag: t.go ? 'go' : 'spot', wait: .8 })]; }
     if (!$('veil').hidden) {
+      if (sheet('[data-doswap]:not(:disabled)')) return [tap('city.ears', () => sheet('[data-doswap]'), { tag: 'go', wait: 1.6 })]; if (sheet('[data-ears]') && WonderView.can(s)) return [tap('city.ears', () => sheet('[data-ears]'), { tag: 'in', wait: .8 })];
+      if (sheet('[data-pick]')) return [tap('city.parcel', () => sheet('[data-open]:not(:disabled)') || sheet('[data-pick]:nth-child(2)'), { tag: sheet('[data-open]:not(:disabled)') ? 'go' : 'pick', wait: 1.4 })]; if (sheet('[data-move]')) return [tap('city.pals', () => sheet('[data-move]'), { tag: 'in', wait: .9 })];
       if (sheet('#dobuild:not(:disabled)')) return [tap('city.build', () => sheet('#dobuild'), { wait: 1 })];
       if (sheet('.bunks [data-fit]')) return [tap('city.fit', () => sheet('.bunks [data-fit]'), { wait: .8 })]; if (sheet('.bunks [data-mend]')) return [tap('city.mend', () => sheet('.bunks [data-mend]'), { wait: 1.6 })];
       if (sheet('.pod.z') && sheet('[data-up]')) return [tap('city.pod', () => sheet('.pod.z'), { wait: .9 })]; if (sheet('.pods') && sheet('.bunks .go[data-house]')) return [tap('city.beds', () => sheet('.bunks .go'), { wait: 1.2 })];
@@ -23,7 +28,7 @@ const Teach = (() => {
       return [sheet('.ask .btn') && tap('city.ask', () => sheet('.ask .btn'), { wait: 1.2 })];
     }
     const wait = Town.waiting(s)[0], w = wait ? null : Town.look(s, Date.now()), mark = k => view.marks.list.find(q => q.kind === k), no = w && lack(s, w), away = ['city.divan', 'city.pohod'].every(k => Shown.knows(s, k));
-    const step = Next.step(s), poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army');
+    const step = Next.step(s), poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army'), dream = !wait && !Shown.knows(s, 'city.pals') && Pals.bestMove(s);
     return [
       wait && tap('city.open', () => box(mark('ready')) || slot(c), { tag: wait.b }),
       !army.hidden && army.classList.contains('go') && tap('city.tickle', () => army, { tag: 'go' }),
@@ -31,6 +36,9 @@ const Teach = (() => {
       view.wait?.free > 0 && tap('city.ship', () => box(mark('ship'))), step.do === 'mend' && tap('city.part', () => slot(c), { tag: step.p }),
       !wait && !w && !poor && tap('city.plot', () => plus(c)),
       !$('daily').hidden && $('daily').classList.contains('wait') && tap('city.fridge', () => $('daily')),
+      view.post && tap('city.parcel', () => { const z = view.cam.z, { x, y } = TOWN.FRIDGE; return seen(view, [view.sx(x - 150), view.sy(y - 82), 108 * z, 98 * z]); }, { tag: 'map' }),
+      dream && tap('city.pals', () => { const b = TOWN.build(dream.b), h = Town.shelf(s).built.find(q => q.b === dream.b), p = TOWN.PLOTS[h.plot], z = view.cam.z; return seen(view, [view.sx(p.x - b.w * .3), view.sy(p.y + TOWN.BASE - b.h * .7), b.w * .6 * z, b.h * .5 * z]); }, { tag: dream.b }),
+      !Shown.knows(s, 'city.ears') && WonderView.can(s) && Ears.best(s, Ears.needs(s, Date.now()))?.worth > 0 && tap('city.ears', () => $('folk'), { tag: 'map' }),
       tap('city.divan', () => $('games').querySelector('a[href="divan/index.html"]')), tap('city.pohod', () => $('games').querySelector('a[href="#pohod"]')),
       away && no && tap('city.site', () => { const q = mark('site'); return q && !q.away ? [q.l, q.t, q.bar, q.h] : slot(c); }, { tag: no.id, play({ hand, still }) { if (!still && hand?.press > .4) for (const a of c.life.list) if (+a.k[no.t] === no.v && a.st !== 'in' && !(a.hop > 0)) a.hop = .6; } }),
       w && c.cut(w) && away && tap('city.cut', () => box(mark('site')?.cut)), !army.hidden && tap('city.army', () => army),

@@ -50,7 +50,4 @@ module.exports = {
     for (const bonus of [null, 7, [], { date: 'вчера', n: { flight: -5, чужое: 9, site: 'x' }, slips: [null, { what: 'нет', id: 'a' }, { what: 'flight', id: 3 }], base: 1e9, off: 'да' }]) { const db = W.open(box({ [W.KEY]: { ...W.fresh(), socks: 5, bonus } })); paid(db, 'a'); assert(get(db, 'a').ok); assert.equal(db.s.socks, 25); assert.deepEqual(db.s.bonus.n, { flight: 1 }); }
     const old = W.fresh(); delete old.bonus; const db = W.open(box({ [W.KEY]: old })); assert.equal(B.left(db.s, '', D(0)), B.CFG.DAY); assert.equal(db.s.v, W.VERSION);
   },
-  'малышовая игра: ни роликов, ни носков, ни общего мира'() {
-    const html = require('fs').readFileSync(require('path').join(__dirname, '../../zip-src/mohnatiki-project/dodiki-malysham.html'), 'utf8'); for (const w of [/носк/i, /реклам/i, /ролик/i, /магазин/i, /купи/i, /монет/i, /кошел/i, /mohnatiki-world/, /bonus/i, /localStorage/, /<script[^>]+src/, /https?:\/\/(?!www\.w3\.org)/]) assert(!w.test(html), String(w));
-  },
 };

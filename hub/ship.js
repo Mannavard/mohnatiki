@@ -64,18 +64,18 @@ const Ship = (() => {
   const cot = s => asleep(s).length > beds(s).free && spend(s, RARE.COT) && !!++shelf(s).cots; // раскладушка нужна, только если кому-то не хватает кровати
   // Учёных осенило: деталь ближе на SPARK_MS, но не дальше конца. Ответ: { saved } или null. Деталь запишет обычный tick
   function spark(s, now, live = 0) {
-    const q = look(s, now, live); if (!q || q.left <= MIN || !spend(s, RARE.SPARK)) return null; tick(s, now, live); const w = shelf(s).work, v = speeds(keys(s), S.part(w.p), R.aid(s)), saved = Math.min(RARE.SPARK_MS, q.left);
+    const q = look(s, now, live); if (!q || q.left <= MIN || !spend(s, RARE.SPARK)) return null; tick(s, now, live); const w = shelf(s).work, v = speeds(keys(s), S.part(w.p), R.aid(s), of(s)), saved = Math.min(RARE.SPARK_MS, q.left);
     w.done = saved < q.left ? R.push(w, saved, v, CUTS).done : w.need; return { saved };
   }
   // ---- детали ----
-  const jobs = (p, i) => p[ROLES[i]].map(S.job), able = (k, c) => +k[c.t] === c.v; // i: 0 придумать, 1 собрать
-  const crewFor = (folk, p, i) => jobs(p, i).map(c => ({ ...c, have: folk.filter(k => able(k, c)).length, want: p.team }));
-  const power = (folk, p, i) => T.CFG.ALONE + (1 - T.CFG.ALONE) * crewFor(folk, p, i).reduce((n, c) => n + Math.min(1, c.have / c.want), 0) / 2;
-  const speeds = (folk, p, help = 1) => CUTS.map((_, i) => help * (1 + Math.max(0, folk.length - T.CFG.CREW) * T.CFG.PER) * power(folk, p, i));
-  const team = (s, p, i) => crewFor(keys(s), p, i), lack = (s, p, i) => team(s, p, i).filter(c => c.have < c.want).sort((a, b) => a.have / a.want - b.have / b.want);
+  const jobs = (p, i) => p[ROLES[i]].map(S.job), of = s => R.lent(s); // i: 0 придумать, 1 собрать. of: у кого чужие уши, у тех дело спорится
+  const crewFor = (folk, p, i, of) => jobs(p, i).map(c => ({ ...c, have: R.count(folk, c, of), want: p.team }));
+  const power = (folk, p, i, of) => T.CFG.ALONE + (1 - T.CFG.ALONE) * crewFor(folk, p, i, of).reduce((n, c) => n + Math.min(1, c.have / c.want), 0) / 2;
+  const speeds = (folk, p, help = 1, of) => CUTS.map((_, i) => help * (1 + Math.max(0, folk.length - T.CFG.CREW) * T.CFG.PER) * power(folk, p, i, of));
+  const team = (s, p, i) => crewFor(keys(s), p, i, of(s)), lack = (s, p, i) => team(s, p, i).filter(c => c.have < c.want).sort((a, b) => a.have / a.want - b.have / b.want);
   const has = (s, id) => shelf(s).parts.some(x => x.p === id);
-  const work = (s, p) => { const need = p.min * MIN, t = R.rest({ need, done: 0 }, speeds(keys(s), p), CUTS), top = p.most * 60 * MIN; return t > top ? need * top / t : need; }; // как у домов: мало жителей, значит работы меньше
-  const time = (s, p) => R.rest({ need: work(s, p), done: 0 }, speeds(keys(s), p, R.aid(s)), CUTS);
+  const work = (s, p) => { const need = p.min * MIN, t = R.rest({ need, done: 0 }, speeds(keys(s), p, 1, of(s)), CUTS), top = p.most * 60 * MIN; return t > top ? need * top / t : need; }; // как у домов: мало жителей, значит работы меньше
+  const time = (s, p) => R.rest({ need: work(s, p), done: 0 }, speeds(keys(s), p, R.aid(s), of(s)), CUTS);
   // Почему нельзя: null значит можно. house: нет нужного дома, last: сначала все остальные детали
   function why(s, id) {
     const p = S.part(id), h = shelf(s); if (!p) return 'nothing';
@@ -88,7 +88,7 @@ const Ship = (() => {
   // Довести деталь до now. Часы назад не дарят времени: счёт тот же, что у стройки. Ответ: события { t: 'part', p } и { t: 'rare', n, why }
   function tick(s, now, live = 0) {
     const h = shelf(s), q = h.work, out = treats(s);
-    if (!q) return out; const p = S.part(q.p), { add, owed } = R.clock(q, now, live), gone = R.push(q, add, speeds(keys(s).slice(0, q.folk), p, R.aid(s)), CUTS);
+    if (!q) return out; const p = S.part(q.p), { add, owed } = R.clock(q, now, live), gone = R.push(q, add, speeds(keys(s).slice(0, q.folk), p, R.aid(s), of(s)), CUTS);
     q.owed = owed; q.last = now; q.done = gone.done; q.folk = R.crew(s); if (q.done < q.need) return out;
     h.work = null; h.parts.push({ p: p.id, at: Math.round(now - gone.spare), wait: true }); return [...out, { t: 'part', p: p.id }];
   }
@@ -96,8 +96,8 @@ const Ship = (() => {
   const open = (s, id) => { const x = shelf(s).parts.find(x => x.p === id && x.wait); if (!x) return null; delete x.wait; space(s).rare += RARE.PART; return { p: id, left: PARTS.length - shelf(s).parts.length, rare: RARE.PART }; }; // поставить на корабль, один раз. Внутри каждой детали находка
   // Для экрана: ничего не меняет
   function look(s, now, live = 0) {
-    const q = shelf(s).work; if (!q) return null; const p = S.part(q.p), v = speeds(keys(s), p, R.aid(s)), { add, owed } = R.clock(q, now, live), { done } = R.push(q, add, v, CUTS), i = done / q.need < CFG.THINK ? 0 : 1;
-    return { p: q.p, done: done / q.need, stage: i, role: ROLES[i], left: R.rest({ need: q.need, done }, v, CUTS), speed: v[i], power: power(keys(s), p, i), rewound: owed > MIN };
+    const q = shelf(s).work; if (!q) return null; const p = S.part(q.p), v = speeds(keys(s), p, R.aid(s), of(s)), { add, owed } = R.clock(q, now, live), { done } = R.push(q, add, v, CUTS), i = done / q.need < CFG.THINK ? 0 : 1;
+    return { p: q.p, done: done / q.need, stage: i, role: ROLES[i], left: R.rest({ need: q.need, done }, v, CUTS), speed: v[i], power: power(keys(s), p, i, of(s)), rewound: owed > MIN };
   }
   // ---- отлёт ----
   const missing = s => PARTS.filter(p => !has(s, p.id)).map(p => p.id), ready = s => !missing(s).length;
@@ -116,7 +116,7 @@ const Ship = (() => {
   const nextFeat = s => FEATS.find(f => !space(s).feats.includes(f.id)) || null, feat = (s, id) => space(s).feats.includes(id);
   // Всё для экрана подтверждения. n отдай потом в depart
   function promise(s) { const o = space(s), g = gain(s); return { n: o.n, from: planet(o.n), to: planet(o.n + 1), bumps: g, was: boost(o.bumps), will: boost(o.bumps + g.all), bag: Math.min(s.socks, CFG.BAG), rare: RARE.FLY, rolls: o.rare + RARE.FLY, feat: nextFeat(s), site: R.shelf(s).site?.b || null, asleep: asleep(s).length, more: more(s), folk: R.crew(s) - W.HEROES.length, built: R.built(s), friend: s.monster?.st === 'friend', left: s.socks - Math.min(s.socks, CFG.BAG) }; }
-  const album = s => { const a = { ...space(s).album }; for (const r of s.residents) a[r.k] = int(a[r.k]) + r.n; return a; }; // все, кого встречали, во всех мирах
+  const album = s => { const a = { ...space(s).album }; const was = R.lent(s); for (const r of s.residents) a[r.k] = int(a[r.k]) + r.n - int(was[r.k]?.p); return a; }; // все, кого встречали, во всех мирах
   // Улететь. n: номер планеты, который игрок видел, когда подтверждал: второе нажатие и соседняя вкладка получат null.
   // Колония целиком ложится в worlds той же правкой, что начинает новую планету
   function depart(s, now, n, live = 0) {
