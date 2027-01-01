@@ -7,20 +7,23 @@ const db = World.open(), world = () => db.s;
 const mine = () => { const d = db.game('divan', { up: {}, guest: null, best: 0, flights: 0, wins: 0, quest: 0, mute: false, aim: [42, .9] }); for (const u of UPS) d.up[u.id] = d.up[u.id] || 0; return d; };
 let aim = [...mine().aim]; // прицел меняется каждый кадр, поэтому в мир уходит только вместе с результатом
 const isHero = k => START.some(m => m.join('') === k), levels = () => HEROES.map(h => World.level(world(), h.id)), met = k => World.met(world(), k);
-const team = () => { const g = mine().guest; return { heroes: levels(), guest: g ? { m: World.toMon(g), l: guestLevel(met(g)) } : null }; };
+const seat = k => k ? { m: World.toMon(k), l: guestLevel(met(k)) } : null, two = () => World.perk(world(), 'yarn'); // второе место для гостя даёт Клубок-общежитие
+const team = () => ({ heroes: levels(), guest: seat(mine().guest), guest2: two() ? seat(mine().guest2) : null });
+const perks = () => Object.fromEntries(World.perks(world(), 'divan').map(p => [p.id, true]));
 const homeAt = () => CFG.HOME + mine().wins * CFG.HOME_STEP;
 const pic = k => svgURL(ICON[k]), any = a => a[Math.floor(Math.random() * a.length)];
 const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };
 
 let f, mode = 'home', sinceEnd = 0, stop = 0, sockN = 0, drag = null, acc = 0, last = 0, bestShown = false;
-const v = { t: 0, guest: null, rot: 0, spin: 0, sq: 0, sqv: 0, pull: false, dots: null, crew: START, best: 0, busy: false };
+const v = { t: 0, guests: [], kick: 0, rot: 0, spin: 0, sq: 0, sqv: 0, pull: false, dots: null, crew: START, best: 0, busy: false };
 
-function setMode(m) { mode = body.dataset.mode = m; }
+function setMode(m) { mode = body.dataset.mode = m; $('socks').dataset.sock = m === 'home' ? '' : 'bare'; } // в полёте верёвки нет, носок лежит у кнопок
 function ready() {
-  const sv = mine(); f = new Flight({ team: team(), up: sv.up, home: homeAt(), seed: Math.random() * 2 ** 32, known: new Set(world().residents.map(r => r.k)) });
-  v.guest = sv.guest ? World.toMon(sv.guest) : null; v.best = sv.best; v.rot = v.spin = v.sq = v.sqv = 0; v.pull = true; v.dots = null; v.busy = false; acc = 0; sockN = 0; bestShown = false; parts = []; pops = [];
+  const sv = mine(); f = new Flight({ team: team(), up: sv.up, home: homeAt(), seed: Math.random() * 2 ** 32, known: new Set(world().residents.map(r => r.k)), perks: perks() });
+  v.guests = [sv.guest, two() && sv.guest2].filter(Boolean).map(World.toMon); v.kick = 0; v.best = sv.best; v.rot = v.spin = v.sq = v.sqv = 0; v.pull = true; v.dots = null; v.busy = false; acc = 0; sockN = 0; bestShown = false; parts = []; pops = [];
   setMode('home'); $('home').classList.remove('aim'); follow(f, 0, 'snap');
-  const q = QUESTS[sv.quest]; $('quest').innerHTML = q ? `${q.t}: +${q.pay} <img src="${pic('🧦')}" alt="носков">` : `Все задания сделаны. Осталось летать`;
+  const q = QUESTS[sv.quest]; $('quest').hidden = !q; if (q) $('quest').innerHTML = `<span class="sr">${q.t}, награда: ${q.pay} носков</span><span aria-hidden="true"><img src="${q.i === 'mon' ? monURL([1, 2, 1, 0]) : pic(q.i)}" alt=""><b>${q.s}</b><i>+${q.pay}</i><img class="pay" src="${pic('🧦')}" alt=""></span>`;
+  const help = World.perks(world(), 'divan'); $('help').hidden = !help.length; $('help').innerHTML = `Помогает город: ${help.map(p => p.short).join(', ')}`;
   $('sk').textContent = world().socks; $('best').style.left = Math.min(100, sv.best / homeAt() * 100) + '%'; hud();
 }
 function hud() { $('m').textContent = Math.floor(f.s.dist); $('fill').style.width = Math.min(100, f.x / f.home * 100) + '%'; if (mode === 'fly') $('sk').textContent = f.s.socks; const n = f.kasha; if ($('pips').childElementCount !== n) { $('pips').innerHTML = '<i></i>'.repeat(n); $('boost').classList.toggle('no', !n); }
@@ -34,7 +37,24 @@ function aimAt(ang, p) {
   if (p < CFG.PULL_MIN) { v.dots = null; return; }
   const [vx, vy] = launchVel(f.st, ang, p); v.dots = []; const gr = CFG.G * f.st.grav; for (let i = 1; i < 60; i++) { const t = i * .12, y = f.y + vy * t - gr * t * t / 2; if (y < 0) break; v.dots.push([f.x + vx * t, y]); }
 }
-function go() { f.launch(...aim); v.dots = null; v.pull = false; v.busy = true; setMode('fly'); Snd.init(); hud(); $('cv').focus?.(); }
+function go() { hints.did('divan.pull'); f.launch(...aim); v.dots = null; v.pull = false; v.busy = true; setMode('fly'); Snd.init(); hud(); $('cv').focus?.(); }
+// Показ вместо слов: палец оттягивает настоящий диван, в полёте жмёт кнопки. Когда и кому показывать, решает style/show.js
+const DEMO = { ang: 38, p: .8 }, DROP = '<span class="sh-drop"><svg viewBox="0 0 48 40"><path d="M24 4V32M9 19L24 34L39 19"/></svg></span>';
+function tug({ hand: h, still }) { // диван подаётся под призрачным пальцем, прицел игрока не трогаем
+  const keep = aim, p = still ? .75 : h && !h.free ? h.k * DEMO.p : 0; if (p > CFG.PULL_MIN) { aimAt(DEMO.ang, p); v.demo = true; } else if (v.demo) { v.demo = false; unaim(); squash(-.7); } aim = keep;
+}
+const spot = (x, y) => [X(x), Y(y)], prey = () => f.objs.find(o => !o.used && !o.air && o.k !== 'cactus' && o.x > f.x + 6 && X(o.x) < W - 20);
+const PULL = { key: 'divan.pull', beats: [{ pull: 'sofa', to: 'back' }], wait: .9, bare: true, at: n => { const a = DEMO.ang * Math.PI / 180, k = n === 'back' ? DEMO.p * 9 : 0; return spot(-Math.cos(a) * k, Math.max(1, CFG.START_Y - Math.sin(a) * k) + 1); }, play: tug, stop() { if (v.demo) { v.demo = false; if (mode === 'home' && !drag) unaim(); } } };
+const DIVE = { key: 'divan.dive', beats: [{ put: 'drop', html: DROP, at: 'prey' }, { hold: '#dive' }], wait: .1, again: .8, at: n => { if (n !== 'prey') return; const o = prey(); return o && spot(o.x, o.y + 11); } }, KASHA = { key: 'divan.kasha', beats: [{ tap: '#boost' }], wait: .1, again: 1 };
+const SWIPE = [{ lead: 'low', to: 'high' }], along = n => n === 'low' ? [W / 2, H * .78] : n === 'high' ? [W / 2, H * .4] : undefined; // нужное ниже края окна: палец листает
+const inSheet = (key, sel) => { const e = $('sheet').querySelector(sel), r = e?.getBoundingClientRect(); return e && (r.top + r.height / 2 > $('sheet').getBoundingClientRect().bottom - 12 ? { key, tag: 'down', beats: SWIPE, at: along, bare: true } : { key, tag: 'sheet', beats: [{ tap: 'it' }], at: () => $('sheet').querySelector(sel) }); };
+function scenes() {
+  if (mode === 'fly') { const low = f.kasha > 0 && !f.carry, slow = low && f.vx < 26, down = !f.carry && f.vy < 0 && f.y > 6 && prey(); return [slow && KASHA, down && DIVE, low && !slow && hints.knows('divan.dive') && f.y < 14 && KASHA]; }
+  if (mode !== 'home') return []; const sv = mine(), poor = !UPS.some(u => sv.up[u.id] < UP_MAX && upCost(u, sv.up[u.id]) <= world().socks), alone = !sv.guest && world().residents.length > START.length;
+  if (!$('veil').hidden) return [inSheet('divan.shop', '[data-a^="buy"]:not(:disabled)'), inSheet('divan.crew', '.album button:not(:disabled):not(.in)')];
+  return [PULL, !poor && { key: 'divan.shop', beats: [{ tap: '#bshop' }], wait: 2 }, alone && { key: 'divan.crew', beats: [{ tap: '#bcrew' }], wait: 3 }];
+}
+const hints = Show.start({ db, scenes, busy: () => !!drag || mode === 'home' && $('home').classList.contains('aim') && !v.demo }); $('again').onclick = () => hints.replay();
 function unaim() { f.x = 0; f.y = CFG.START_Y; v.rot = 0; v.dots = null; $('home').classList.remove('aim'); }
 cv.addEventListener('pointerdown', e => {
   Snd.init(); if (mode === 'home') { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tick: 0 }; cv.setPointerCapture(e.pointerId); $('home').classList.add('aim'); }
@@ -49,8 +69,8 @@ cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', dro
 
 // ---- управление в полёте ----
 let diveId = null;
-function dive(on, id) { if (on) diveId = id; else if (id !== undefined && id !== diveId) return; if (mode !== 'fly' && on) return; f.dive = on; $('dive').classList.toggle('held', on); }
-function boost() { if (mode === 'fly') f.boost(); }
+function dive(on, id) { if (on) diveId = id; else if (id !== undefined && id !== diveId) return; if (mode !== 'fly' && on) return; f.dive = on; if (on) hints.did('divan.dive'); $('dive').classList.toggle('held', on); }
+function boost() { if (mode === 'fly' && f.boost()) hints.did('divan.kasha'); }
 $('dive').addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); dive(true, e.pointerId); });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => dive(false, e.pointerId));
 addEventListener('blur', () => dive(false)); addEventListener('contextmenu', e => e.preventDefault());
@@ -80,6 +100,9 @@ function react(e) {
   if (e.t === 'paws') { Snd.play('paws'); squash(-.7); pop(x, y + 14, any(['ВЫЛЕЗАЙ, ТОЛКАЕМ!', 'НАВАЛИСЬ!', 'И-И-РАЗ!']), '#7fe0c8'); }
   if (e.t === 'hop') { Snd.play('launch'); squash(-.8); spray(x - 6, 1, 14, ['#fff', '#ffe9d6'], 20); pop(x, y + 12, 'ЗАПРЫГИВАЙ!', '#7fe0c8'); }
   if (e.t === 'slap') { Snd.play('slipper'); Snd.play('bump', 60); shake(1.6); stop = .1; squash(1.2); v.spin -= Math.PI * 4; spray(x - 5, y, 26, ['#7fc8ff', '#fff', '#ffc531'], 44, { vx: f.vx * .6 }); }
+  if (e.t === 'kick') { v.kick = 1; Snd.play('slipper'); shake(1.2); pop(x + 6, y + 24, 'САПОГОМ!', '#7fc8ff', 1.1); }
+  if (e.t === 'soap') { Snd.play('bath'); squash(1); spray(x, 2, 26, ['#fff', '#bfe9ff', '#8fd6ff'], 30, { vx: f.vx * .6, vy: 10 }); pop(x, y + 14, 'ОТЖАЛИ!', '#bfe9ff'); }
+  if (e.t === 'steam') { Snd.play('ufo'); squash(-.6); shake(.6); spray(x, 2, 22, ['#fffaf0', '#ffe9b0'], 24); pop(x, y + 16, 'САМОВАР ПОДАН!', '#ffc531', 1.1); }
   if (e.t === 'burst') { Snd.play('sock', 11); spray(x, y, 22, ['#fff', '#d5f4ff', '#ff9ec4'], 34, { vx: f.vx }); pop(x, y + 10, 'ЧПОК!', '#d5f4ff', .9); }
   if (e.t === 'sock') { Snd.play('sock', sockN++); spray(e.x, e.y, 2, ['#fff', '#ffc531'], 9, { vx: f.vx * .7 }); }
   if (e.t === 'stray') { Snd.play('stray'); spray(x, y, 14, ['#ff9ec4', '#fff', '#7fe0c8'], 26, { vx: f.vx }); pop(x, y + 11, e.fresh ? 'НОВЕНЬКИЙ!' : any(['И Я!', 'ПОДВИНЬТЕСЬ!']), '#ff9ec4'); }
@@ -87,50 +110,60 @@ function react(e) {
 }
 
 // ---- окна ----
-function sheet(html, focus = true) { $('sheet').innerHTML = html; $('veil').hidden = false; $('sheet').scrollTop = 0; if (focus) setTimeout(() => $('sheet').querySelector('.go')?.focus({ preventScroll: true }), 500); }
+function sheet(html, focus = true) { $('sheet').innerHTML = html; Kit.cap($('sheet'), mode === 'home' ? { close, socks: db.s.socks } : {}); $('veil').hidden = false; $('sheet').scrollTop = 0; if (focus) setTimeout(() => $('sheet').querySelector('.go')?.focus({ preventScroll: true }), 500); }
 function close() { $('veil').hidden = true; ready(); }
 const sockTag = `<img src="${pic('🧦')}" alt="носков">`;
 function results() {
-  db.reload(); const before = levels(), d = Math.floor(f.s.dist), news = [];
+  db.reload(); const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), before = levels(), d = Math.floor(f.s.dist), news = [];
   // Всё, что полёт принёс в мир, записывается одной правкой
   const { rec, q, val, won, where } = db.change(s => {
     const sv = mine(), rec = d > sv.best && sv.flights > 0, q = QUESTS[sv.quest], val = q && (q.k === 'dist' ? d : Math.floor(f.s[q.k] || 0)), won = q && val >= q.n, socks = f.s.pay + (won ? q.pay : 0);
     sv.flights++; sv.best = Math.max(sv.best, d); sv.aim = aim; if (won) sv.quest++; const where = f.won ? sv.wins++ : 0;
     World.earn(s, socks); for (const m of f.found) if (World.meet(s, m)) news.push(m); heroXP(f.s).forEach((x, i) => World.train(s, HEROES[i].id, x));
-    World.count(s, 'flights'); World.count(s, 'socks', socks); World.count(s, 'found', f.found.length); return { rec, q, val, won, where };
+    World.count(s, 'flights'); World.count(s, 'meters', d); World.count(s, 'kasha', f.s.boosts); World.count(s, 'socks', socks); World.count(s, 'found', f.found.length); if (f.s.pay > 0) Bonus.slip(s, 'flight', id, f.s.pay); return { rec, q, val, won, where };
   });
   const grew = levels().map((l, i) => l > before[i] ? `${HEROES[i].name}: уровень ${l}` : '').filter(Boolean);
-  const [len, forms] = any(UNITS), n = Math.round(d / len), socks = world().socks;
-  sheet(`<h2 id="st">${f.won ? (where ? 'Опять дома! Дом снова переехал' : 'Дома! Но дом переехал') : any(NEWS[d < 500 ? 'short' : d < 2200 ? 'mid' : 'long'])}</h2>
-    <div class="big">${d} м</div><p>${rec ? '<b>Новый рекорд!</b> ' : ''}Это ${plural(n, forms)}, если положить в ряд.</p>
-    ${f.won ? `<p>Мохнатики добрались, попили чаю и выяснили, что деревня теперь в ${(homeAt()).toLocaleString('ru')} м отсюда. Диван не против.</p>` : ''}
+  const [len, forms] = any(UNITS), n = Math.round(d / len);
+  const party = rec || f.won, joke = f.won ? (where ? 'Опять дома! Дом снова переехал' : 'Дома! Но дом переехал') : any(NEWS[d < 500 ? 'short' : d < 2200 ? 'mid' : 'long']);
+  // Рекорд и дом: праздник, живые буквы. Обычный полёт: спокойное окно. Подробности спрятаны, пока не спросят
+  $('sheet').classList.toggle('party', party);
+  sheet(`${party ? `<h2 id="st" data-fur>${f.won ? 'Дома!' : 'Рекорд!'}</h2><div class="far" data-fur="num" data-legs>${d}</div>` : `<h2 id="st">${joke}</h2><div class="big">${d} м</div>`}
+    <p class="got"><img src="${pic('🧦')}" alt="Носков"><b>+${f.s.pay + (won ? q.pay : 0)}</b></p>
+    ${f.won ? `<p>Дом снова переехал. Теперь до него ${homeAt().toLocaleString('ru')} м.</p>` : ''}
     ${grew.length ? `<p class="grew"><b>Подросли!</b> ${grew.join(', ')}</p>` : ''}
     ${news.length ? `<p><b>Новые жители города:</b></p><div class="new">${news.map(m => `<img src="${monURL(m)}" alt="Новый мохнатик">`).join('')}</div>` : ''}
-    <dl><dt>Высота</dt><dd>${Math.round(f.s.high)} м</dd><dt>Лучшее комбо</dt><dd>×${f.s.combo}</dd><dt>Точных плюхов</dt><dd>${f.s.slam}</dd><dt>Носков за полёт</dt><dd>+${f.s.pay}</dd>${q ? `<dt>${won ? 'Задание выполнено' : 'Задание'}: ${q.t}</dt><dd>${won ? '+' + q.pay : `${Math.min(val, q.n)} из ${q.n}`}</dd>` : ''}</dl>
-    <div class="acts"><button class="go" data-a="again" type="button">Ещё раз</button><button data-a="shop" type="button">Мастерская: ${plural(socks, ['носок', 'носка', 'носков'])}</button><a class="btn" href="../index.html">В город</a></div>`);
+    <details><summary>Подробнее</summary><p>Это ${plural(n, forms)}, если положить в ряд.</p><dl><dt>Высота</dt><dd>${Math.round(f.s.high)} м</dd><dt>Лучшее комбо</dt><dd>×${f.s.combo}</dd><dt>Точных плюхов</dt><dd>${f.s.slam}</dd><dt>Носков за полёт</dt><dd>+${f.s.pay}</dd>${q ? `<dt>${won ? 'Задание выполнено' : 'Задание'}: ${q.t}</dt><dd>${won ? '+' + q.pay : `${Math.min(val, q.n)} из ${q.n}`}</dd>` : ''}</dl></details><div id="extra"></div>
+    <div class="acts"><button class="go" data-a="again" type="button">Ещё раз</button><button data-a="shop" type="button">Мастерская</button><a class="btn" href="../index.html">В город</a></div>`); FurText.all($('sheet'));
+  // Удваивается только сам полёт: задание платит один раз
+  Reel.put($('extra'), { db, what: 'flight', id, text: `Удвоить полёт: ещё +${plural(f.s.pay, ['носок', 'носка', 'носков'])}` });
 }
 function shop() {
+  $('sheet').classList.remove('party');
   const sv = mine(), socks = world().socks;
-  sheet(`<h2 id="st">Мастерская</h2><p>У тебя <b>${plural(socks, ['носок', 'носка', 'носков'])}</b>. Все без пары, поэтому это деньги.</p>
+  sheet(`<h2 id="st">Мастерская</h2>
   ${UPS.map(u => { const l = sv.up[u.id], c = upCost(u, l), max = l >= UP_MAX; return `<div class="up"><img src="${pic(u.icon)}" alt=""><div><b>${u.name}</b><small>${u.what}</small><span class="lv" aria-label="Уровень ${l} из ${UP_MAX}">${Array.from({ length: UP_MAX }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><button type="button" data-a="buy:${u.id}" ${max || c > socks ? 'disabled' : ''}>${max ? 'Хватит' : c + ' ' + sockTag}</button></div>`; }).join('')}
   <div class="acts"><button class="go" data-a="again" type="button">К рогатке</button></div>`, false);
 }
+// Нажали на мохнатика: сидящий встаёт, новый садится на свободное место, а если мест нет, вместо первого
+function seatGuest(sv, x, pair) {
+  if (sv.guest === x) sv.guest = null; else if (pair && sv.guest2 === x) sv.guest2 = null; else if (!pair || !sv.guest) sv.guest = x; else if (!sv.guest2) sv.guest2 = x; else { sv.guest = sv.guest2; sv.guest2 = x; }
+}
 function crew() {
-  const guest = mine().guest;
+  $('sheet').classList.remove('party');
+  const { guest, guest2 } = mine(), pair = two();
   const keys = []; for (let i = 0; i < 81; i++) keys.push([i / 27 | 0, (i / 9 | 0) % 3, (i / 3 | 0) % 3, i % 3].join(''));
   const say = k => TRAITS.map((t, i) => t[0] + ': ' + t[1][k[i]]).join(', '), top = $('sheet').scrollTop, st = stats(team(), mine().up), L = levels(), pc = x => '+' + Math.round((x - 1) * 100) + '%';
   const now = [`толкает: ${st.paws} раз за полёт, сила ${pc(st.pawPow)}, каша ${pc(st.kashaPow)}`, `кактусов за полёт: ${st.boots}, Плюх ${pc(st.slam)}`, `носки тянутся с ${Math.round(st.magnet)} м, носков ${pc(st.sockMul)}`];
-  const g = guest, n = g ? met(g) : 0, gl = guestLevel(n), next = GUEST_AT[gl];
   sheet(`<h2 id="st">Экипаж</h2>
-  <div class="heroes">${HEROES.map((h, i) => { const q = heroLevel(world().heroes[h.id]), max = q.l >= HERO_MAX; return `<div class="hero"><img src="${monURL(h.m)}" alt=""><div><b>${h.name}, уровень ${L[i]}</b><small>${h.job}</small><small><b>Сейчас:</b> ${now[i]}</small><span class="xp bar"><i style="width:${max ? 100 : q.xp / q.need * 100}%"></i></span><small>${max ? 'Вырос до предела' : `Растёт ${h.grows}: ${q.xp} из ${q.need}`}</small></div></div>`; }).join('')}</div>
-  <div class="hero guest">${g ? `<img src="${monURL(World.toMon(g))}" alt=""><div><b>Гость, уровень ${gl}</b>${TRAITS.map((t, i) => `<small>${t[1][g[i]]}: ${t[2][g[i]]}</small>`).join('')}<small>${next ? `Поймай такого же ещё ${plural(next - n, ['раз', 'раза', 'раз'])}, и он подрастёт` : 'Вырос до предела'}</small></div>` : '<div><b>Место гостя свободно</b><small>Посади сюда любого пойманного мохнатика: он даст свои бонусы. Лови их в полёте, они висят на шариках.</small></div>'}</div>
+  <div class="heroes">${HEROES.map((h, i) => { const q = heroLevel(world().heroes[h.id]), max = q.l >= HERO_MAX; return `<div class="hero"><img src="${monURL(h.m)}" alt=""><div><b>${h.name}, ур. ${L[i]}</b><small>${h.job}</small><span class="xp bar"><i style="width:${max ? 100 : q.xp / q.need * 100}%"></i></span><small>${max ? 'Вырос до предела' : `До уровня: ${q.xp} из ${q.need}`}</small><details><summary>Что умеет</summary><small>${now[i][0].toUpperCase() + now[i].slice(1)}.${max ? '' : ` Растёт ${h.grows}.`}</small></details></div></div>`; }).join('')}</div>
+  ${(pair ? [guest, guest2] : [guest]).map((g, i) => { const n = g ? met(g) : 0, gl = guestLevel(n), next = GUEST_AT[gl]; return `<div class="hero guest">${g ? `<img src="${monURL(World.toMon(g))}" alt=""><div><b>${i ? 'Сосед из клубка' : 'Гость'}, уровень ${gl}</b>${TRAITS.map((t, i) => `<small>${t[1][g[i]]}: ${t[2][g[i]]}</small>`).join('')}<small>${next ? `Поймай такого же ещё ${plural(next - n, ['раз', 'раза', 'раз'])}, и он подрастёт` : 'Вырос до предела'}</small></div>` : `<div><b>${i ? 'Клубок-общежитие подселяет соседа' : 'Место гостя свободно'}</b><small>${i ? 'Второе место свободно. ' : ''}Посади сюда любого пойманного мохнатика: он даст свои бонусы. Лови их в полёте, они висят на шариках.</small></div>`}</div>`; }).join('')}
   <div class="acts"><button class="go" data-a="again" type="button">К рогатке</button></div><p><b>Перепись мохнатиков: ${world().residents.length} из 81</b></p>
-  <div class="album">${keys.map(k => met(k) ? `<button type="button" data-a="put:${k}" class="${isHero(k) || k === g ? 'in' : ''}" ${isHero(k) ? 'disabled' : ''} aria-label="${say(k)}"><img src="${monURL(World.toMon(k))}" alt="" loading="lazy">${isHero(k) ? '' : `<small>ур. ${guestLevel(met(k))}</small>`}</button>` : '<button type="button" disabled aria-label="Ещё не найден">?</button>').join('')}</div>`, false); $('sheet').scrollTop = top;
+  <div class="album">${keys.map(k => met(k) ? `<button type="button" data-a="put:${k}" class="${isHero(k) || k === guest || pair && k === guest2 ? 'in' : ''}" ${isHero(k) ? 'disabled' : ''} aria-label="${say(k)}"><img src="${monURL(World.toMon(k))}" alt="" loading="lazy">${isHero(k) ? '' : `<small>ур. ${guestLevel(met(k))}</small>`}</button>` : '<button type="button" disabled aria-label="Ещё не найден">?</button>').join('')}</div>`, false); $('sheet').scrollTop = top;
 }
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; Snd.init(); const [a, x] = b.dataset.a.split(':'); Snd.play(a === 'buy' ? 'buy' : 'tap');
   if (a === 'again') close(); if (a === 'shop') shop();
-  if (a === 'buy') { db.change(s => { const { up } = mine(); if (up[x] < UP_MAX && World.pay(s, upCost(UPS.find(u => u.id === x), up[x]))) up[x]++; }); const t = $('sheet').scrollTop; shop(); $('sheet').scrollTop = t; }
-  if (a === 'put') { db.change(() => { const sv = mine(); sv.guest = sv.guest === x ? null : x; }); crew(); } });
+  if (a === 'buy') { db.change(s => { const { up } = mine(); if (up[x] < UP_MAX && World.pay(s, upCost(UPS.find(u => u.id === x), up[x]))) up[x]++; }); const t = $('sheet').scrollTop; hints.did('divan.shop'); shop(); $('sheet').scrollTop = t; }
+  if (a === 'put') { db.change(() => { seatGuest(mine(), x, two()); }); hints.did('divan.crew'); crew(); } });
 $('veil').addEventListener('click', e => { if (e.target === $('veil') && mode === 'home') close(); });
 $('bshop').onclick = () => { Snd.init(); Snd.play('tap'); shop(); }; $('bcrew').onclick = () => { Snd.init(); Snd.play('tap'); crew(); };
 function icon() { const sv = mine(); $('mute').innerHTML = `<img src="${pic(sv.mute ? '🔇' : '🔊')}" alt="">`; $('mute').setAttribute('aria-pressed', sv.mute); }
@@ -138,11 +171,11 @@ function mute() { const off = db.change(() => { const sv = mine(); return sv.mut
 // Мир изменился в другой вкладке или игрок вернулся кнопкой «назад»
 const refresh = () => { db.reload(); if (mode === 'home' && !drag && $('veil').hidden) ready(); };
 addEventListener('storage', refresh); addEventListener('pageshow', e => { if (e.persisted) refresh(); });
- $('sockimg').src = pic('🧦');
+ $('sockimg').src = pic('🧦'); $('bcrew').firstChild.src = monURL(HEROES[0].m); $('bshop').firstChild.src = pic('fork');
 
 // ---- цикл ----
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; v.t += dt;
+  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; v.t += dt; v.kick = Math.max(0, v.kick - dt * 1.5);
   if (mode === 'fly') {
     if (stop > 0) stop -= dt; else { acc += dt; while (acc >= DT && !f.done) { f.step(); acc -= DT; } }
     for (const e of f.ev.splice(0)) react(e);
@@ -150,10 +183,11 @@ function frame(now) {
     const tilt = -Math.atan2(f.vy, Math.max(f.vx, 12)) * .5 + (f.dive ? .35 : 0), base = f.y > .1 ? tilt : 0; v.tilt = (v.tilt ?? 0) + (base - (v.tilt ?? 0)) * (1 - Math.exp(-dt * 9)); v.spin *= Math.exp(-dt * 4.2); v.rot = v.tilt + (CALM ? 0 : v.spin); hud();
   } else if (mode === 'end') { sinceEnd += dt; v.rot *= Math.exp(-dt * 8); if (f.won) f.y *= Math.exp(-dt * 5); if (sinceEnd > (f.won ? 1.8 : .8) && $('veil').hidden) results(); }
   else v.tilt = 0;
+  v.far = mode === 'fly' || mode === 'end' && $('veil').hidden ? Math.floor(f.s.dist) : 0;
   v.sqv += (-v.sq * 260 - v.sqv * 13) * dt; v.sq = clamp(v.sq + v.sqv * dt, -.4, .4);
   follow(f, dt, mode === 'home' ? (drag ? 'aim' : 'home') : false); if (mode === 'home') { cam.x = -W * cam.lead / cam.s; cam.y = 0; }
   paint(f, v, dt);
 }
-FurText.all(); FurText.warm(['ПОЕХАЛИ!', 'ЫЫЫЫ!', 'МАМА!', 'НЕ ДЫШИ!', 'ПУФ!', 'ПЛЮМБ!', 'ПРРР!', ...Object.values(OBJ).flatMap(o => o.word)]); ready(); requestAnimationFrame(frame);
-window.__game = { get f() { return f; }, get world() { return db.s; } };
+FurText.all(); FurText.warm(['САПОГОМ!', 'ОТЖАЛИ!', 'САМОВАР', 'ПОДАН!', 'ПОЕХАЛИ!', 'ЫЫЫЫ!', 'МАМА!', 'НЕ ДЫШИ!', 'ПУФ!', 'ПЛЮМБ!', 'ПРРР!', ...Object.values(OBJ).flatMap(o => o.word)]); ready(); requestAnimationFrame(frame);
+window.__game = { hints, get f() { return f; }, get world() { return db.s; } };
 }

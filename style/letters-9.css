@@ -1,0 +1,88 @@
+/* Вариант 9 «Глазастый кисель». Экраны двух громкостей: .loud (праздник, живые буквы) и тихие. Кнопки везде одни и те же, спокойные.
+   Палитра от трёх героев, у каждого цвета одна работа:
+   жёлтый: нажми сюда (одна кнопка на экран); розовый: названия и крики; синий: главное число; бумага: всё, что можно читать и нажимать; чернила: весь текст.
+   Обычный текст всегда чернилами по бумаге или жёлтому, без контуров. Пухлые буквы только у названия, крика и главного числа */
+.s9{--ink:#33253f;--paper:#fff7e8;--y:#ffd45e;--p:#ff7fae;--b:#5fc6fb;--pd:#dc4a80;--bd:#2b8fd1;--sky:#cdeeff;--sky2:#b3e3fb;font:400 18px/1.35 Rubik,sans-serif;background:var(--sky)}
+
+/* пухлые буквы */
+.s9 .w{position:relative;line-height:1}
+.s9 .l{--c:var(--p);--d:var(--pd);--gap:.035em;font:900 1em/1 "M PLUS Rounded 1c",sans-serif;color:var(--c);-webkit-text-stroke:.05em var(--c);text-shadow:0 .055em 0 var(--d);animation:s9jelly 2.4s ease-in-out calc(var(--i)*-.31s) infinite;transform-origin:50% 88%}
+.s9 .bk{position:absolute;left:0;top:0;white-space:nowrap}.s9 .bk .l{color:var(--ink);-webkit-text-stroke:.25em var(--ink);stroke-linejoin:round;text-shadow:0 .09em 0 var(--ink)}
+.s9 .bk .l::before{content:attr(data-c);position:static}
+.s9 .w>.l::after{content:"";left:var(--sx);top:var(--sy);width:.13em;height:.075em;margin:-.05em 0 0 -.065em;border-radius:99px;background:#fff;rotate:-18deg}
+.s9 .w>.l{position:relative}
+@keyframes s9jelly{0%,100%{transform:scale(1.025,.97)}50%{transform:scale(.98,1.04)}}
+.s9 .l i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='17' fill='%23fff' stroke='%2333253f' stroke-width='5'/%3E%3Ccircle cx='23' cy='22' r='8.500' fill='%2333253f'/%3E%3Ccircle cx='26' cy='18.500' r='2.800' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;animation:s9blink 4.2s calc(var(--i)*-1.1s) infinite;z-index:1}
+.s9 .o i{width:.36em;height:.36em;left:var(--hx);top:var(--hy);margin:-.18em 0 0 -.18em}
+.s9 .e i{width:.6em;height:.32em;left:50%;margin-left:-.3em;top:calc(var(--top) - .23em);background-size:50% 100%;background-repeat:repeat-x;background-position:0 0}
+@keyframes s9blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.s9 :is(.title br+span,.mid h3) .l{--c:#fff;--d:#e3c9ee}
+.s9 :is(.far,.huge,.gift) .l{--c:var(--b);--d:var(--bd)}
+.s9 .title{font-size:58px;line-height:1.1}.s9 .title br+span{font-size:.74em;margin-top:.3em}.s9.splash .title{font-size:86px}.s9.splash .title br+span{font-size:.6em}.s9.pstart .title{font-size:52px}.s9.pstart .title br+span{font-size:1em}.s9.ork .title{font-size:62px}.s9.ork .title br+span{font-size:.72em}
+.s9 .mid h3{font-size:62px}.s9 .huge b{font-size:158px}.s9 .huge{margin:8px 0 6px!important}.s9 .shout>span{font-size:62px}.s9 .shout{top:206px}
+
+/* фон */
+.s9 .wallp:not(.hill),.s9 .field{background:radial-gradient(circle,var(--sky2) 0 26px,#0000 27px) -40px -40px/150px 150px,radial-gradient(circle,var(--sky2) 0 40px,#0000 41px) 35px 35px/150px 150px,var(--sky)}
+.s9 .dim{filter:none}.s9.win .bg::after{content:"";position:absolute;inset:0}
+
+/* кнопки: текст чернилами, без контуров */
+.s9 .btn{background:var(--paper);border:4px solid var(--ink);border-radius:26px;min-height:62px;font-size:21px;font-weight:700;color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.s9 .btn.go,.s9 .slot{background:var(--y);border:4px solid var(--ink);border-radius:30px;min-height:74px;font-size:32px;font-weight:700;line-height:1.05;box-shadow:0 5px 0 var(--ink);padding:8px 14px 10px;animation:none}
+.s9 .btn.go img{width:30px;height:38px;object-fit:contain;margin:0 4px 0 12px}
+.s9 .slot{margin-bottom:16px;padding:6px 16px 12px 12px;gap:10px}.s9 .slot>img{width:62px;height:62px}.s9 .slot b{font-size:33px;font-weight:700;letter-spacing:-.01em}
+.s9 .door{background:var(--paper);border:4px solid var(--ink);border-radius:24px;padding:4px 2px 6px}.s9 .door b{font-size:20px;font-weight:700;line-height:1.1}
+.s9 .x{background:var(--paper);border:4px solid var(--ink);border-radius:50%}
+.s9 .low .btn{letter-spacing:-.02em;padding:6px}
+
+/* числа и подписи: на бумажке */
+.s9 header .num,.s9 :is(.crowd,.got),.s9 .mid>.num{background:var(--paper);border:4px solid var(--ink);border-radius:99px;padding:1px 15px 1px 9px;font-size:29px;font-weight:700;line-height:1.3}.s9 .got{font-size:26px;bottom:138px;left:14px;right:auto}.s9 .mid>.num{font-size:40px;padding:1px 22px 1px 14px}.s9 .crowd{font-size:26px}
+.s9 .talk{background:var(--paper);border:3px solid var(--ink);border-radius:18px 18px 18px 5px;padding:4px 13px;font-size:18px;top:84px!important}
+.s9 .fridge b{background:var(--p);border:3px solid var(--ink);border-radius:50%;font-size:20px;line-height:26px;font-weight:700}.s9 .fridge{bottom:calc(100% + 30px)}
+.s9 .goal{display:inline-flex;align-items:center;gap:12px;margin-top:20px;background:var(--paper);border:4px solid var(--ink);border-radius:99px;padding:2px 20px}.s9 .goal b{font-size:44px;line-height:1.2;font-weight:700}.s9 .goal>span{font-size:26px;font-weight:700}
+.s9 .start{top:78px}.s9 .far{top:32px;font-size:38px;font-weight:700;color:var(--ink)}.s9 .far b{font-size:128px;margin-right:12px}.s9 .way{top:166px;height:20px;border-width:4px;border-radius:99px;background:var(--paper)}.s9 .way i{background:var(--b)}
+.s9 .ctl{gap:16px;bottom:34px}.s9 .ctl .btn{min-height:96px;font-size:27px;border-radius:32px}.s9 .ctl .btn.go{font-size:30px;padding:10px 8px 14px}.s9 .ctl .pips{height:22px}.s9 .ctl .pips i{width:18px;height:18px}
+.s9 .unit{font-size:32px;font-weight:700;color:#fff}
+
+/* карточки */
+.s9 .card{background:var(--paper);border:5px solid var(--ink);border-radius:44px}.s9 .card>.x{top:14px;right:14px}
+.s9 .card h3{font-size:34px;font-weight:700;line-height:1.05;letter-spacing:-.015em}.s9 .joke{font-size:18px;margin-top:8px!important}.s9 .nums{font-size:40px;font-weight:700;margin:8px 0 6px;gap:26px}.s9 .gives{font-size:23px}.s9 .gives b{font-weight:700}.s9 .card .btn.go{margin-top:28px}.s9 .turn{margin-top:22px}.s9 .turn i.on{background:var(--ink)}
+.s9 .list h3{align-self:flex-start;margin:8px 0 0 6px;font-size:36px}.s9 .gift{flex:none;margin:20px 0 12px}.s9 .gift b{font-size:88px}.s9 .list .btn.go{margin:26px 0 30px;min-height:78px}
+.s9 .note{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:6px 12px 6px 8px;margin-top:8px;gap:7px}.s9 .note>:is(img,svg){width:42px;height:46px}.s9 .note b{font-size:19px;font-weight:700;letter-spacing:-.03em}.s9 .note small{font-size:16px;line-height:1.15;margin-top:1px}.s9 .note em{font-size:25px;font-weight:700}
+
+/* испытание, оркестр */
+.s9 .field h3{font-size:33px;font-weight:700;line-height:1.1;margin:14px -8px 10px;letter-spacing:-.02em;white-space:nowrap}.s9 .dens .on{background:var(--y);border-radius:22px;box-shadow:0 0 0 4px var(--ink)}.s9 .guides{font-size:25px;font-weight:700}.s9 .guides span{background:var(--paper);border:4px solid var(--ink);border-radius:50%}
+.s9 .tune{background:var(--paper);border:4px solid var(--ink);border-radius:99px;font-size:27px}.s9 .tune b{font-weight:700}.s9 .mid .btn.go{margin:26px 0 20px}
+.s9.pstart .mid{padding-top:40px;padding-bottom:22px}
+
+.s9 :is(.slot b,.field h3,.btn){word-spacing:-.04em}
+
+/* палитра в шапке и кнопки выбора */
+.pal{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0}.pal li{display:grid;grid-template-columns:44px auto;gap:0 9px;align-items:center;line-height:1.15}.pal i{grid-row:1/3;width:44px;height:44px;border-radius:50%;border:3px solid #33253f}.pal b{align-self:end}.pal span{align-self:start;font-size:15px}
+#pick#pick{grid-template-columns:repeat(8,minmax(0,1fr))}#pick#pick .fresh{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px}#pick#pick .fresh span{font-size:19px}
+@media(min-width:600px){#pick#pick{grid-template-columns:auto repeat(8,58px);justify-content:start}#pick#pick .fresh{grid-column:auto;padding:6px 20px}}
+@media(prefers-reduced-motion:reduce){.s9 *,.s9 *::before{animation:none!important}}
+/* на мелкой второй строке глаза над буквой читаются как точки, там только глаз в О */
+.s9 .title br+span .e i{display:none}
+@media(max-width:599px){.pal{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-left:-66px}}
+
+/* ---- громкие: ножки у букв (в слое контура, под заливкой) ---- */
+.s9 .legs .bk .l::after{content:"";left:50%;top:calc(var(--base) - .02em);width:.5em;height:.34em;margin-left:-.25em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 34'%3E%3Cpath d='M14 0V27H25M36 0V27H47' fill='none' stroke='%2333253f' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transform-origin:50% 0;animation:s9walk .7s ease-in-out calc(var(--i)*-.23s) infinite}
+@keyframes s9walk{0%,100%{transform:skewX(-13deg)}50%{transform:skewX(13deg)}}
+.s9 .sub{font-size:40px;font-weight:700;line-height:1}
+.s9 .title.legs{margin-bottom:26px}.s9.pstart .title.legs{font-size:78px}.s9.pstart .title.legs br+span{font-size:1em;margin-top:.5em}.s9.pstart .title.legs br+span .l{--c:var(--p);--d:var(--pd)}
+.s9.splash .title{font-size:88px}.s9.ork .title{font-size:66px}.s9.ork .sub{font-size:31px;margin-top:-4px}
+.s9.fly .far b{font-size:118px}.s9.fly .way{top:186px}.s9.fly .shout{top:226px}
+.s9.win .party{position:absolute;inset:0;background:radial-gradient(circle at 12% 9%,var(--p) 0 9px,#0000 10px),radial-gradient(circle at 87% 6%,var(--b) 0 11px,#0000 12px),radial-gradient(circle at 93% 41%,var(--p) 0 8px,#0000 9px),radial-gradient(circle at 6% 44%,var(--b) 0 9px,#0000 10px),radial-gradient(circle at 50% 4%,var(--y) 0 9px,#0000 10px),repeating-conic-gradient(from 0deg at 50% 36%,#fff3d3 0 10deg,#ffe9b5 10deg 20deg)}
+.s9.win .mid h3 .l{--c:var(--p);--d:var(--pd)}.s9.win .huge{margin:6px 0 40px!important}.s9.win .huge b{font-size:148px}
+.s9.ork .stagebg{position:absolute;inset:0;background:radial-gradient(ellipse 190px 46px at 50% 61%,#fff7e8 98%,#0000),linear-gradient(#0000 61%,#f0c9a0 61%),repeating-linear-gradient(90deg,#ffd3e2 0 30px,#ffc3d7 30px 60px)}
+
+/* ---- тихие ---- */
+.s9.city .talk{display:flex;align-items:center;gap:2px;font-size:24px;font-weight:700;top:236px!important;padding:2px 12px 2px 8px}.s9 .talk img{width:24px;height:30px;object-fit:contain}
+.s9.city .slot{justify-content:center;gap:14px}.s9.city .slot b{flex:none;font-size:34px}.s9.city .fridge{bottom:calc(100% + 14px)}
+.s9 .low .door{flex:1}.s9 .goal>img{width:40px;height:40px}.s9.divan .goal{margin-top:8px}
+.s9.house .nums{font-size:34px;margin:20px 0 8px}.s9.house .nums svg{width:58px;height:44px}.s9 .card .btn.go{margin-top:16px}.s9.house .art img{height:236px}
+.s9 .gift em{font-size:76px;font-weight:700;line-height:1}.s9 .list h3{font-size:32px}.s9 .list .btn.go{margin:10px 0 24px}.s9 .note{padding:10px 14px 10px 10px;margin-top:10px}.s9 .note b{font-size:20px}
+.s9.trial .field{background:#e6f4d3}.s9 .guides>b{font-size:38px;margin-right:4px}
+figcaption small{display:inline;font-size:15px;font-weight:500;margin-left:8px;color:#5c5068}
+.s9.pstart .title.legs{margin-top:34px}
+.s9.splash .sub{margin-top:6px}

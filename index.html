@@ -5,29 +5,65 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Город мохнатиков</title>
 <link rel="stylesheet" href="style/look.css">
+<link rel="stylesheet" href="style/kit.css">
 <link rel="stylesheet" href="hub/hub.css">
 </head>
 <body>
-<header>
-  <h1 data-fur>Город мохнатиков</h1>
-  <button id="folk" type="button"></button>
-  <div id="purse"><img id="sockimg" alt="Носки"><b id="socks"></b></div>
+<div id="splash" aria-hidden="true" hidden><i></i><div data-fur data-legs>Город</div><p class="sub">мохнатиков</p><p class="trio"></p></div>
+<script src="hub/splash.js"></script>
+<h1>Город мохнатиков</h1>
+<main id="town"><canvas id="map" tabindex="0" role="application" aria-label="Карта города. Стрелки двигают, плюс и минус меняют размер. Стройка открывается кнопкой под картой"></canvas></main>
+<header class="roped">
+  <div id="heroes" role="group" aria-label="Герои"></div>
+  <button id="folk" type="button" data-pelt data-r="24" data-tuft="6" data-step="10"></button>
+  <button id="crew" type="button"><img alt=""><b></b></button>
+  <button id="purse" type="button" data-sock><img id="sockimg" alt=""><b id="socks"></b></button>
 </header>
 <p id="warn" role="status" hidden></p>
-<main id="town">
-  <div id="scene" aria-hidden="true"></div>
-  <div id="street" aria-hidden="true"></div>
-  <div id="heroes"></div>
-</main>
-<nav id="games" aria-label="Игры"></nav>
-<section id="play" hidden><div><button id="back" type="button">В город</button><b id="playname"></b></div></section>
+<div id="zoom"><button type="button" class="chip" data-z="1.3" aria-label="Ближе">+</button><button type="button" class="chip" data-z="0.77" aria-label="Дальше">−</button></div>
+<footer>
+  <button id="daily" type="button" hidden><img id="dailyimg" alt=""><b></b></button>
+  <button id="army" type="button" hidden><img alt=""><span><b></b><small></small></span></button>
+  <button id="again" class="sh-again" type="button" aria-label="Что делать: показать пальцем"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9Q7 4 12 4Q17 4 17 9Q17 12 12 14M12 20V20.1"/></svg></button>
+  <div id="hold" class="khold"><button id="slot" type="button" data-knit></button></div>
+  <div id="face" class="kface"><nav id="games" aria-label="Игры"></nav></div>
+</footer>
+<p id="live" role="status"></p>
+<section id="play" hidden><div><button id="back" class="back" type="button" aria-label="В город"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button><b id="playname"></b></div></section>
 <div id="veil" class="veil" hidden><section id="sheet" class="panel window" role="dialog" aria-modal="true" aria-labelledby="st"></section></div>
 <script src="world/world.js"></script>
 <script src="world/mon.js"></script>
+<script src="world/shown.js"></script>
+<script src="style/trait.js"></script>
+<script src="style/show.js"></script>
+<script src="world/bonus.js"></script>
+<script src="world/reel.js"></script>
 <script src="divan/js/icons.js"></script>
 <script src="divan/js/art.js"></script>
-<script src="style/fur.js"></script>
-<script src="hub/town.js"></script>
+<script src="style/blob.js"></script>
+<script src="style/kit.js"></script>
+<script src="games/list.js"></script>
+<script src="hub/config.js"></script>
+<script src="hub/monster-config.js"></script>
+<script src="hub/span.js"></script>
+<script src="hub/rules.js"></script>
+<script src="hub/daily-config.js"></script>
+<script src="hub/daily.js"></script>
+<script src="hub/talk.js"></script>
+<script src="hub/folk.js"></script>
+<script src="hub/art.js"></script>
+<script src="hub/beast-art.js"></script>
+<script src="hub/beast.js"></script>
+<script src="hub/ground.js"></script>
+<script src="hub/beast-view.js"></script>
+<script src="hub/timer-view.js"></script>
+<script src="hub/view.js"></script>
+<script src="hub/fridge.js"></script>
+<script src="hub/monster.js"></script>
+<script src="hub/battle-plan.js"></script>
+<script src="hub/battle.js"></script>
+<script src="hub/army.js"></script>
+<script src="hub/teach.js"></script>
 <script src="hub/hub.js"></script>
 </body>
 </html>

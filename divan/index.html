@@ -6,32 +6,40 @@
 <title>Диван летит домой</title>
 <meta name="claude:search" content="Абсурдная аркада на дальность полёта: диван с мохнатыми зверьками запускают из рогатки через огромную бабушкину квартиру. Игрок тянет рогатку, точно плюхается на бананы, ванны и вулканы каши, собирает носки, прокачивает диван и подбирает 81 вид мохнатиков. Похоже на Learn to Fly и Burrito Bison.">
 <link rel="stylesheet" href="../style/look.css">
+<link rel="stylesheet" href="../style/kit.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-mode="home">
 <canvas id="cv" aria-label="Игровое поле. Стрелки меняют прицел, пробел запускает диван."></canvas>
-<a id="tohub" class="btn" href="../index.html">В город</a>
-<header id="hud">
+<a id="tohub" class="btn back" href="../index.html" aria-label="В город"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></a>
+<header id="hud" class="roped">
   <div id="dist"><b id="m">0</b><span>м</span></div>
   <div id="way" aria-hidden="true"><i id="fill"></i><i id="best"></i></div>
-  <div id="socks"><img id="sockimg" alt="Носки"><b id="sk">0</b></div>
-  <button id="mute" type="button" aria-label="Звук"></button>
+  <div id="socks" data-sock><img id="sockimg" alt="Носки"><b id="sk">0</b></div>
+  <button id="again" class="sh-again" type="button" aria-label="Как играть: показать ещё раз"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9Q7 4 12 4Q17 4 17 9Q17 12 12 14M12 20V20.1"/></svg></button>
+  <button id="mute" class="chip" type="button" aria-label="Звук"></button>
 </header>
 <div id="fxbar" hidden><b id="fxname"></b><span><i id="fxfill"></i></span></div>
 <section id="home">
-  <h1 data-fur>Диван летит домой</h1>
+  <h1 class="sr">Диван летит домой</h1>
   <p id="quest"></p>
-  <p id="hint">Оттяни диван назад и отпусти</p>
-  <nav><button id="bcrew" type="button">Экипаж</button><button id="bshop" type="button">Мастерская</button></nav>
+  <p id="help" hidden></p>
+  <p class="sr">Оттяни диван назад и отпусти</p>
+  <div class="kface"><nav><button id="bcrew" type="button"><img alt="">Экипаж</button><button id="bshop" type="button"><img alt="">Мастерская</button></nav></div>
 </section>
 <div id="ctl">
-  <button id="dive" type="button"><b>Плюх</b><small>держи: падать камнем</small></button>
-  <button id="boost" type="button"><b>Каша</b><small id="pips"></small></button>
+  <button id="dive" type="button" data-knit><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 4V32M9 19L24 34L39 19"/></svg><b>Плюх</b><span class="sr">держи, чтобы падать камнем</span></button>
+  <button id="boost" type="button" data-knit="gold"><small id="pips"></small><b>Каша</b></button>
 </div>
 <div id="veil" class="veil" hidden><section id="sheet" class="panel window" role="dialog" aria-modal="true" aria-labelledby="st"></section></div>
 <script src="../world/world.js"></script>
+<script src="../world/shown.js"></script>
 <script src="../world/mon.js"></script>
-<script src="../style/fur.js"></script>
+<script src="../world/bonus.js"></script>
+<script src="../world/reel.js"></script>
+<script src="../style/blob.js"></script>
+<script src="../style/kit.js"></script>
+<script src="../style/show.js"></script>
 <script src="js/config.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/sim.js"></script>

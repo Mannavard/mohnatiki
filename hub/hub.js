@@ -1,68 +1,289 @@
-// Хаб: показывает общий мир и открывает игры. Правил здесь нет, они в world/world.js.
+// Хаб: город на весь экран и двери в игры. Правила города в rules.js, вид в view.js, здесь кнопки, карточки и часы.
 {
 const $ = id => document.getElementById(id), db = World.open(), pic = k => svgURL(ICON[k]);
 const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };
-const SOFA = svgURL(SOFA_BACK.replace('</svg>', '') + SOFA_FRONT.replace(/^<svg[^>]*>/, ''));
+const SOFA = svgURL(SOFA_BACK.replace('</svg>', '') + SOFA_FRONT.replace(/^<svg[^>]*>/, '')), HOUSES = ['постройка', 'постройки', 'построек'], SOCKS = ['носок', 'носка', 'носков'];
+const span = Span.full, sign = k => svgURL(SIGN[k]);
 const OLD = 'zip-src/mohnatiki-project/';
 // frame: чужая страница открывается внутри хаба как есть, а кнопку «В город» даёт сам хаб
 const GAMES = [
-  { id: 'divan', name: 'Диван летит домой', href: 'divan/index.html', img: SOFA, note: s => s.games.divan?.best ? `Рекорд ${plural(s.games.divan.best, ['метр', 'метра', 'метров'])}` : 'Приносит носки и новых жителей' },
-  { id: 'pohod', name: 'Поход', frame: 'pohod/index.html', img: monURL([1, 0, 1, 1]), note: s => s.games.pohod?.camp?.length ? `Приводит жителей. В лагере ждут: ${s.games.pohod.camp.length}` : 'Логические испытания. Приводит новых жителей' },
-  { id: 'malysh', name: 'Малышам', frame: OLD + 'dodiki-malysham.html', img: pic('🏡'), note: () => 'Домики по цветам, без проигрыша' },
+  { id: 'divan', name: 'Диван', href: 'divan/index.html', img: SOFA, note: s => s.games.divan?.best ? `Рекорд ${plural(s.games.divan.best, ['метр', 'метра', 'метров'])}` : 'Приносит носки' },
+  { id: 'pohod', name: 'Поход', frame: 'pohod/index.html', img: monURL([1, 0, 1, 1]), note: s => s.games.pohod?.camp?.length ? `В лагере ждут: ${s.games.pohod.camp.length}` : 'Приводит жителей' },
+  { id: 'malysh', name: 'Малышам', frame: OLD + 'dodiki-malysham.html', img: pic('🏡'), note: () => 'Домики по цветам' },
 ];
-const LINES = {
-  kisel: ['Каша готова. Комочки тоже', 'Я не толкаюсь, я помогаю', 'Кто съел мою ложку?'],
-  valenok: ['Кактус первый начал', 'Сапоги левые. Оба', 'Пну, если попросишь вежливо'],
-  glaz: ['Вижу носок. Он видит меня', 'Моргнула. Что я пропустила?', 'Второй носок существует. Я верю'],
-};
-const label = k => World.TRAITS.map((t, i) => `${t[0]}: ${t[1][k[i]]}`).join(', '), isHero = k => World.HEROES.some(h => World.toKey(h.m) === k);
+// Мини-игры из games/list.js: [{ id, title, path, icon }]. Файла может не быть. У них своя кнопка «В город», поэтому открываем целой страницей, как диван
+const MORE = (Array.isArray(window.GAMES) ? window.GAMES : []).filter(g => g?.id && g.title && g.path).map(g => ({ id: g.id, name: g.title, href: g.path, img: g.icon ? svgURL(g.icon) : pic('🎡'), note: () => '' }));
+const door = (g, s) => `<a class="door btn" href="${g.href || '#' + g.id}"><img src="${g.img}" alt=""><span><b>${g.name}</b>${g.note(s) ? `<small>${g.note(s)}</small>` : ''}</span></a>`;
+const label = k => World.TRAITS.map((t, i) => `${t[0]}: ${t[1][k[i]]}`).join(', '), look = k => { const [c, e, y, f] = [...k].map((v, i) => World.TRAITS[i][1][v]); return [`${c[0].toUpperCase()}${c.slice(1)} шкурка`, `уши ${e}, глаза: ${y}, ноги: ${f}`]; };
+const PERK = Object.fromEntries(World.PERKS.map(p => [p.id, p])), HELPS = { pohod: 'Поход', divan: 'Диван', games: 'Мини-игры', town: 'Стройка' }, cap = t => t[0].toUpperCase() + t.slice(1), art = k => svgURL(PROP[k].svg), isHero = k => World.HEROES.some(h => World.toKey(h.m) === k), house = b => svgURL(HOUSE[b.id]), now = () => Date.now();
 
-const STREET = 12; // столько приходит из похода, столько и должно помещаться даже на телефоне
-function street() { // сперва дошедшие из последнего похода, потом новенькие: ближе к середине, но не за спиной у героев
-  const w = $('town').clientWidth, h = $('town').clientHeight, floor = 180 * Math.max(w / 1200, h / 560), last = db.s.games.pohod?.last || [];
-  const folk = [...new Set([...last, ...db.s.residents.map(r => r.k).reverse()])].filter(k => !isHero(k)), line = Math.max(5, Math.floor(w / 72)), step = w / line;
-  const heroes = [...document.querySelectorAll('.hero')].map(e => e.offsetLeft + e.offsetWidth / 2), xs = Array.from({ length: line }, (_, i) => (i + .5) * step), behind = x => w > 700 && heroes.some(c => Math.abs(c - x) < (h > 400 ? 100 : 75));
-  const rows = Math.min(3, Math.ceil(STREET / Math.max(1, xs.filter(x => !behind(x)).length))), spots = [];
-  for (let r = 0; r < rows; r++) for (let i = 0; i < line; i++) { const x = xs[i] + (rows > 1 ? (r % 2 ? .25 : -.25) * step : 0); spots.push({ x, r, y: floor * ((w > 700 ? .7 : .9) + (rows > 1 ? r * .3 : i % 2 * .1)), cost: Math.abs(x - w / 2) + r * w + (behind(x) ? 9 * w : 0) }); }
-  spots.sort((a, b) => a.cost - b.cost);
-  $('street').innerHTML = folk.slice(0, spots.length).map((k, i) => { const p = spots[i]; return `<img src="${monURL(World.toMon(k))}" alt="" style="left:${p.x}px;bottom:${p.y}px;z-index:${rows - p.r};animation-delay:${-i * .37}s">`; }).join('');
+// ---- город ----
+const life = new Folk.Life(), beast = new Beast.Mob(life); let view = null, ready = false, held = null, note = null, noteT = 0, mark = performance.now(), saved = 0, picked = null, known = '', fresh = 0, job = null, jump = 0; // fresh: сколько новеньких ещё не вышло на карту. job: стройка на момент at, чтобы часы шли между подсчётами. jump: рывок, который ещё не показали
+const safe = () => ({ top: $('purse').getBoundingClientRect().bottom, bottom: innerHeight - $('hold').parentNode.getBoundingClientRect().top });
+// Сколько осталось прямо сейчас: одно число для полоски, шапки, низа и карточки
+const left = () => job ? Math.max(0, job.left - Math.max(0, now() - job.at)) : 0;
+// Поля, где таймеру нельзя прятаться под кнопками. bottom: где кончается карта, floor: где начинаются холодильник и ополчение
+const keep = () => { const { top, bottom } = safe(), side = Math.max(...['daily', 'army', 'again'].map(id => $(id).offsetHeight)); return { top, bottom, floor: bottom + (side ? side + 10 : 0), left: 0, right: $('zoom').offsetWidth ? $('zoom').offsetWidth + 14 : 0 }; };
+const passed = () => performance.now() - mark; // сколько игра открыта с прошлого подсчёта: эти часы не переводятся
+// Довести стройку до сейчас и записать
+function advance() { const live = passed(); mark = saved = performance.now(); const list = db.change(s => Town.tick(s, now(), live)); fresh += list.reduce((n, e) => n + (e.t === 'folk' ? e.n : 0), 0); jump += list.reduce((n, e) => n + (e.saved || 0), 0); return list; }
+function paint() { // отдать карте свежее состояние
+  if (!ready) return; const s = db.s, t = Town.shelf(s), w = Town.look(s, now(), passed()), n = t.built.length, closed = {}; clock(w);
+  for (const l of TOWN.LANDS) if (l.open > n || held === l.id) closed[l.id] = l.open > n ? `Ещё ${plural(l.open - n, HOUSES)}` : l.name;
+  const key = JSON.stringify([t.built, w && [w.b, w.plot, w.stage], s.residents.length]); if (key !== known) { known = key; life.sync({ built: t.built, site: w && { b: w.b, plot: w.plot, stage: w.stage } }, s.residents.map(r => r.k), fresh); fresh = 0; }
+  const m = Monster.shelf(s), st = m.st === 'here' && !m.shown ? 'none' : m.st; if (beast.st !== st || st === 'here' && beast.troop.length !== m.band.length) beast.set({ st, band: m.band, old: m.told }); // до показа прихода его на карте нет, а ополчение уже считается
+  view.wear = Object.fromEntries(t.built.map(x => [x.b, Town.wearing(s, x.b)?.id])); view.set({ cool: Daily.active(s) && Daily.shelf(s).set.length ? { done: Daily.tasks(s).map(t => t.done), ready: Daily.waiting(s) > 0 } : null, built: t.built, site: w && { ...w, cut: cut(s, w) }, can: w ? [] : Town.free(s).filter(p => p.land !== held).map(p => p.id), closed });
 }
+// Стройка на сейчас. Время упало сильнее, чем прошло: это рывок, и карта его покажет. Причина любая: новенькие, роли, бонус, Ужасий, соседняя вкладка
+function clock(w) {
+  if (!w) { job = null; jump = 0; return ticks(); }
+  const gone = job?.b === w.b ? left() - w.left : 0, by = jump > 0 ? jump : gone > 1500 ? gone : 0; jump = 0; job = { b: w.b, left: w.left, at: now() }; if (by > 1000) view.marks.leap(by); ticks();
+}
+// Живые цифры: всё с data-left показывает одно и то же время. Разметку не трогаем, меняем только текст
+const put = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+function ticks() { if (job) for (const el of document.querySelectorAll('[data-left]')) put(el, span(left())); crew(); }
+// Бригада в шапке: занята (сколько осталось), ждёт стройку, зовёт открыть дом или отдыхает, когда город готов
+function crew() {
+  const s = db.s, wait = Town.waiting(s)[0], [st, t, say] = wait ? ['ready', 'Готово', `${TOWN.build(wait.b).name} ждёт, когда его откроют. Показать`] : Town.shelf(s).site ? ['busy', Span.short(ready && job ? left() : Town.look(s, now(), passed()).left), `занята, осталось ${span(left())}. Показать стройку`] : Town.full(s) ? ['rest', 'Спит', 'город построен, отдыхает'] : ['free', 'Ждёт', 'свободна. Показать, где строить'];
+  const el = $('crew'); if (el.className !== st) el.className = st; put(el.querySelector('b'), t); const label = `Бригада: ${say}`; if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
+}
+// Сколько снимет бонус прямо сейчас, или null, если предложить нечего
+const cut = (s, w) => w.left >= Bonus.CFG.SITE_MIN && Bonus.offer(s, 'site', w.b) ? span(Math.min(w.left, Bonus.CFG.SITE)) : null;
+function toSite() { const w = Town.shelf(db.s).site; if (!w) return; const p = TOWN.PLOTS[w.plot], h = TOWN.build(w.b).h, room = innerHeight - safe().top - safe().bottom; view.fly(p.x, p.y - h * .45, Math.min(1.1, room / (h + 150))); }
+function toHouse(x) { const p = TOWN.PLOTS[x.plot]; view.fly(p.x, p.y - TOWN.build(x.b).h * .5, Math.max(Math.min(view.cam.z, 1.1), .7), .7); }
+// Открыть готовый дом: праздник, подарок и новая земля. Второй раз Town.open вернёт null
+function unwrap(id) {
+  const r = db.change(s => { const r = Town.open(s, id); if (r) World.count(s, 'visits'); return r; }); if (!r) return draw(); hints?.did('city.open'); const b = TOWN.build(id), p = TOWN.PLOTS[r.plot], land = TOWN.LANDS.find(l => l.id === r.land); note = null; toHouse(r); view.party(r.plot, id); life.party(r.plot); draw();
+  tell(`Построили: ${b.name}`, `Внутри ${plural(r.gift, SOCKS)}. Нажми: что он умеет?`, house(b), 8, () => home(id, r.plot)); setTimeout(told, 8200);
+  if (land) setTimeout(() => { if (document.hidden || !$('play').hidden || !$('veil').hidden || Battle.on || Town.shelf(db.s).site) return; view.fly(land.x, land.y, Math.min(view.cam.z, Math.max(.55, innerWidth / 900)), 1.1); tell(`Новая земля: ${land.name}`, 'Тут теперь можно строить', house(b), 6); }, 4200);
+}
+function events(list, away) {
+  for (const e of list) {
+    if (e.t === 'folk') { const who = e.n === 1 ? 'Новенький пришёл' : `Пришли новенькие: ${e.n}`; tell(e.saved > 1000 ? `${who} на стройку` : who, e.saved > 1000 ? `${e.fit ? `Как раз ${e.n === 1 ? TOWN.WORK.find(w => w.id === e.fit).one : 'те, кого не хватало'}! М` : 'М'}инус ${span(e.saved)}` : 'Теперь тут живут', monURL(World.toMon(db.s.residents.at(-1).k)), 7); }
+    if (e.t === 'twins') tell('Двойники на подработке', `Огуречная контора записала ${plural(e.n, ['гостя', 'гостей', 'гостей'])}. Минус ${span(e.saved)}`, house(TOWN.build('jar')), 6);
+    if (e.t === 'done') {
+      const b = TOWN.build(e.b); held = e.land; note = null; $('live').textContent = `Готово: ${b.name}. ${away ? 'Достроили без тебя. ' : ''}Дом ждёт, когда его откроют`; paint(); toHouse(e); // земля открылась сразу, праздник и подарок ждут нажатия
+      if (e.land) setTimeout(() => { held = null; paint(); }, 900);
+    }
+  }
+}
+// Полоска под картой: короткая новость, стройка или что делать дальше
+// open: что показать по нажатию
+function tell(title, text, img, sec = 5, open = null) { note = { title, text, img, open }; noteT = performance.now() + sec * 1000; $('live').textContent = `${title}. ${text}`; slot(); }
+// Кого не хватает стройке: черта картинкой и по лицу на каждое место. Вслух то же словами
+const need = no => `<span class="need"><span class="sr">Нужны ${no.ask}: ${no.have} из ${no.want}</span>${Trait.pic(no.t, no.v)}${'<i class="got"></i>'.repeat(no.have)}${'<i></i>'.repeat(no.want - no.have)}</span>`;
+let slotKey = '';
+function slot() {
+  const s = db.s, w = Town.look(s, now(), passed()), n = Town.built(s), wait = Town.waiting(s)[0]; if (note && performance.now() > noteT) note = null; let img, title, text, bar = null, cls = '';
+  if (note) ({ img, title, text } = note);
+  else if (wait) { const b = TOWN.build(wait.b); img = house(b); title = 'Открываем!'; text = ''; cls = Monster.ready(s) ? '' : 'go'; }
+  else if (w) { const b = TOWN.build(w.b); img = house(b); title = b.name; const no = Town.lack(s, b, Math.min(w.stage, 2))[0]; text = w.rewound ? 'Часы перевели назад. Стройка идёт, пока город открыт' : no ? need(no) : ''; bar = w.p; }
+  else if (n === TOWN.BUILDS.length) { img = house(TOWN.build('samovar')); title = 'Город построен'; text = 'Нажми на дом: он хочет обновку'; }
+  else { const b = TOWN.BUILDS.filter(b => !Town.has(s, b.id) && Town.buildOpen(s, b)).sort((a, b) => a.cost - b.cost)[0], lack = Town.price(s, b) - s.socks; img = house(b); title = lack > 0 ? b.name : 'Строим!'; text = lack > 0 ? `Нужно ещё ${plural(lack, SOCKS)}` : n ? '' : 'Первый дом даром'; cls = lack > 0 || Monster.ready(s) ? '' : 'go'; } // золотая кнопка одна: когда ополчение в сборе, это щекотка
+  const more = note ? !!note.open : !!(w || wait), key = title + text + cls + (bar == null) + more; if (key !== slotKey) { slotKey = key; $('slot').className = cls + (more ? ' more' : ''); $('slot').innerHTML = `<img src="${img}" alt=""><span><b>${title}</b>${text ? `<small>${text}</small>` : ''}${bar == null ? '' : '<span class="run"><span class="bar"><i></i></span><em data-left></em></span>'}</span>`; ticks(); } if (bar != null) $('slot').querySelector('.bar i').style.width = bar * 100 + '%';
+}
+$('slot').onclick = () => { if (!ready) return; if (note?.open) { const f = note.open; note = null; slot(); f(); return; } const wait = Town.waiting(db.s)[0]; if (wait) return unwrap(wait.b); if (Town.shelf(db.s).site) return site(); hints?.did('city.plot'); const p = Town.free(db.s).sort((a, b) => Math.hypot(a.x - view.cam.x, a.y - view.cam.y) - Math.hypot(b.x - view.cam.x, b.y - view.cam.y))[0]; if (p) shop(p.id); };
+
+const site = () => { hints?.did('city.site'); note = null; toSite(); slot(); works(); };
+$('crew').onclick = () => { if (!ready) return; const wait = Town.waiting(db.s)[0]; if (wait) return toHouse(wait); if (Town.shelf(db.s).site) return toSite(); const p = Town.free(db.s)[0]; if (p) view.fly(p.x, p.y - 40, Math.max(view.cam.z, .8), .7); else tell('Бригада спит', 'Всё уже построено', sign('hat'), 5); };
+
 function draw() {
-  const s = db.s; $('socks').textContent = s.socks.toLocaleString('ru'); $('folk').textContent = `Жители: ${s.residents.length} из 81`;
-  $('heroes').innerHTML = World.HEROES.map(h => { const q = World.heroLevel(s.heroes[h.id]), max = q.l >= World.HERO_MAX;
-    return `<button class="hero" type="button" data-hero="${h.id}"><img src="${monURL(h.m)}" alt=""><span class="plate"><span>${h.name}</span> <span>ур. ${q.l}</span><span class="xp bar"><i style="width:${max ? 100 : q.xp / q.need * 100}%"></i></span></span></button>`; }).join('');
-  $('games').innerHTML = GAMES.map(g => `<a class="door btn" href="${g.href || '#' + g.id}"><img src="${g.img}" alt=""><span><b>${g.name}</b><small>${g.note(s)}</small></span></a>`).join('');
+  const s = db.s, n = s.residents.length; $('socks').textContent = Kit.num(s.socks); $('purse').title = plural(s.socks, SOCKS); $('purse').setAttribute('aria-label', `Кошелёк: ${plural(s.socks, SOCKS)}. Открыть`); $('folk').innerHTML = `<i class="kear l">${Kit.EAR}</i><i class="kear r">${Kit.EAR}</i><span class="eyes">${Kit.EYES}</span><b>${n}</b>`; $('folk').setAttribute('aria-label', `Жители: ${n} из 81. Открыть список`);
+  $('heroes').innerHTML = World.HEROES.map(h => { const l = World.level(s, h.id); return `<button type="button" data-hero="${h.id}" aria-label="${h.name}, уровень ${l}. Показать на карте"><img src="${monURL(h.m)}" alt=""><b>${l}</b></button>`; }).join('');
+  $('games').innerHTML = (MORE.length ? GAMES.slice(0, 2) : GAMES).map(g => door(g, s)).join('') + (MORE.length ? `<button id="more" class="door" type="button"><img src="${MORE[0].img}" alt=""><span><b>Игры</b><small>Приносят носки</small></span></button>` : ''); // внизу всегда три кнопки, поэтому они влезают на 360 px
   $('warn').hidden = db.saved; if (!db.saved) $('warn').textContent = db.locked ? 'Сохранение из более новой версии игры. Здесь оно не изменится' : 'Браузер не разрешает сохранять. Прогресс пропадёт, когда закроешь страницу';
-  street();
+  const on = Daily.active(s) && Daily.shelf(s).set.length > 0, wait = on ? Daily.waiting(s) : 0; $('daily').hidden = !on; $('daily').className = wait ? 'wait' : ''; $('daily').querySelector('b').textContent = wait || ''; $('daily').setAttribute('aria-label', `Записки на холодильнике, выполнено ${on ? Daily.tasks(s).filter(t => t.done).length : 0} из 3${wait ? `. Можно забрать: ${wait}` : ''}`);
+  const m = Monster.shelf(s), here = m.st === 'here' && m.shown, go = here && Monster.ready(s); $('army').hidden = !here; if (here) { $('army').className = go ? 'go' : ''; if (!$('army').firstElementChild.src) $('army').firstElementChild.src = Army.face(s); $('army').querySelector('b').textContent = go ? 'На щекотку!' : `${m.band.length} из ${m.need}`; $('army').querySelector('small').textContent = go ? 'Все в сборе' : 'Ополчение'; $('army').setAttribute('aria-label', go ? 'Ополчение в сборе. Начать щекотку' : `Ополчение против Ужасия: ${m.band.length} из ${m.need}. Где набирать`); }
+  paint(); slot(); crew();
 }
-$('heroes').addEventListener('click', e => { const b = e.target.closest('.hero'); if (!b) return; const a = LINES[b.dataset.hero], old = b.querySelector('.say')?.textContent;
-  document.querySelectorAll('.say').forEach(x => x.remove()); const say = document.createElement('span'); say.className = 'say'; say.setAttribute('role', 'status'); say.textContent = a[(a.indexOf(old) + 1) % a.length]; b.append(say);
-  b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); setTimeout(() => say.remove(), 2600); });
+function meetFolk(a) { talkTo(a); db.change(s => World.count(s, 'pokes')); told(); }
+function talkTo(a) {
+  view.poked = a; life.poke(a); const h = World.HEROES.find(h => h.id === a.hero); if (!h) { tell(look(a.k)[0], doing(a) || skills(a.k), monURL(World.toMon(a.k)), 6, () => person(a.k)); return; }
+  const q = World.heroLevel(db.s.heroes[h.id]); tell(`${h.name}, уровень ${q.l}`, doing(a) || skills(a.k), monURL(h.m), 6, () => person(a.k));
+}
+// Герой из шапки или из списка жителей: камера летит к нему
+const toHero = e => { const b = e.target.closest('[data-hero]'), a = b && life.list.find(a => a.hero === b.dataset.hero); if (!a || !ready) return; if (!$('veil').hidden) shut(); view.fly(a.x, a.y - 40, Math.max(view.cam.z, .9), .6); if (a.st === 'in') tell(TOWN_NAMES[a.hero], 'Сейчас в доме, скоро выйдет', b.querySelector('img').src, 5); else meetFolk(a); };
+$('heroes').onclick = toHero; $('sheet').addEventListener('click', toHero);
+// Чем занят прямо сейчас и что умеет вообще
+const doing = a => a.st === 'work' && a.job ? `Сейчас ${Folk.jobOf(a.job).one}` : a.fresh > 0 ? 'Только приехал. Чемодан ещё тёплый' : '';
+const skills = k => 'Умеет: ' + TOWN.CFG.STAGES.flatMap((_, i) => TOWN.workOf(k, i)).slice(0, 2).map(w => w.one).join(', ') + ' и ещё кое-что';
+const ON = {
+  folk: meetFolk, beast: pokeBeast, camp: () => army(), plot: id => { hints?.did('city.plot'); shop(id); }, site, timer: q => q.away ? toSite() : site(), cut: hurry, ready: q => q.away ? toHouse(q.b) : unwrap(q.b.b), left, keep, clear: () => $('veil').hidden && $('play').hidden && !Splash.on && !Battle.on && !document.querySelector('dialog[open]'), empty: () => { if (note) { note = null; slot(); } },
+  house: h => { if (h.wait) return unwrap(h.b); db.change(s => World.count(s, 'visits')); home(h.b, h.plot); told(); }, fridge: () => fridge(),
+  land: l => { const n = l.open - Town.built(db.s); if (n > 0) tell(l.name, `Откроется, когда построишь ещё ${n}`, svgURL(PROP.dust1.svg), 5); },
+};
+$('zoom').onclick = e => { const z = e.target.closest('[data-z]'); if (z && ready) view.zoom(+z.dataset.z); };
 
-function album() {
-  $('sheet').innerHTML = `<div class="sheethead"><h2 id="st">Жители</h2><button type="button" data-close>Закрыть</button></div><p>${plural(db.s.residents.length, ['вид', 'вида', 'видов'])} из 81. Число показывает, сколько раз вы встречались.</p>
-  <ul class="album">${[...db.s.residents].reverse().map(r => `<li class="${isHero(r.k) ? 'hero1' : ''}"><img src="${monURL(World.toMon(r.k))}" alt="${label(r.k)}" loading="lazy">×${r.n}</li>`).join('')}</ul>`;
-  $('veil').hidden = false; $('sheet').scrollTop = 0; $('sheet').querySelector('[data-close]').focus();
+// ---- Ужасий: приход, сбор, щекотка и жизнь после. Правила в monster.js ----
+const calm = matchMedia('(prefers-reduced-motion:reduce)'), quiet = () => ready && !note && !Splash.on && !Battle.on && !document.hidden && $('play').hidden && $('veil').hidden;
+const army = () => { hints?.did('city.army'); const s = db.s, fr = Monster.friend(s); show(head(fr ? MONSTER.NAME.who : 'Ополчение') + (fr ? Army.friend(s) : Army.muster(s)), $('army').hidden ? $('slot') : $('army')); };
+$('army').onclick = army;
+function pokeBeast() { beast.tickle(); view.poked = beast; const s = db.change(s => { World.count(s, 'pokes'); return s; }), fr = Monster.friend(s); tell(fr ? 'Ужасий хохочет' : 'Ужасий, очень злой', fr ? 'Пузо сдалось первым' : `Одним пальцем не взять. Нужно ополчение`, Army.face(s), 6, army); }
+const findBeast = (up = 1) => view.fly(beast.x, beast.y - 200 * beast.k * up, Math.min(1, innerWidth / 460, (innerHeight - safe().top - safe().bottom) / (560 * beast.k)), 1.2);
+// Всё тихо: показать приход или рассказать о пополнении. Приход записан раньше, поэтому перезагрузка его не потеряет
+function herald() {
+  const m = Monster.shelf(db.s); if (m.st !== 'here') return false;
+  if (!m.shown) { db.change(s => { Monster.shelf(s).shown = true; }); draw(); findBeast(); setTimeout(() => { if (Battle.on || !$('play').hidden) return; view.shout('Р-Р-Р!', beast.x, beast.y - 470); life.party(null, { x: 1500, y: 950 }, TALK.scared); }, 900); tell('К городу пришёл Ужасий!', 'Злой и в одном носке. Нажми', Army.face(db.s), 14, army); return true; }
+  if (m.band.length > m.told) { const n = db.change(Monster.news), go = Monster.ready(db.s); draw(); if (n) tell(go ? 'Ополчение в сборе!' : `В ополчение: +${n}`, go ? 'Пора щекотать' : `Теперь ${Monster.count(db.s)} из ${m.need}`, Army.face(db.s), 7, army); return true; }
+  return false;
 }
-const shut = () => { $('veil').hidden = true; $('folk').focus(); };
+// Катсцена. Итог пишется, когда она кончилась или её пропустили. Закрыли посреди: ополчение на месте, кнопка тоже
+function battle(again) {
+  const s = db.reload(), m = Monster.shelf(s); if (!again) hints?.did('city.tickle'); if (Battle.on || !ready || (again ? !Monster.friend(s) : !Monster.ready(s))) return draw(); $('veil').hidden = true; note = null; view.stop(); lock(true);
+  Battle.play({ band: [...m.band], calm: calm.matches, mute: m.mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), done: () => {
+    lock(false); const list = advance(), won = !again && db.change(s => Monster.win(s, now())); draw(); view.start(); if (!won) { events(list); draw(); if (again) $('slot').focus({ preventScroll: true }); return; }
+    findBeast(.6); view.shout('ПОДРУЖИЛИСЬ!', beast.x, beast.y - 300); view.confetti(beast.x, beast.y - 200); life.party(null, beast, TALK.peace); tell('Ужасий остаётся жить в городе', `Держит крышу. Стройка быстрее на ${Math.round(MONSTER.CFG.HELP * 100 - 100)}%`, Army.face(db.s), 10, army); $('slot').focus({ preventScroll: true }); if (list.length) setTimeout(() => { events(list); draw(); }, 5000);
+  } });
+}
+$('sheet').addEventListener('click', e => { if (e.target.closest('[data-battle]')) battle(false); else if (e.target.closest('[data-again]')) battle(true); else if (e.target.closest('[data-find]')) { shut(); findBeast(); } else if (e.target.closest('[data-camp]')) { shut(); view.fly(MONSTER.CAMP.x + 170, MONSTER.CAMP.y + 30, Math.max(.85, Math.min(1.1, innerWidth / 800)), 1); } else if (e.target.closest('[data-army]')) army(); });
+
+// Подсказки показом: что и когда, решает teach.js. Пока идёт катсцена, открыта игра или камера едет, палец ждёт
+let hints = null; const busy = () => !ready || Splash.on || Battle.on || !$('play').hidden || !!view.trip || !!document.querySelector('dialog[open]');
+$('again').onclick = () => hints?.replay();
+
+// ---- окна ----
+function show(html, back) { $('sheet').innerHTML = html; $('veil').hidden = false; $('veil').back = back; $('veil').daily = false; $('sheet').scrollTop = 0; $('sheet').classList.remove('gifts'); Kit.cap($('sheet'), { close: true, socks: db.s.socks }); $('veil').querySelector('[data-close]').focus(); }
+const head = t => `<h2 id="st">${t}</h2>`;
+function album() {
+  const c = life.tally(), parts = [c.walk && `гуляют ${c.walk}`, c.work && `строят ${c.work}`, c.home && `по домам ${c.home}`, c.grass && `спят в траве ${c.grass}`].filter(Boolean).join(', ');
+  show(`${head(`Жители: ${db.s.residents.length} из 81`)}<p>${cap(parts)}</p>
+  <ul class="team">${World.HEROES.map(h => { const q = World.heroLevel(db.s.heroes[h.id]), max = q.l >= World.HERO_MAX; return `<li><button type="button" data-hero="${h.id}" aria-label="${h.name}, уровень ${q.l}. Показать на карте"><img src="${monURL(h.m)}" alt=""><span><b>${h.name}</b> ур. ${q.l}<span class="bar"><i style="width:${max ? 100 : q.xp / q.need * 100}%"></i></span></span></button></li>`; }).join('')}</ul>
+  ${beast.st === 'none' ? '' : `<button type="button" class="beastrow" data-army><img src="${Army.face(db.s)}" alt=""><span><b>${MONSTER.NAME.who}</b><small>${Monster.friend(db.s) ? 'Сосед' : 'Злой'}</small></span></button>`}
+  <ul class="album">${[...db.s.residents].reverse().map(r => `<li><button type="button" data-who="${r.k}" class="${isHero(r.k) ? 'hero1' : ''}" aria-label="${label(r.k)}, встречен ${r.n}"><img src="${monURL(World.toMon(r.k))}" alt="" loading="lazy">×${r.n}</button></li>`).join('')}</ul>`, $('folk'));
+}
+$('sheet').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (b) person(b.dataset.who, true); if (e.target.closest('[data-album]')) album(); });
+// Карточка мохнатика: по делу на каждую черту, разложено по стадиям стройки
+function person(k, fromAlbum) {
+  const h = World.HEROES.find(h => World.toKey(h.m) === k), a = life.list.find(a => a.k === k), w = Town.look(db.s, now(), passed()), [t, d] = look(k), n = World.met(db.s, k), q = h && World.heroLevel(db.s.heroes[h.id]), top = TOWN.CFG.STAGES.map((_, i) => TOWN.workOf(k, i).length), best = top.indexOf(Math.max(...top));
+  show(`${head(h ? h.name : t)}<div class="who1"><img src="${monURL(World.toMon(k))}" alt=""><p>${h ? `${t}, ${d}. Уровень ${q.l}${q.l < World.HERO_MAX ? `, опыт ${q.xp} из ${q.need}` : ''}` : `${cap(d)}. Встречен: ${plural(n, ['раз', 'раза', 'раз'])}`}<br><b>${a && doing(a) || (top[best] > 1 ? `Больше всего пользы: ${TOWN.CFG.STAGES[best].name.toLowerCase()}` : 'Мастер на все черты')}</b></p></div>
+  <div class="stages">${TOWN.CFG.STAGES.map((x, i) => { const list = TOWN.workOf(k, i); return `<section class="${w && Math.min(w.stage, 2) === i ? 'now' : ''}"><h3>${x.name}${w && Math.min(w.stage, 2) === i ? '<i>сейчас</i>' : ''}</h3>${list.length ? list.map(j => `<p><img src="${art(j.pic)}" alt=""><span>${cap(j.one)}</span></p>`).join('') : '<p class="none"><span>Спит на досках</span></p>'}</section>`; }).join('')}</div>
+  ${fromAlbum ? '<div class="acts1"><button type="button" data-album>Ко всем жителям</button></div>' : ''}`, $('slot'));
+}
+// Карточка стройки: кто что делает, кого не хватает и куда за ними идти
+function works() {
+  const s = db.s, w = Town.look(s, now(), passed()); if (!w) return; const b = TOWN.build(w.b), k = Math.min(w.stage, 2), no = Town.lack(s, b, k), slow = Math.round(100 / w.power - 100);
+  show(`${head(b.name)}<div class="timer"><img src="${house(b)}" alt=""><div><b data-left>${span(w.left)}</b><span class="bar"><i style="width:${w.p * 100}%"></i></span></div></div><div id="extra"></div>
+  ${no.length ? `<div class="ask"><p>${no.slice(0, 2).map(need).join('')}<br>Без них дольше на ${slow}%</p><a class="btn" href="#pohod">В поход</a></div>` : ''}
+  <details><summary>Кто строит: ${Town.crew(s)}</summary>${Monster.friend(s) ? `<p class="hands">Ужасий держит крышу: быстрее на ${Math.round(MONSTER.CFG.HELP * 100 - 100)}%</p>` : ''}<div class="stages">${TOWN.CFG.STAGES.map((x, i) => `<section class="${i === k ? 'now' : ''}"><h3>${x.name}${i === k ? '<i>сейчас</i>' : i < k ? '<i>готово</i>' : ''}</h3>${i < k ? '' : Town.team(s, b, i).map(j => `<p class="${j.have < j.want ? 'few' : ''}"><img src="${art(j.pic)}" alt=""><span>${cap(j.who)} ${j.many}</span><em>${j.have < j.want ? `${j.have} из ${j.want}` : `хватает`}</em></p>`).join('')}</section>`).join('')}</div></details>
+  ${useful(b.id, 'Когда достроим')}`, $('slot')); push(b, w.left);
+}
+// Бонус: подтолкнуть стройку. Сколько снимется, видно до нажатия. Кнопка в карточке и такая же рядом с полоской на карте
+const push = (b, ms) => { const by = cut(db.s, { b: b.id, left: ms }); if (!by) return $('extra').hidden = true; offer($('extra'), b.id, by); };
+const offer = (box, id, by) => Reel.put(box, { db, what: 'site', id, text: `Подтолкнуть стройку <em class="cut">−${by}</em>`, gain: `стройка минус ${by}`, give: s => Town.hurry(s, id, now(), Bonus.CFG.SITE, passed()), done: r => {
+  if (!r.ok) { shut(); draw(); return tell('Уже не нужно', r.why === 'cap' ? 'На сегодня бонусы кончились. Завтра будут новые' : 'Стройка справилась сама. Попытка цела', sign('hat')); }
+  jump += r.extra.saved; const list = advance(); shut(); toSite(); draw(); events(list); if (!list.some(e => e.t === 'done')) tell('Толкнули всем городом', r.left ? `Сегодня можно взять ещё ${plural(r.left, ['бонус', 'бонуса', 'бонусов'])}` : 'На сегодня бонусы кончились', sign('hat'), 5); draw();
+} });
+function hurry() { hints?.did('city.cut'); const w = Town.look(db.s, now(), passed()), by = w && cut(db.s, w), box = document.createElement('div'); if (by && offer(box, w.b, by)) box.querySelector('button').click(); else draw(); }
+// Кошелёк: сколько носков, что осталось из бонусов и выключатель предложений
+function purse() {
+  const s = db.s, off = Bonus.shelf(s).off, any = Bonus.left(s, '', World.today());
+  show(`${head('Кошелёк')}<div class="who1"><img src="${pic('🧦')}" alt=""><p><b>${plural(s.socks, SOCKS)}</b><br>Это деньги города</p></div>
+  <section class="bonus"><h3>Бонусы ${Reel.video ? 'за ролик' : 'по желанию'}</h3><p>${off ? 'Выключены. Город построится и без них' : any ? `Сегодня осталось ${any} из ${Bonus.CFG.DAY}` : 'На сегодня всё. Завтра будут новые'}</p>
+  ${off ? '' : `<ul>${Object.keys(Bonus.NAME).map(k => `<li>${cap(Bonus.NAME[k])}<b>${Bonus.left(s, k, World.today())}</b></li>`).join('')}</ul>`}
+  <button type="button" role="switch" id="bonusoff" aria-checked="${!off}"><i aria-hidden="true"></i><span>Предлагать бонусы</span></button></section>`, $('purse'));
+}
+$('purse').onclick = purse; $('sheet').addEventListener('click', e => { if (e.target.closest('#bonusoff')) { Bonus.toggle(db); purse(); $('bonusoff').focus({ preventScroll: true }); } });
+// Чем полезен дом. Одинаково до постройки и после
+const useful = (id, when) => `<div class="perk"><i>${HELPS[PERK[id].at]}</i><p>${when ? `<b>${when}:</b> ` : ''}${PERK[id].gives}</p></div>`;
+function home(id, plot) {
+  const b = TOWN.build(id), n = life.list.filter(a => a.st === 'in' && a.plot === plot).length, g = PERK[id].at === 'town' ? null : { pohod: ['#pohod', 'В поход'], divan: ['divan/index.html', 'На диван'], games: MORE[0] && ['#', 'К играм'] }[PERK[id].at];
+  show(`${head(b.name)}<div class="who1 big1"><img src="${house(b)}" alt=""><p>${b.what}<br><b>${n ? `Дома ${n} из ${b.seats}` : 'Дома никого'}</b></p></div>${useful(id, 'Уже помогает')}${Town.full(db.s) ? wardrobe(id) : ''}${g ? `<div class="acts1">${g[0] === '#' ? '<button type="button" id="more">К играм</button>' : `<a class="btn" href="${g[0]}">${g[1]}</a>`}</div>` : ''}`, $('slot'));
+}
+// Наряд для дома: следующий по кругу. Одна кнопка, одна обновка
+function wardrobe(id) {
+  const s = db.s, w = TOWN.WEAR[Town.nextWear(s, id)], cost = Town.wearPrice(s), lack = cost - s.socks; return `<section class="wear"><img src="${svgURL(WEAR[w.id].svg)}" alt=""><p><b>Дом хочет ${w.on}</b><br>${w.why}</p><button type="button" data-wear="${id}" data-cost="${cost}" ${lack > 0 ? 'disabled' : ''}>${lack > 0 ? `Не хватает: ${plural(lack, SOCKS)}` : `Надеть за ${plural(cost, SOCKS)}`}</button></section>`;
+}
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-wear]'); if (!b) return; const id = b.dataset.wear, w = db.change(s => Town.dress(s, id, +b.dataset.cost)), x = Town.shelf(db.s).built.find(x => x.b === id); if (!w) { draw(); return home(id, x.plot); }
+  shut(); draw(); const p = TOWN.PLOTS[x.plot], h = TOWN.build(id).h; view.fly(p.x, p.y - h * .6, Math.max(view.cam.z, .9), .5); view.born[x.plot] = view.time; view.confetti(p.x, p.y - h); tell(`${TOWN.build(id).name}: обновка!`, `Дом надел ${w.on}`, svgURL(WEAR[w.id].svg), 7, () => home(id, x.plot));
+});
+const arcade = () => show(`${head('Во что играем?')}<div class="arcade">${[...MORE, GAMES[2]].map(g => door(g, db.s)).join('')}</div>`, $('more'));
+// Карточка участка: выбрать постройку, увидеть цену и время
+function shop(plot, keep) {
+  const s = db.s, list = TOWN.BUILDS.filter(b => !Town.has(s, b.id)), open = list.filter(b => Town.buildOpen(s, b)); if (!open.some(b => b.id === picked)) picked = (open.find(b => s.socks >= Town.price(s, b)) || open[0])?.id; const top = keep ? $('sheet').scrollTop : 0;
+  const cost = b => { const c = Town.price(s, b), lack = c - s.socks; return `<span class="cost"><i class="${lack > 0 ? 'few' : ''}" title="Цена"><img src="${pic('🧦')}" alt="Носки:">${c ? c.toLocaleString('ru') : 'даром'}</i><i title="Время"><img src="${sign('clock')}" alt="Время:">${span(Town.time(s, b))}</i></span>${lack > 0 ? `<em class="lack">Не хватает ${lack.toLocaleString('ru')}</em>` : ''}`; };
+  show(`${head('Что строим?')}<p class="have">${Town.built(s) ? `<img src="${pic('🧦')}" alt="Носки:">${s.socks.toLocaleString('ru')}` : 'Первый дом даром'}</p>
+  <div class="shop" role="radiogroup" aria-label="Постройки">${list.map(b => { const ok = Town.buildOpen(s, b), lack = b.open - Town.built(s); return `<label class="${ok ? '' : 'shut'}"><input type="radio" name="b" value="${b.id}" ${b.id === picked ? 'checked' : ''} ${ok ? '' : 'disabled'}><img src="${house(b)}" alt=""><span><b>${b.name}</b>${ok ? `${cost(b)}<span class="tale"><small>${b.what}</small>${useful(b.id)}</span>` : `<small>Ещё ${plural(lack, HOUSES)}</small>`}</span></label>`; }).join('')}</div>
+  <div class="foot"><button id="dobuild" type="button" class="go"></button></div>`, $('slot'));
+  const btn = () => { const b = TOWN.build(picked), lack = Town.price(s, b) - s.socks; $('dobuild').disabled = lack > 0; $('dobuild').textContent = lack > 0 ? `Не хватает: ${plural(lack, SOCKS)}` : 'Строим!'; };
+  btn(); $('sheet').scrollTop = top; $('sheet').querySelector('.shop').onchange = e => { picked = e.target.value; btn(); };
+  $('dobuild').onclick = () => { advance(); const b = picked, ok = db.change(s => Town.start(s, plot, b, now())); mark = performance.now(); shut(); note = null; draw(); if (ok) { hints?.did('city.build'); const p = TOWN.PLOTS[plot]; view.fly(p.x, p.y - 60, Math.max(view.cam.z, .8)); $('live').textContent = 'Стройка началась'; told(); paint(); } };
+}
+const shut = () => { $('veil').hidden = true; $('veil').back?.focus({ preventScroll: true }); };
 $('folk').onclick = album; $('veil').addEventListener('click', e => { if (e.target === $('veil') || e.target.closest('[data-close]')) shut(); });
-addEventListener('keydown', e => { if (e.code === 'Escape' && !$('veil').hidden) shut(); });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('veil').hidden) shut(); if (e.code === 'Tab' && !$('veil').hidden) { const f = [...$('veil').querySelectorAll('a,button:not(:disabled):not([hidden]),input:not(:disabled)')], i = e.shiftKey ? 0 : f.length - 1; if (document.activeElement === f[i]) { e.preventDefault(); f[f.length - 1 - i].focus(); } } });
+
+// ---- каждый день: холодильник с записками. Правила в daily.js, разметка в fridge.js ----
+const PLAY = MORE.map(g => g.id); let seenDate = '', seenAt = 0;
+// Отметиться в городе: новый день, подарок за отсутствие. Зовётся при входе, раз в минуту и когда сменилась дата
+function today() { seenDate = World.today(); seenAt = performance.now(); if (seenDate > Bonus.shelf(db.s).date) db.change(s => Bonus.see(s, seenDate)); if (!Daily.active(db.s)) return null; const r = db.change(s => Daily.visit(s, now(), seenDate, PLAY)); if (!$('veil').hidden && $('veil').daily && (r.day || r.gift)) fridge(); return r; }
+// Сказать о выполненных заданиях на полоске, по одному разу
+function told() {
+  if (!Daily.active(db.s)) return; const list = Daily.tasks(db.s), n = list.filter(t => t.done).length; if (n <= Daily.shelf(db.s).told) return; db.change(s => { Daily.shelf(s).told = n; });
+  tell(n === list.length ? 'Все три записки выполнены!' : `Записка выполнена: ${n} из ${list.length}`, n === list.length ? 'Сундук ждёт. Нажми' : 'Холодильник одобрительно загудел', Fridge.img(n === list.length ? 'chest0' : 'fridge'), 8, () => fridge());
+}
+// got: что только что забрали, это видно наверху окна
+function fridge(got) { show(head('Подарки') + Fridge.html(db.s, MORE, got), $('daily').hidden ? $('slot') : $('daily')); $('sheet').classList.add('gifts'); $('veil').daily = true; }
+$('daily').onclick = () => { hints?.did('city.fridge'); if (ready) fridge(); };
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-take]'); if (!b) return; hints?.did('city.take'); const lv = World.HEROES.map(h => World.level(db.s, h.id)), was = db.s.socks, r = db.change(Daily.takeAll); if (!r) { draw(); return fridge(); }
+  const h = r.cal?.t === 'hero' && Fridge.hero(r.cal.id), up = h && World.level(db.s, h.id) > lv[World.HEROES.indexOf(h)], got = h ? `${h.name} ест кашу: опыт +${r.cal.xp}${up ? `. Теперь уровень ${World.level(db.s, h.id)}!` : ''}` : r.cal?.t === 'guest' ? `Новый житель: ${look(r.cal.k)[0].toLowerCase()}` : '';
+  delete b.dataset.take; b.innerHTML = Kit.hop('Ням!'); $('live').textContent = [r.socks && `Забрали: ${plural(r.socks, SOCKS)}`, got].filter(Boolean).join('. ');
+  // Носки уже записаны, дальше только показ. Закрыл окно раньше: ничего не потеряется
+  Kit.fly($('sheet'), $('sheet').querySelector('.heap'), was, r.socks, pic('🧦'), () => {
+    const open = b.isConnected && !$('veil').hidden; if (r.cal?.t === 'guest') { const list = advance(); draw(); events(list); } draw(); if (!open) return; if (!r.chests.length) return fridge(got);
+    shut(); const { x, y } = TOWN.FRIDGE; view.fly(x + 40, y - 70, Math.max(view.cam.z, .8), .5); view.treat(); life.party(null, TOWN.FRIDGE, TALK.chest); tell(`В сундуке ${plural(r.chests.reduce((n, c) => n + c.socks, 0), SOCKS)}!`, `А ещё ${r.chests.at(-1).loot}`, Fridge.img('chest1'), 10, () => fridge(got));
+  });
+});
+// Вошли в город. Окно открывается само не чаще раза в день и только если больше ничего не происходит. В самый первый день хватит полоски
+function greet(r, quiet) {
+  if (!r) return; const d = Daily.shelf(db.s), first = d.used.length === 1; if (first && r.day) { setTimeout(() => { if ($('veil').hidden && $('play').hidden) tell('В кустах нашёлся холодильник', 'На нём записки. Нажми', Fridge.img('fridge'), 10, () => fridge()); }, quiet ? 200 : 7500); return; }
+  if (quiet && !first && d.shown !== d.date && Daily.waiting(db.s) && $('veil').hidden && $('play').hidden) { db.change(s => { const d = Daily.shelf(s); d.shown = d.date; d.told = Daily.tasks(s).filter(t => t.done).length; }); draw(); fridge(); } else if (quiet) told();
+}
 
 // ---- игра внутри хаба: адрес #pohod, поэтому кнопка «назад» на телефоне тоже возвращает в город ----
 let cameFromHub = false, leaving = false; // leaving: второй клик подряд не должен увести ещё на страницу назад
+const lock = on => { for (const el of document.querySelectorAll('header,main,footer,#zoom,#veil')) el.inert = on; };
 function route() {
   leaving = false;
   const g = GAMES.find(g => g.frame && '#' + g.id === location.hash); $('play').querySelector('iframe')?.remove(); $('play').hidden = !g;
-  for (const el of document.querySelectorAll('header,main,nav')) el.inert = !!g;
-  if (!g) { cameFromHub = false; db.reload(); draw(); return; }
-  $('veil').hidden = true; $('playname').textContent = g.name; const f = document.createElement('iframe'); f.title = g.name; f.allow = 'autoplay'; f.src = g.frame; $('play').append(f); f.focus();
+  if (g) Splash.close(); Battle.stop(); lock(!!g);
+  if (!g) { cameFromHub = false; if (ready) { back(); view.start(); } else { db.reload(); draw(); } return; }
+  view?.stop(); $('veil').hidden = true; $('playname').textContent = g.name; const f = document.createElement('iframe'); f.title = g.name; f.allow = 'autoplay'; f.src = g.frame; $('play').append(f); f.focus();
 }
-$('games').addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) cameFromHub = true; });
+for (const id of ['games', 'sheet']) $(id).addEventListener('click', e => { const to = e.target.closest('a')?.getAttribute('href'); if (to) hints?.did(to === '#pohod' ? e.target.closest('.ask') ? 'city.ask' : 'city.pohod' : to.startsWith('divan') ? 'city.divan' : 'city.games'); if (e.target.closest('a[href^="#"]')) cameFromHub = true; if (e.target.closest('#more')) arcade(); });
 $('back').onclick = () => { if (leaving) return; leaving = true; if (cameFromHub) history.back(); else location.replace('#'); };
 addEventListener('hashchange', route);
 addEventListener('message', e => { if (e.data === 'mohnatiki:home' && e.source === $('play').querySelector('iframe')?.contentWindow) $('back').click(); }); // кнопка «В город» внутри игры
 
-const fresh = () => { db.reload(); draw(); };
-addEventListener('storage', e => { if (e.key === World.KEY || e.key === null) fresh(); }); addEventListener('pageshow', e => { if (e.persisted) fresh(); }); addEventListener('resize', street);
-$('sockimg').src = pic('🧦'); $('scene').innerHTML = TOWN; FurText.all(); route();
+// Вернулись в город: досчитать стройку, встретить новеньких
+function back() { const away = passed() > 20000 || !ready, crowd = move(), list = advance(), daily = today(); db.change(s => Monster.arrive(s, now())); draw(); events(list, away); if (crowd) welcome(crowd); draw(); greet(daily, !list.length && !crowd); }
+// Старая деревня переезжает: один раз. Рывка стройке эта толпа не даёт, просто рук становится больше
+const move = () => { const c = db.settle((s, c) => { const t = Town.shelf(s); if (t.folk) t.folk += c.folk.length; }); if (c) fresh += c.folk.length; return c; };
+function welcome(c) {
+  const [x, y] = TOWN.NODES[TOWN.GATE], n = c.folk.length, bag = c.socks ? ` В чемоданах ${plural(c.socks, SOCKS)}` : ''; view.fly(x - 40, y - 60, Math.max(.75, view.min), 1.2); view.shout('ДОДИКИ ПРИШЛИ!', x, y - 190);
+  tell(n ? `Старая деревня переехала: ${n}` : 'Старая деревня переехала', `${n ? 'Остальные додики передумали на трапе.' : 'Все эти лица тут уже живут.'}${bag}`, n ? monURL(World.toMon(c.folk[0])) : pic('🧦'), 12, () => arrived(c));
+}
+function arrived(c) {
+  show(`${head('Додики пришли!')}<p>В старой деревне накопилось ${plural(c.pop, ['додик', 'додика', 'додиков'])}. ${c.folk.length ? `Дошли ${c.folk.length}, остальные зашли в шкаф и остались.` : 'Все они уже живут тут под другими именами.'}</p>
+  ${c.folk.length ? `<ul class="album">${c.folk.map(k => `<li><button type="button" data-who="${k}" aria-label="${label(k)}"><img src="${monURL(World.toMon(k))}" alt="">новый</button></li>`).join('')}</ul>` : ''}${c.socks ? `<p>Энергия свалялась в носки: <b>+${c.socks}</b></p>` : ''}`, $('slot'));
+}
+setInterval(() => { if (ready && !document.hidden && $('play').hidden) ticks(); }, 200); // цифры не пропускают секунду и везде одинаковые
+setInterval(() => { // раз в секунду часы и полоска, запись раз в 10 секунд или когда пора сменить стадию
+  if (!ready || Splash.on || Battle.on || document.hidden || !$('play').hidden) return; const s = db.s, w = Town.look(s, now(), passed());
+  if (w && (w.p >= 1 || performance.now() - saved > 10000)) { const list = advance(); if (list.length) { db.change(s => Monster.arrive(s, now())); events(list); draw(); } }
+  if (seenDate !== World.today() || performance.now() - seenAt > 60000 || !Daily.shelf(s).date && Daily.active(db.s)) { const r = today(); if (r?.day || r?.gift) { draw(); if (Daily.shelf(db.s).used.length === 1) greet(r, false); } } else if (quiet() && !herald()) told();
+  paint(); slot();
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (!ready || Splash.on || !$('play').hidden) return; if (document.hidden) leave(); else if (!Battle.on) back(); });
+// Уходя, записываем сделанное. Достроенный дом не трогаем: праздник будет, когда игрок вернётся
+const leave = () => { db.reload(); if (Town.look(db.s, now(), passed())?.p < 1) advance(); if (Daily.active(db.s)) db.change(s => Daily.leave(s, now())); };
+addEventListener('pagehide', () => { if (ready && !Splash.on && $('play').hidden) leave(); });
+addEventListener('storage', e => { if (ready && $('play').hidden && (e.key === World.KEY || e.key === null)) { db.reload(); draw(); } }); addEventListener('pageshow', e => { if (e.persisted && Splash.on) Splash.close(); else if (e.persisted && ready && $('play').hidden) back(); });
+$('sockimg').src = pic('🧦'); $('crew').firstElementChild.src = sign('hat'); $('dailyimg').src = Fridge.img('fridge'); draw();
+// Под заставкой город уже рисуется и живёт, но стройку не досчитывает и ничего не празднует: всё это делает back(), когда она ушла
+lock(Splash.on); Splash.after = () => { lock(false); if (ready && $('play').hidden) back(); }; Splash.show();
+const font = Promise.race([document.fonts?.load('500 15px Rubik').catch(() => 0), new Promise(ok => setTimeout(ok, 2500))]); // шрифт завис: город открывается и без него
+Promise.all([TownView.load(), font]).then(() => { view = new TownView.View($('map'), life, ON, safe); ready = true; hints = Show.start({ db, scenes: () => Teach.scenes({ db, view, life, cut: w => cut(db.s, w), note: () => !!note }), busy }); if (Splash.on) { draw(); view.start(); Splash.city(); } else route(); if (!location.hash) document.body.classList.add('on'); FurText.warm(['ПОСТРОИЛИ!', 'ДОДИКИ', 'ПРИШЛИ!', 'СУНДУК!', 'Р-Р-Р!']); });
+globalThis.CITY = { db, life, get hints() { return hints; }, get view() { return view; }, refresh: () => back() }; // для проверок из консоли
 }

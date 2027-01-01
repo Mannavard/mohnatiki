@@ -1,0 +1,33 @@
+// Что игрок уже умеет, чтобы не показывать снова. Ни DOM, ни картинок. Показывает style/show.js.
+// Лежит в общем мире: s.shown = { v: 1, n: { 'divan.pull': 2 } }, сколько раз действие получилось. Больше нужного не пишем.
+// Новая подсказка: строка в KEYS. Первое число: после скольких успехов она больше не приходит. old: умел ли это игрок до появления подсказок.
+const Shown = (() => {
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  const total = (s, k) => num(isObj(s.total) ? s.total[k] : 0), own = (s, id) => isObj(s.games) && isObj(s.games[id]) ? s.games[id] : {}, list = a => Array.isArray(a) ? a.length : 0;
+  const built = s => isObj(s.town) ? list(s.town.built) : 0, flights = s => num(own(s, 'divan').flights), rounds = (s, id) => num(own(s, id).rounds);
+  const trips = s => Math.max(list(own(s, 'pohod').done), total(s, 'trips')), walked = s => trips(s) > 0 || num(own(s, 'pohod').home) > 0;
+  const KEYS = {
+    'city.plot': [1, s => built(s) > 0 || !!s.town?.site], 'city.build': [1, s => built(s) > 0 || !!s.town?.site],
+    'city.divan': [1, s => flights(s) > 0], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0],
+    'city.open': [1, s => built(s) > 1], 'city.site': [1, s => built(s) > 2], 'city.ask': [1, s => built(s) > 2], 'city.cut': [1, s => built(s) > 3],
+    'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],
+    'city.army': [1, s => s.monster?.st === 'friend'], 'city.tickle': [1, s => s.monster?.st === 'friend'],
+    'divan.pull': [2, s => flights(s) > 1], 'divan.dive': [2, s => flights(s) > 2], 'divan.kasha': [1, s => total(s, 'kasha') > 0 || flights(s) > 2],
+    'divan.shop': [1, s => Object.values(isObj(own(s, 'divan').up) ? own(s, 'divan').up : {}).some(n => n > 0)], 'divan.crew': [1, s => !!own(s, 'divan').guest],
+    'pohod.play': [1, walked], 'pohod.node': [2, walked], 'pohod.go': [1, walked], 'pohod.guide': [1, walked],
+    ...Object.fromEntries(Array.from({ length: 10 }, (_, t) => ['trial.' + t, [2, s => trips(s) > 2]])), // за поход видно 5 испытаний из 10, какие именно, не записано
+    'orkestr.begin': [1, s => rounds(s, 'orkestr') > 0], 'orkestr.k': [1, s => rounds(s, 'orkestr') > 1], 'orkestr.v': [1, s => rounds(s, 'orkestr') > 1], 'orkestr.g': [1, s => rounds(s, 'orkestr') > 1],
+    'institut.begin': [1, s => rounds(s, 'institut') > 0], 'institut.pull': [2, s => rounds(s, 'institut') > 0], 'institut.pick': [1, s => rounds(s, 'institut') > 1],
+    'institut.skill0': [1, s => rounds(s, 'institut') > 1], 'institut.skill1': [1, s => rounds(s, 'institut') > 1], 'institut.skill2': [1, s => rounds(s, 'institut') > 1],
+  };
+  const need = key => KEYS[key] ? KEYS[key][0] : 1;
+  // Полка. Первый раз отмечает то, что игрок давно умеет, дальше считает только настоящие успехи. Битое чинит
+  function shelf(s) {
+    if (!isObj(s.shown) || !isObj(s.shown.n)) { s.shown = { v: 1, n: {} }; for (const k in KEYS) if (KEYS[k][1](s)) s.shown.n[k] = need(k); }
+    return s.shown;
+  }
+  const count = (s, key) => isObj(s.shown) && isObj(s.shown.n) ? num(s.shown.n[key]) : 0, knows = (s, key) => count(s, key) >= need(key);
+  function did(s, key) { const n = shelf(s).n; if (knows(s, key)) return false; n[key] = num(n[key]) + 1; return true; }
+  return { KEYS, need, shelf, count, knows, did };
+})();
+if (typeof module !== 'undefined') module.exports = Shown;

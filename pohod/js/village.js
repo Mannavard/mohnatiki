@@ -1,5 +1,5 @@
-// Старая деревня из оригинала: додики и энергия, сохранение mohnatiki-vil. Что с ними станет, решается на шаге 4,
-// поэтому здесь всё считает как раньше. Жители города живут отдельно, в world/.
+// Старая деревня из оригинала: додики и энергия, сохранение mohnatiki-vil. Когда додики переехали в город (World.settle),
+// она замирает: ключ остаётся запасной копией и больше не меняется. До переезда всё считает как раньше. Жители города живут отдельно, в world/.
 const db=World.open(),game=Pohod.create({camp:Camp.camp(db.s)});
 const B=[[20,'🛁','Ванна коллективного бульканья'],[50,'🧦','Музей одиноких носков'],[100,'🍌','Институт поскальзывания'],[200,'🎺','Оркестр носовых труб'],[300,'🧀','Сырный лифт в никуда'],[500,'🩴','Памятник потерянному тапку'],[750,'🎡','Колесо принудительных обнимашек'],[1000,'🚀','Космодром диванов'],[2000,'🛸','Посольство инопланетных бабушек'],[5000,'🌋','Вулкан манной каши']];
 const DO=['нюхаю облако','крашу воздух','учу камень петь','ем суп вилкой','глажу кактус','кормлю пылесос','ищу свой нос','продаю вчерашний ветер','сплю стоя. Строго','дрессирую носок'];
@@ -7,8 +7,9 @@ const fresh=()=>({pop:Camp.shelf(db.s).home,energy:30,mult:1,turbo:0,last:Date.n
 let V=fresh(),el=null,sure2=false;
 try{Object.assign(V,JSON.parse(localStorage.getItem('mohnatiki-vil')))}catch(e){}
 const built=()=>B.filter(b=>V.pop>=b[0]).length,rate=()=>.3*(1+built())*V.mult*(Date.now()<V.turbo?5:1);
-function vsave(){try{localStorage.setItem('mohnatiki-vil',JSON.stringify(V))}catch(e){}}
-function tick(){const was=built(),now=Date.now();V.pop+=rate()*Math.min((now-V.last)/1000,7200);V.last=now;vsave();
+const moved=()=>Object.hasOwn(db.s.imported,'crowd');
+function vsave(){if(moved())return;try{localStorage.setItem('mohnatiki-vil',JSON.stringify(V))}catch(e){}}
+function tick(){if(moved())return;const was=built(),now=Date.now();V.pop+=rate()*Math.min((now-V.last)/1000,7200);V.last=now;vsave();
   if(!el)return;
   if(built()>was){shout('ПОСТРОИЛИ! 🎉');fireworks(5);tone([523,659,784,1047])}
   update()}

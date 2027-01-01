@@ -11,7 +11,11 @@ const CACTUS = `<svg ${XM} viewBox="0 0 64 80"><path d="M23 56V18Q23 6 32 6Q41 6
   <path d="M29 12v6M36 24v5M28 46v5M37 48v4M12 32v3M52 28v5" stroke="#d9f3b6" stroke-width="2" stroke-linecap="round"/><circle cx="28" cy="30" r="4" fill="#fff"/><circle cx="37" cy="30" r="4" fill="#fff"/><circle cx="29" cy="31" r="2" fill="${INK}"/><circle cx="36" cy="31" r="2" fill="${INK}"/><path d="M23 24l8 3M42 24l-8 3M28 41q4-5 9 0" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>
   <path d="M14 56H50L46 78H18Z" fill="#d9683c" ${S}/><path d="M12 53H52V61H12Z" fill="#f08a56" ${S}/></svg>`;
 const FORK = `<svg ${XM} viewBox="0 0 40 120"><path d="M8 6V34Q8 46 16 48L15 118H25L24 48Q32 46 32 34V6H27V32H22.5V6H17.500V32H13V6Z" fill="#dfe6ee" ${S}/><path d="M18 54L17.500 112" stroke="#fff" stroke-width="3"/></svg>`;
-ICON['🌵'] = CACTUS;
+ICON['🌵'] = CACTUS; ICON.fork = FORK;
+ICON['🎯'] = `<svg ${XM} viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#ff5a5f" ${S}/><circle cx="32" cy="32" r="18" fill="#fff"/><circle cx="32" cy="32" r="9" fill="#ff5a5f"/></svg>`;
+// Помощь города: сапог на старте и самовар в конце
+ICON.boot = `<svg ${XM} viewBox="0 0 80 80"><path d="M12 6H46V40Q50 50 64 52Q76 55 76 68V74H12Z" fill="#4a8fe0" ${S}/><path d="M9 4H49V16H9Z" fill="#ffc531" ${S}/><path d="M12 66H76V75H12Z" fill="#33253f"/><path d="M22 24V50" stroke="#a8d8ff" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="58" r="5" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="53" cy="59" r="2" fill="${INK}"/></svg>`;
+ICON.samovar = `<svg ${XM} viewBox="0 0 80 80"><path d="M30 6H50V14H30Z" fill="#fffaf0" ${S}/><path d="M22 14H58Q66 34 54 56H26Q14 34 22 14Z" fill="#ffc531" ${S}/><path d="M18 26Q4 28 12 42M62 26Q76 28 68 42" fill="none" ${S}/><path d="M26 56H54L60 72H20Z" fill="#e8a020" ${S}/><circle cx="32" cy="32" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="48" cy="32" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="33" cy="33" r="3" fill="${INK}"/><circle cx="47" cy="33" r="3" fill="${INK}"/><path d="M36 43h8v6h5" fill="none" stroke="#e8472b" stroke-width="5" stroke-linejoin="round"/></svg>`;
 
 // Растрируем один раз в canvas нужного размера, дальше рисуем уже картинку
 const SPR = {};

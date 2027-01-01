@@ -2,12 +2,14 @@
 const app=document.getElementById('app'),rnd=n=>Math.random()*n|0;
 let combo=0,stars=0,mute=false,ac;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const hud=document.createElement('button');hud.className='hud';document.body.append(hud);
+const hud=document.createElement('button');hud.className='hud';
 const score=()=>hud.innerHTML=iconize(`${combo>1?'🔥×'+combo+'  ':''}⭐ ${stars}`);
 score();
 try{mute=localStorage.getItem('mohnatiki-mute')=='1'}catch(e){}
-const snd=document.createElement('button');snd.className='snd';document.body.append(snd);
-const sndLabel=()=>snd.innerHTML=iconize(mute?'🔇 Звук выкл':'🔊 Звук вкл');sndLabel();
+const snd=document.createElement('button');snd.className='snd chip';
+// Звук и звёзды лежат в своей полосе, а не поверх экрана: так они не закрывают ни кнопки, ни карту
+const tools=document.createElement('div');tools.className='tools';tools.append(snd,hud);document.body.append(tools);
+const sndLabel=()=>snd.innerHTML=iconize(mute?'🔇':'🔊')+`<span class="sr">${mute?'Включить звук':'Выключить звук'}</span>`;sndLabel();
 snd.onclick=()=>{mute=!mute;sndLabel();try{localStorage.setItem('mohnatiki-mute',mute?'1':'0')}catch(e){}
   if(mute){ac?.suspend();window.speechSynthesis?.cancel()}else{ac?.resume();music()}};
 function tone(notes){if(mute)return;try{ac=ac||new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(e){}}
@@ -43,8 +45,8 @@ function siren(sec){if(mute||!ac)return;try{const o=ac.createOscillator(),g=ac.c
   for(let i=1;i*.4<=sec;i++)o.frequency.linearRampToValueAtTime(i%2?1250:600,t+i*.4);
   g.gain.setValueAtTime(.1,t);g.gain.setValueAtTime(.1,t+sec-.4);g.gain.linearRampToValueAtTime(0,t+sec);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+sec)}catch(e){}}
 function victory(title,team,then){
-  const w=document.createElement('div');w.className='win';w.setAttribute('role','dialog');
-  w.innerHTML=`<div style="font-size:96px">🏆</div><div class="wt" data-fur data-shout>${title}</div><div class="row">${team.map(mon).join('')}</div><button class="go">ЗАБРАТЬ +500 ⭐</button>`;
+  const w=document.createElement('div');w.className='win party';w.setAttribute('role','dialog');
+  w.innerHTML=`<div style="font-size:96px">🏆</div><div class="wt" data-fur data-shout>${title}</div><div class="row">${team.map(mon).join('')}</div><button class="go">Забрать +500 ⭐</button>`;
   w.innerHTML=iconize(w.innerHTML);document.body.append(w);FurText.all(w,true);
   const close=()=>{if(!w.isConnected)return;stars+=500;score();w.remove();if(then)then();else{mega(innerWidth/2,innerHeight/2,7);tone([784,988,1175,1568])}};
   w.querySelector('button').onclick=close;if(then)setTimeout(close,4500);memes(14);

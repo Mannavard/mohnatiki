@@ -1,6 +1,6 @@
 // Локальный сервер прототипа: node serve.js, потом http://localhost:5177/. Наружу отдаём только папки игры.
 const http = require('http'), fs = require('fs'), p = require('path'), PORT = process.env.PORT || 5177;
-const OPEN = ['index.html', 'hub', 'world', 'divan', 'pohod', 'style', 'zip-src'], T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const OPEN = ['index.html', 'hub', 'world', 'divan', 'pohod', 'style', 'games', 'zip-src'], T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 http.createServer((q, s) => {
   const end = (code, head = {}, body = '') => { s.writeHead(code, { 'cache-control': 'no-store', ...head }); s.end(body); };
   let url; try { url = decodeURIComponent(q.url.split('?')[0]); } catch (e) { return end(400); }

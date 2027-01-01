@@ -1,0 +1,58 @@
+/* Рот мохнатика, носок-счётчик, вязаная кнопка, пуговицы. Рисунки делает kit.js. Подключать сразу после look.css.
+   Жёлтая вязаная кнопка на экране одна. Молочная вязка: можно нажать. Остальные кнопки это зубы, круглые это пуговицы. */
+:root{--head:Bitter,Rubik,Georgia,serif;--tooth:#fffdf6;--gum:#4b1638;
+  --rope:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 20' preserveAspectRatio='none'%3E%3Cg fill='none'%3E%3Cpath d='M0 4Q200 20 400 4' stroke='%2333253f' stroke-width='6'/%3E%3Cpath d='M0 4Q200 20 400 4' stroke='%23f3dcb0' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  --coin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 56 61'%3E%3Cg stroke='%2333253f' stroke-width='3'%3E%3Ccircle cx='30' cy='35' r='26' fill='%23a3283f'/%3E%3Ccircle cx='30' cy='30' r='26' fill='%23ff6b6b'/%3E%3C/g%3E%3Ccircle cx='30' cy='30' r='18.5' fill='%23f4525a' stroke='%23b8324a' stroke-width='2.5'/%3E%3Cpath d='M11 21Q16 9 28 8' stroke='%23ffc2bd' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  --chip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 56 61'%3E%3Cg stroke='%2333253f' stroke-width='3'%3E%3Ccircle cx='30' cy='35' r='26' fill='%23b7a88c'/%3E%3Ccircle cx='30' cy='30' r='26' fill='%23fff6e2'/%3E%3C/g%3E%3Ccircle cx='30' cy='30' r='19.5' fill='%23fffdf6' stroke='%23dccdb0' stroke-width='2.5'/%3E%3C/svg%3E")}
+h1,h2,h3,summary,.big,.btn,button,#playname,.sub{font-family:var(--head);font-weight:900}button small,.btn small,button em{font-family:var(--font);font-weight:500}
+.hop{display:inline}.hop>span{display:inline-block;white-space:nowrap}.hop i{display:inline-block;font-style:normal;transform:translateY(var(--y)) rotate(var(--r))}
+
+/* одетое: рисунок лежит под содержимым */
+.kit{position:relative;isolation:isolate}.kit.kit{background:none!important;border-color:transparent!important;box-shadow:none!important}.kit::before{content:"";position:absolute;z-index:-1;inset:calc(var(--out) - var(--edge,0px));background:var(--skin) 0 0/100% 100% no-repeat;pointer-events:none}
+button.kit,a.kit{--edge:3px;border-width:3px!important;transition:transform .08s;transform-origin:50% 100%}button.kit:not(:disabled):active,button.kit.held,a.kit:active{transform:translateY(4px) scale(1.012,.94)}
+button.go{line-height:1.05;padding:8px 26px}button.go:focus-visible{border-radius:20px}
+
+/* обычная кнопка: зуб */
+button,.btn{background:var(--tooth);border-radius:22px 25px 23px 20px/24px 21px 25px 22px;box-shadow:inset 0 -6px 0 #e9dcc8;padding-bottom:11px}button:not(:disabled):active,.btn:active,button.held{transform:translateY(3px);box-shadow:inset 0 -2px 0 #e9dcc8}button:disabled{box-shadow:none}
+/* пуговица: красная уводит или закрывает, светлая включает и показывает */
+button.back,.btn.back,.sh-again,.chip{width:52px;height:56px;min-height:56px;padding:0 0 5px;border:0;border-radius:50%;background:var(--coin) 50%/100% 100% no-repeat;box-shadow:none;display:grid;place-items:center}.back:not(:disabled):active,.sh-again:active,.chip:not(:disabled):active{transform:translateY(3px) rotate(-8deg);box-shadow:none}
+.back svg{width:27px;height:27px;margin:0 0 0 -2px;stroke:#fff6dc;stroke-width:4.5;filter:drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink))}[data-close].back svg{margin:0}
+.sh-again,.chip{background-image:var(--chip)}
+
+/* носок-счётчик и верёвка */
+[data-sock]{display:flex;align-items:center;height:68px;min-height:0;min-width:118px;padding:0 24px 16px 44px;border:0;font:900 22px/1 var(--head);font-variant-numeric:tabular-nums;white-space:nowrap;transform-origin:50% 0;border-radius:12px}button[data-sock].kit{--edge:0px;border-width:0!important;transform-origin:50% 0}button[data-sock].kit:not(:disabled):active{transform:rotate(3deg)}[data-sock] img{display:none}
+.roped::before,.kline::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(var(--t) + 2px);height:20px;background:var(--rope) 0 0/100% 100% no-repeat;pointer-events:none}
+
+/* глаза, уши, лапы */
+.eye{position:relative;display:block;flex:none;width:var(--s,60px);height:var(--s,60px);border-radius:50%;border:3px solid var(--ink);background:#fff;overflow:hidden;--ex:0px;--ey:0px;animation:lid 5.5s infinite}.eye+.eye{margin-left:-3px}.eye>i{position:absolute;left:21%;top:21%;width:58%;height:58%;border-radius:50%;background:#24102e;transform:translate(var(--ex),var(--ey));transition:transform .16s ease-out}.eye>i::after{content:"";position:absolute;left:17%;top:13%;width:34%;height:34%;border-radius:50%;background:#fff}
+@keyframes lid{0%,95.500%,100%{clip-path:inset(0 0 0 0 round 50%)}97.500%{clip-path:inset(46% 0 46% 0 round 50%)}}
+.eyes{position:absolute;z-index:2;left:0;right:0;display:flex;justify-content:center;pointer-events:none}.kear{position:absolute;z-index:-2;width:64px;pointer-events:none}.kear svg{display:block}.kear.r{scale:-1 1}
+.feet{position:absolute;z-index:-2;left:54px;right:54px;bottom:-26px;display:flex;justify-content:space-between;pointer-events:none}.feet svg{width:70px}
+
+/* окно: название на лбу, текст во рту */
+.veil{background:#b7a5d6d9;padding:calc(54px + var(--t)) max(17px,var(--r)) calc(40px + var(--b)) max(17px,var(--l))}.veil.lined{padding-top:calc(108px + var(--t))}
+.maw{margin:auto;width:min(560px,100%);max-height:100%;min-height:0;display:flex;flex-direction:column;padding:34px 8px 20px;text-align:left}.maw>.eyes{top:-34px;--s:60px}.maw>.kear{top:-44px;width:74px}.maw>.kear.l{left:12px}.maw>.kear.r{right:12px}
+.cap{text-align:center;padding:0 8px}.cap h2{margin:0 0 7px!important;font-size:clamp(23px,6.6vw,29px);line-height:1.12;text-wrap:balance}.cap:empty{height:6px}
+.jaw{position:relative;display:flex;min-height:0;border:4px solid var(--ink);border-radius:30px;background:var(--gum);padding:20px 5px 5px;overflow:hidden}
+.jaw::before{content:"";position:absolute;z-index:3;left:14px;right:14px;top:0;height:22px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 92 22'%3E%3Cg fill='%23fffdf6' stroke='%2333253f' stroke-width='3'%3E%3Cpath d='M3 -4H43V9Q43 18 33 18H13Q3 18 3 9Z'/%3E%3Cpath d='M49 -4H89V6Q89 14 79 14H59Q49 14 49 6Z'/%3E%3C/g%3E%3C/svg%3E") 50% 0/92px 22px repeat-x}
+.jaw>.window{flex:1;width:100%;max-height:none;margin:0;border:0;border-radius:20px 20px 23px 23px;padding:16px 12px;background-color:var(--paper)}
+/* главная кнопка результата всегда на виду, остальное листается под ней */
+.jaw>.window>.acts:last-child{position:sticky;bottom:-16px;z-index:2;gap:8px;margin:12px -12px -16px;padding:9px 12px 14px;background:var(--paper)}.jaw>.party>.acts:last-child{background:#fff3d3}.jaw>.window>.acts>.go{flex:1 1 100%}.jaw .acts>:not(.go,.sh-again){padding-inline:9px;font-size:16px}.extra{font-family:var(--font);padding-bottom:9px}.extra b{font-family:var(--font);font-weight:700}
+.kline{position:absolute;z-index:2;left:0;right:0;top:0;height:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 max(14px,var(--r),50vw - 340px) 0 max(14px,var(--l),50vw - 340px);pointer-events:none}.kline>*{pointer-events:auto}.kline .back{margin-top:calc(13px + var(--t))}.kline .sockc{margin:calc(16px + var(--t)) 0 0 auto}.sockc>i{position:absolute;left:24px;top:26px}
+.kfly{position:fixed;z-index:9;left:0;top:0;width:40px;height:40px;pointer-events:none}
+
+/* окно в <dialog>: сам dialog прозрачный, внутри него .window */
+dialog:has(.maw){width:min(460px,100%);max-width:none;max-height:100dvh;margin:auto;padding:54px 17px 34px;border:0;background:none;color:var(--ink);overflow:visible}dialog .maw{max-height:calc(100dvh - 88px);text-align:center}dialog:has(.maw)::backdrop{background:#b7a5d6d9}
+@media(max-height:480px){dialog:has(.maw){width:min(640px,100%);padding:34px 20px 14px}dialog .maw{max-height:calc(100dvh - 48px)}}
+
+/* лицо внизу экрана и кнопка в лапах */
+.kface{width:min(336px,100%);margin:0 auto;padding:26px 18px 0}.kface>.eyes{top:-25px;--s:50px}.kface>.kear{top:-36px;width:60px}.kface>.kear.l{left:24px}.kface>.kear.r{right:24px}
+.kface nav{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;width:100%!important;max-width:none!important;margin:0!important;padding:12px 11px 0!important;border:4px solid var(--ink);border-bottom:0;border-radius:26px 26px 0 0;background:var(--gum);overflow:hidden}
+.kface nav>*{display:grid!important;justify-items:center;align-content:start;gap:1px;min-height:0!important;height:calc(80px + var(--b));padding:3px 2px 0!important;border-bottom:0;border-radius:20px 20px 0 0;box-shadow:none;font-size:17px;line-height:1.1}.kface nav>*:active{box-shadow:none!important}.kface nav img{width:46px!important;height:36px!important;object-fit:contain}.kface nav b{font:900 17px/1.15 var(--head)}.kface nav small{display:none!important}
+.khold{position:relative;width:min(330px,100% - 6px);margin:0 auto 46px}.kpaw{position:absolute;z-index:1;bottom:-25px;width:42px;rotate:180deg;pointer-events:none}.kpaw svg{display:block}.kpaw.l{left:38px}.kpaw.r{right:38px}
+.pips{display:flex;justify-content:center;gap:1px}.pips svg{flex:0 1 20px;min-width:0;height:20px}.ktick{width:28px;height:25px}
+
+@media(max-height:700px){.veil{padding-top:calc(46px + var(--t));padding-bottom:calc(20px + var(--b))}.veil.lined{padding-top:calc(94px + var(--t))}.maw>.feet{display:none}.maw>.eyes{--s:54px}}
+@media(max-height:480px){.veil,.veil.lined{padding:calc(34px + var(--t)) 20px calc(14px + var(--b))}.veil.lined .maw{max-width:calc(100vw - 2*max(138px,var(--l),var(--r)))}.maw{padding:20px 12px 12px;width:min(620px,100%)}.maw>.eyes{top:-26px;--s:46px}.maw>.kear{width:54px;top:-30px}.cap h2{font-size:21px;margin-bottom:4px!important}.jaw{padding-top:16px}
+  .window .acts{bottom:-16px;margin:8px -12px -16px!important;padding:8px 14px 14px}.jaw>.window>.acts>.go{flex:1.6 0 auto}.jaw .acts>:not(.go,.sh-again){padding-inline:6px;font-size:15px}
+  .kface{width:300px;margin:0;padding:20px 16px 0}.kface>.eyes{--s:42px;top:-22px}.kface>.kear{width:48px;top:-28px}.kface nav>*{height:calc(68px + var(--b))}.kface nav img{height:30px!important}.khold{width:290px;margin:0 0 30px}}

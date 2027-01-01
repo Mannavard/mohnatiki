@@ -92,7 +92,7 @@ function sofa(f, crew, v) {
   g.save(); g.translate(X(f.x), Y(f.y) - h * .45); g.rotate(v.rot); g.scale(1 + v.sq * .5, 1 - v.sq); g.translate(-w / 2, -h * .55);
   const u = w / 160, mon = (m, x, y, k, ph) => { const j = CALM ? 0 : Math.sin(v.t * 9 + ph) * 2 * (v.busy ? 1.8 : .6); g.drawImage(monSprite(m), (x - 21.6 * k) * u, (y - 55 * k + j) * u, 43.2 * k * u, 55.2 * k * u); };
   const push = f.carry && f.carry.k === 'paws';
-  [...(v.guest ? [v.guest] : []), ...f.found.slice(v.guest ? -6 : -7)].forEach((m, i) => mon(m, 26 + i * 18, 18 - i % 2 * 7, .72, i));
+  [...v.guests, ...f.found.slice(v.guests.length - 7)].forEach((m, i) => mon(m, 26 + i * 18, 18 - i % 2 * 7, .72, i));
   g.drawImage(sprite('sb', SOFA_BACK, 640, 400), 0, 0, w, h);
   if (!push) crew.forEach((m, i) => { const x = 43 + i * 37; mon(m, x, 66, 1.32, i * 2); if (f.hats) hat(x * u, 27 * u, 17 * u, i); });
   g.drawImage(sprite('sf', SOFA_FRONT, 640, 400), 0, 0, w, h);
@@ -110,10 +110,12 @@ function auraBack(f, t) {
   if (c && c.k === 'volcano') for (const [w, col] of [[8, '#f3dfae'], [5, '#fffdf4']]) { g.strokeStyle = col; g.lineWidth = (w + Math.sin(t * 30)) * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(c.o.x), Y(12)); g.quadraticCurveTo(X(c.o.x) + (x - X(c.o.x)) * .15, y + 4 * s, x, y + 2 * s); g.stroke(); }
   if (c && c.k === 'slipper' && c.t >= .3) { g.strokeStyle = '#ffffffcc'; g.lineWidth = .7 * s; g.beginPath(); for (let i = -3; i < 4; i++) { g.moveTo(x - 9 * s, y - 3 * s + i * 1.6 * s); g.lineTo(x - (22 + (i * 7 + 21) % 11) * s, y - 3 * s + i * 1.6 * s); } g.stroke(); }
 }
-function auraFront(f, t) {
+function auraFront(f, t, v0) {
   const s = cam.s, x = X(f.x), y = Y(f.y) - 4 * s, c = f.carry;
   if (f.bubble > 0) { const r = (11 + (CALM ? 0 : Math.sin(t * 7) * .5)) * s; g.globalAlpha = f.bubble < .6 && Math.sin(t * 40) > 0 ? .4 : 1; g.fillStyle = '#d5f4ff44'; g.strokeStyle = '#ffffffdd'; g.lineWidth = .55 * s; g.beginPath(); g.ellipse(x, y, r, r * .94, 0, 0, 7); g.fill(); g.stroke(); g.lineWidth = 1.2 * s; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r * .8, 3.5, 4.3); g.stroke(); g.strokeStyle = '#ff9ec4aa'; g.beginPath(); g.arc(x, y, r * .86, .3, 1.1); g.stroke(); g.globalAlpha = 1; }
   if (f.wave > 0) for (let i = 0; i < 4; i++) { const p = (t * 1.6 + i / 4) % 1; g.strokeStyle = i % 2 ? '#ffc531' : '#fff'; g.globalAlpha = p; g.lineWidth = .9 * s; g.beginPath(); g.arc(x, y, (8 + (1 - p) * 42) * s, 0, 7); g.stroke(); } g.globalAlpha = 1;
+  if (c && c.k === 'samovar') { const q = CALM ? 0 : Math.sin(t * 12) * .5 * s; for (let i = 0; i < 5; i++) { const p = CALM ? i / 5 : (t * 1.5 + i / 5) % 1; g.globalAlpha = (1 - p) * .85; g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(x - (6 + p * 22) * s, y + (12 + Math.sin(i * 5 + t * 3) * 3 - p * 2) * s, (2 + p * 4) * s, 0, 7); g.fill(); } g.globalAlpha = 1; draw(iconSprite('samovar'), x, y + 10 * s + q, 15 * s, 15 * s, -.12); }
+  if (v0.kick > 0) { const p = 1 - v0.kick; draw(iconSprite('boot'), X(0) + (-20 + Math.sin(Math.min(1, p * 1.6) * Math.PI) * 17) * s, Y(6), 17 * s, 17 * s, -.9 * Math.sin(Math.min(1, p * 1.6) * Math.PI)); }
   if (c && c.k === 'slipper') { const k = c.t < .3 ? -.8 * smooth(0, .24, c.t) : -.8 + 1.8 * smooth(.3, .4, c.t); if (c.t < .55) draw(iconSprite('🩴'), x - 13 * s, y + 8 * s, 23 * s, 23 * s, k, 1, 1, .5, .95); }
 }
 function objects(f, t) {
@@ -144,8 +146,8 @@ function sling(f, pull) {
   return () => draw(fork, x + 7 * s, Y(-1.5), 5.6 * s, 17 * s, .06, 1, 1, .5, 1);
 }
 function flag(x, text, c) { const sx = X(x), s = cam.s; if (sx < -100 || sx > W + 100) return; g.strokeStyle = INK; g.lineWidth = .7 * s; g.beginPath(); g.moveTo(sx, Y(-1)); g.lineTo(sx, Y(17)); g.stroke();
-  g.font = `900 ${2.8 * s}px ${BODY}`; const w = g.measureText(text).width + 3 * s; g.fillStyle = c; g.lineWidth = .4 * s; g.beginPath(); g.roundRect(sx, Y(17), w, 5 * s, .8 * s); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'left'; g.fillText(text, sx + 1.5 * s, Y(13.5)); }
-const BODY = 'Nunito, "Golos Text", system-ui, sans-serif';
+  g.font = `700 ${2.8 * s}px ${BODY}`; const w = g.measureText(text).width + 3 * s; g.fillStyle = c; g.lineWidth = .4 * s; g.beginPath(); g.roundRect(sx, Y(17), w, 5 * s, .8 * s); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'left'; g.fillText(text, sx + 1.5 * s, Y(13.5)); }
+const BODY = 'Rubik, system-ui, sans-serif';
 
 // ---- частицы и словечки ----
 let parts = [], pops = [];
@@ -157,24 +159,29 @@ function effects(dt) {
     g.globalAlpha = clamp((p.life - p.t) * 3, 0, 1); const x = X(p.x), y = Y(p.y), r = p.r * cam.s; if (p.img) draw(p.img, x, y, r * 4, r * 4, p.rot + p.t * 4); else { g.fillStyle = p.c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
   parts = parts.filter(p => p.t < p.life); g.globalAlpha = 1; g.textAlign = 'center'; g.lineJoin = 'round';
   for (const p of pops) { p.t += dt; const k = p.t < .14 ? p.t / .14 * 1.25 : p.t < .22 ? 1.25 - (p.t - .14) * 3 : 1, z = clamp(W * .075, 27, 50) * p.size, room = Math.min(W - 28, 760);
-    g.save(); g.globalAlpha = clamp((1.15 - p.t) * 4, 0, 1); const half = Math.min(room, p.text.length * z * .9) / 2 + 12; g.translate(clamp(X(p.x), half, Math.max(half, W - half)), clamp(Y(p.y) - p.t * 46, 130, H - 130)); g.rotate(p.a); g.scale(k, k);
+    g.save(); g.globalAlpha = clamp((1.15 - p.t) * 4, 0, 1); const half = Math.min(room, p.text.length * z * .9) / 2 + 12; g.translate(clamp(X(p.x), half, Math.max(half, W - half)), clamp(Y(p.y) - p.t * 46, W < H ? 225 : Math.min(150, H * .42), H - 130)); g.rotate(p.a); g.scale(k, k);
     FurText.shout(g, p.text, 0, 0, z, room); g.restore(); }
   pops = pops.filter(p => p.t < 1.15);
 }
 
 function paint(f, v, dt) {
   const room = f.room(), len = f.home / ROOMS.length, into = f.x - room * len, a = smooth(0, 90, into), high = smooth(120, 260, f.y);
-  g.save(); if (cam.shake > .05 && !CALM) g.translate(RND(-1, 1) * cam.shake * 9, RND(-1, 1) * cam.shake * 9);
-  const wall = (i, k) => tile(wallPat(i), -cam.x * cam.s * .3, cam.y * cam.s * .3, .8, 0, H, k);
+  // Обои стоят на месте: не едут, не меняют размер и не трясутся, иначе клетки и полосы рябят. Скорость видно по мебели и предметам
+  const wall = (i, k) => tile(wallPat(i), 0, 0, .8, 0, H, k);
   if (room && a < 1) wall(room - 1, 1); wall(room, room ? a : 1);
+  g.save(); if (cam.shake > .05 && !CALM) g.translate(RND(-1, 1) * cam.shake * 9, RND(-1, 1) * cam.shake * 9);
   g.globalAlpha = 1; furniture(f, len); space(high, v.t); if (high < 1) { g.globalAlpha = 1 - high; lamps(); g.globalAlpha = 1; }
   const R = ROOMS[room], gy = Y(0);
   if (gy < H + 40) { const s = cam.s; g.fillStyle = R.trim; g.fillRect(-20, Y(3.4), W + 40, 3.4 * s); g.fillStyle = '#0002'; g.fillRect(-20, Y(1), W + 40, 1 * s); g.fillStyle = R.deep; g.fillRect(-20, gy, W + 40, H);
-    if (room && a < 1) tile(rugPat(room - 1), X(0), gy, s / 9, gy, H + 20, 1, 256); tile(rugPat(room), X(0), gy, s / 9, gy, H + 20, room ? a : 1, 256); }
+    const see = 1 - smooth(22, 55, Math.abs(f.vx)); // на скорости узор ковра мелькает, поэтому растворяется в ровный цвет
+    if (see > 0) { if (room && a < 1) tile(rugPat(room - 1), X(0), gy, s / 9, gy, H + 20, see, 256); tile(rugPat(room), X(0), gy, s / 9, gy, H + 20, (room ? a : 1) * see, 256); } }
   for (let i = 1; i < ROOMS.length; i++) flag(i * len, ROOMS[i].name, ROOMS[i].wall); if (v.best > 60) flag(v.best, 'Рекорд ' + Math.round(v.best), '#ffc531');
   const hx = X(f.home); if (hx < W + 60 * cam.s) { const s = cam.s, im = iconSprite('🏡'); draw(im, hx + 34 * s, Y(-1), 26 * s, 26 * s, 0, 1, 1, .5, .94); draw(im, hx + 14 * s, Y(-1), 38 * s, 38 * s, 0, 1, 1, .5, .94); flag(f.home - 14, 'ДОМ', '#fff4dc'); }
   const front = sling(f, v.pull); objects(f, v.t);
   if (v.dots) { g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 1.5; v.dots.forEach(([x, y], i) => { g.beginPath(); g.arc(X(x), Y(y + 4), Math.max(3, (.95 - i * .02) * cam.s), 0, 7); g.fill(); g.stroke(); }); }
   if (f.vx > 62 && !CALM) { g.strokeStyle = '#ffffff88'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 7; i++) { const y = Y(f.y) + (i - 3.5) * 17, x = X(f.x) - 60 - (i * 53 + v.t * 900) % 130; g.moveTo(x, y); g.lineTo(x - f.vx, y); } g.stroke(); }
-  auraBack(f, v.t); sofa(f, v.crew, v); auraFront(f, v.t); front && front(); effects(dt); g.restore();
+  auraBack(f, v.t); sofa(f, v.crew, v); auraFront(f, v.t, v); front && front(); effects(dt); g.restore();
+  if (v.far) farNumber(v.far, v.t);
 }
+// Метры полёта: пухлые цифры на ножках над полоской пути. Место под них держит #dist
+function farNumber(n, t) { const tall = W < H, px = tall ? clamp(W * .2, 60, 92) : clamp(H * .13, 40, 88); FurText.number(g, n, W / 2, (tall ? 26 : 12) + px * .62, px, W * .6, t); }

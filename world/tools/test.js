@@ -70,6 +70,22 @@ const tests = {
   'память полна или запрещена: игра идёт, счёт не пропадает'() {
     const b = box(); b.setItem = () => { throw Error('quota'); }; const db = W.open(b); db.change(s => W.earn(s, 7)); db.change(s => W.earn(s, 7)); assert.equal(db.s.socks, 14); assert(!db.saved); assert.equal(W.open(null).s.socks, 0);
   },
+  'старая деревня переезжает: одни и те же виды, один раз, ключ цел'() {
+    const go = () => { const b = box({ 'mohnatiki-vil': VIL }), db = W.open(b); return { b, db, c: db.settle() }; }, a = go(), b = go(); assert.deepEqual(a.c, b.c, 'виды не зависят от случая'); assert.equal(a.c.folk.length, 12); assert.equal(new Set(a.c.folk).size, 12); assert.equal(a.db.s.residents.length, 15); assert.equal(a.db.s.socks, 55);
+    const was = a.b.m.get(W.KEY); assert.equal(a.db.settle(), null); assert.equal(W.open(a.b).settle(), null); assert.equal(a.b.m.get(W.KEY), was); assert.equal(a.b.m.get('mohnatiki-vil'), JSON.stringify(VIL));
+  },
+  'деревня: свежие числа из ключа важнее снимка, а без ключа хватит и снимка'() {
+    const b = box({ 'mohnatiki-vil': { pop: 40, energy: 5 } }); W.open(b); b.m.set('mohnatiki-vil', JSON.stringify({ pop: 70, energy: 9 })); const c = W.open(b).settle(); assert.deepEqual([c.pop, c.folk.length, c.socks], [70, 3, 9]);
+    const q = box({ 'mohnatiki-vil': { pop: 40, energy: 5 } }); W.open(q); q.m.delete('mohnatiki-vil'); assert.deepEqual([W.open(q).settle().folk.length, W.open(q).s.socks], [2, 5]);
+  },
+  'деревня: потолок, пустая, битая и мир, где все уже есть'() {
+    const big = W.open(box({ 'mohnatiki-vil': { pop: 1e12, energy: 1e12 } })), c = big.settle(); assert.deepEqual([c.folk.length, big.s.socks], [W.VILLAGE.FOLK, W.VILLAGE.SOCKS]);
+    const none = W.open(box()); assert.equal(none.settle(), null); assert.equal(none.s.residents.length, 3); assert.equal(none.s.socks, 0);
+    const b = box({ 'mohnatiki-vil': '{ой' }), db = W.open(b); assert.equal(db.settle(), null); assert(!db.s.imported.crowd); b.m.set('mohnatiki-vil', JSON.stringify(VIL)); assert.equal(W.open(b).settle().folk.length, 12, 'починили и переехали');
+    const full = W.open(box({ 'mohnatiki-vil': VIL })); full.change(s => { for (let i = 0; i < 81; i++) W.meet(s, i.toString(3).padStart(4, '0')); }); assert.deepEqual([full.settle().folk.length, full.s.socks], [0, 55]);
+  },
+  'деревня: две вкладки не зовут толпу дважды'() { const b = box({ 'mohnatiki-vil': VIL }), one = W.open(b), two = W.open(b); one.settle(); assert.equal(two.settle(), null); assert.equal(two.s.socks, 55); assert.equal(two.s.residents.length, 15); },
+  'польза домов: битый город не ломает вопрос'() { const s = W.fresh(); for (const town of [null, 7, {}, { built: 3 }, { built: [null, 5, { b: 'нет' }] }]) { s.town = town; assert.equal(W.perk(s, 'box'), false); assert.deepEqual(W.perks(s, 'pohod'), []); } s.town = { built: [{ b: 'teapot' }, { b: 'boot' }] }; assert.deepEqual(W.perks(s, 'pohod').map(p => p.id), ['teapot']); },
   'правила: носки, встречи, счётчики за день'() {
     const s = W.fresh(); W.earn(s, 10); assert(!W.pay(s, 11)); assert(W.pay(s, 4)); assert.equal(s.socks, 6); assert(!W.pay(s, -5)); assert.equal(s.socks, 6);
     assert.equal(W.meet(s, [0, 0, 0, 0]), true); assert.equal(W.meet(s, '0000'), false); assert.equal(W.met(s, '0000'), 2); assert.equal(W.meet(s, [3, 0, 0, 0]), false);
@@ -77,5 +93,6 @@ const tests = {
     assert.equal(W.today(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
   },
 };
+Object.assign(tests, require('./bonus-test.js')); // бонусы за ролик
 let bad = 0; for (const [name, fn] of Object.entries(tests)) try { fn(); console.log('ок  ' + name); } catch (e) { bad++; console.log('НЕТ ' + name + '\n' + e.stack); }
 console.log(bad ? `Не прошло: ${bad}` : `Все ${Object.keys(tests).length} прошли`); process.exitCode = bad ? 1 : 0;

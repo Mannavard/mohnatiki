@@ -7,9 +7,9 @@ function rng(seed) { // mulberry32
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// Команда и прокачка сворачиваются в набор чисел. team = { heroes: [3 уровня], guest: { m, l } | null }
+// Команда и прокачка сворачиваются в набор чисел. team = { heroes: [3 уровня], guest: { m, l } | null, guest2: второй гость, если есть клубок }
 function stats(team, up) {
-  const [k, v, e] = team.heroes, q = team.guest, w = (trait, kind) => q && q.m[trait] === kind ? .7 + .3 * q.l : 0;
+  const [k, v, e] = team.heroes, seats = [team.guest, team.guest2].filter(Boolean), w = (trait, kind) => seats.reduce((n, q) => n + (q.m[trait] === kind ? .7 + .3 * q.l : 0), 0);
   return {
     speed: 44 + up.sling * 5.5 + w(1, 1) * 3,
     bounce: .375 + up.spring * .035 + w(1, 0) * .035,
@@ -32,20 +32,23 @@ function launchVel(st, angleDeg, power) {
 }
 
 class Flight {
-  constructor({ team, up, home, seed, known }) {
+  // perks: чем помогает город, { boot, washer, samovar }. Каждый раз за полёт срабатывает один раз
+  constructor({ team, up, home, seed, known, perks = {} }) {
     this.st = stats(team, up); this.home = home; this.known = known; this.rand = rng(seed);
     this.x = 0; this.y = CFG.START_Y; this.vx = this.vy = 0; this.t = 0;
     this.kasha = this.st.kasha; this.paws = this.st.paws; this.boots = this.st.boots;
     this.dive = false; this.combo = 0; this.done = false; this.won = false;
     this.objs = []; this.socks = []; this.strays = []; this.genX = 60; this.sinceStray = 0;
     this.found = []; this.ev = [];
+    this.boot = !!perks.boot; this.soap = !!perks.washer; this.steam = !!perks.samovar;
     this.carry = null; this.slick = this.bubble = this.wave = 0; this.needles = this.hats = false;
     this.s = { dist: 0, high: 0, socks: 0, combo: 0, slam: 0, found: 0, boosts: 0, kicks: 0, pushes: 0, picked: 0 };
     this.fill();
   }
   room(x = this.x) { return clamp(Math.floor(x / (this.home / ROOMS.length)), 0, ROOMS.length - 1); }
   emit(t, o = {}) { this.ev.push({ t, x: this.x, y: this.y, ...o }); }
-  launch(angle, power) { [this.vx, this.vy] = launchVel(this.st, angle, power); this.emit('launch', { power }); }
+  launch(angle, power) { [this.vx, this.vy] = launchVel(this.st, angle, power); this.emit('launch', { power });
+    if (this.boot) { const v = Math.hypot(this.vx, this.vy) || 1, k = 1 + CFG.BOOT * clamp(power, 0, 1) / v; this.vx *= k; this.vy *= k; this.boot = false; this.emit('kick'); } }
 
   // ---- мир достраивается впереди дивана ----
   fill() {
@@ -88,6 +91,7 @@ class Flight {
     if (c.k === 'volcano') { this.vx = c.v0; this.vy = 31 * e; }
     if (c.k === 'cheese') { this.vx = c.v0 * .75; this.vy = 27; c.o.x = this.x; c.o.y = this.y - 3; }
     if (c.k === 'ufo') { this.vx = Math.max(c.v0, 24) + 20; this.vy = 5; c.o.x = this.x; c.o.y = this.y + 14; }
+    if (c.k === 'samovar') { this.vx = CFG.STEAM.vx; this.vy = CFG.STEAM.vy; }
     if (c.k === 'paws') { this.vx = 5 + 24 * this.st.pawPow * p; this.vy = 0; this.y = 0; }
     this.x += this.vx * DT; this.y += this.vy * DT;
     const quit = this.dive && c.t > .2 && c.k !== 'slipper' && c.k !== 'paws';
@@ -99,6 +103,7 @@ class Flight {
     if (c.k === 'volcano') { this.vx = c.v0; this.vy = 20 * e; }
     if (c.k === 'cheese') { this.vx = c.v0; this.vy = 12; }
     if (c.k === 'ufo') { this.vx = c.v0 + 10; this.vy = 11; }
+    if (c.k === 'samovar') { this.vx = CFG.STEAM.vx + 6; this.vy = CFG.STEAM.vy; }
     if (c.k === 'paws') { this.vx = 25 * this.st.pawPow; this.vy = 23 * this.st.pawPow; this.emit('hop'); }
   }
 
@@ -152,10 +157,12 @@ class Flight {
     }
     if (this.y <= 0 && !this.carry) {
       this.y = 0;
-      if (this.vy < -7) { this.emit('bump', { v: -this.vy }); this.vy *= -st.bounce * (this.dive ? .75 : 1) * (this.needles ? .35 : 1); this.needles = false; this.vx *= this.slick > 0 ? .98 : st.keep; this.combo = 0; }
+      if (this.vy < -7 && this.soap && !this.dive) { this.soap = false; this.vy = Math.max(-this.vy * st.bounce, CFG.SOAP); this.bubble = CFG.SOAP_T; this.needles = false; this.emit('soap'); } // баня отжала диван: удара нет, комбо цело
+      else if (this.vy < -7) { this.emit('bump', { v: -this.vy }); this.vy *= -st.bounce * (this.dive ? .75 : 1) * (this.needles ? .35 : 1); this.needles = false; this.vx *= this.slick > 0 ? .98 : st.keep; this.combo = 0; }
       else if (this.vy <= 0) { this.vy = 0; this.combo = 0; if (!(this.slick > 0)) this.vx -= Math.min(this.vx, (16 - 60 * (st.keep - .62)) * DT); }
       if (this.vy === 0 && this.vx < 2.5) {
         if (this.paws > 0) { this.paws--; this.s.pushes++; this.ride('paws', 1.4); this.emit('paws'); }
+        else if (this.steam) { this.steam = false; this.y = .5; this.ride('samovar', CFG.STEAM.t); this.emit('steam'); }
         else this.done = true;
       }
     }

@@ -1,24 +1,27 @@
-// Правила похода: карта троп, 10 испытаний, фонари, подсказки героев. Ни DOM, ни сохранений, ни текстов подсказок.
-// Экран вызывает act() и hint() и рисует поля. Ходы, случай и сообщения совпадают с оригиналом: это сверяет tools/test.js.
+// Правила похода: 10 испытаний, фонари, подсказки героев, ходьба по карте из map.js. Ни DOM, ни сохранений, ни текстов подсказок.
+// Экран вызывает act() и hint() и рисует поля. Испытания, случай и сообщения в них совпадают с оригиналом: это сверяет tools/test.js.
 // На Dart: mix() зависит от сортировки движка, там возьми обычный shuffle.
 const Pohod = (() => {
-  const N = 12, STEPS = 5, LIVES = 6, SIZE = { 2: 2, 8: 2, 9: 3 }; // SIZE: сколько зверьков в одном ходе
+  const M = typeof PohodMap !== 'undefined' ? PohodMap : require('./map.js');
+  const N = 12, STEPS = M.ROWS, LIVES = 6, SIZE = { 2: 2, 8: 2, 9: 3 }; // SIZE: сколько зверьков в одном ходе
   const T = { holes: 0, owl: 1, boat: 2, chain: 3, wizard: 4, flies: 5, raft: 6, falls: 7, photo: 8, trio: 9 };
   const same = (x, y) => x.filter((v, i) => v == y[i]).length;
   const combos = (a, n) => n ? a.flatMap((x, i) => combos(a.slice(i + 1), n - 1).map(c => [x, ...c])) : [[]];
 
-  // camp: мохнатики из лагеря. lvl: 0 меню, 1..5 испытания, 6 конец пути
-  function create({ camp = [], rng = Math.random } = {}) {
+  // camp: мохнатики из лагеря. seed: номер карты, без него карта случайная. lvl: 0 меню, 1..5 какое испытание впереди или идёт, 6 конец пути
+  // tea: чай из Чайник-дома, каждая чашка это ещё одна подсказка любого героя.
+  // at: узел, где стоит отряд. path: пройденные узлы. find: лёгкий узел, на который только что пришли
+  function create({ camp = [], rng = Math.random, seed = null } = {}) {
     const rnd = n => rng() * n | 0, mix = a => a.sort(() => rng() - .5);
-    const g = { lvl: 0, party: [], pick: [0, 0, 0, 0], d: {}, msg: '', camp, nodes: [], edges: [], path: [], used: {}, hints: [] };
+    const g = { lvl: 0, party: [], pick: [0, 0, 0, 0], d: {}, msg: '', camp, seed, map: null, at: null, path: [], find: null, used: {}, tea: 0, hints: [] };
     const twin = m => g.party.filter(p => '' + p == '' + m).length > 1, eyes = ids => ids.reduce((q, i) => q + g.party[i][2] + 1, 0);
 
-    function gen() {
-      const p = mix([...Array(10).keys()]).concat(mix([...Array(10).keys()])); g.path = [];
-      g.nodes = [0, 1, 2, 3, 4].map(r => p.slice(r * 3, r * 3 + 3));
-      g.edges = [0, 1, 2, 3].map(() => [0, 1, 2].map(c => [c, c == 1 ? rnd(2) * 2 : 1]));
+    function gen() { g.map = M.make(g.seed ?? rnd(2 ** 31)); g.at = g.map.start; g.path = [g.at]; g.find = null; }
+    const canGo = id => g.lvl >= 1 && g.lvl <= STEPS && g.d.type == null && g.map.nodes[g.at].to.includes(id);
+    function walk(id) { // лёгкий узел только запоминаем, отряд и испытания он не меняет
+      if (!canGo(id)) return; const n = g.map.nodes[id]; g.at = id; g.path.push(id); g.find = null;
+      if (n.kind === 'trial') enter(n.t); else g.find = n;
     }
-    const canGo = c => g.lvl === 1 || g.edges[g.lvl - 2][g.path[g.lvl - 2]].includes(c);
     function test(ids) { // подходит ли пара или трио
       const { d, party } = g, [x, y] = ids.map(i => party[i]);
       if (d.type == T.boat) return x[d.a] == y[d.a] && x[d.b] != y[d.b];
@@ -77,10 +80,10 @@ const Pohod = (() => {
       if (k == 'add' && g.party.length < N && !twin(g.pick)) g.party.push([...g.pick]);
       if (k == 'fill') while (g.party.length < N) { const m = [rnd(3), rnd(3), rnd(3), rnd(3)]; if (!twin(m)) g.party.push(m); }
       if (k == 'drop') { const [m] = g.party.splice(i, 1); if (m.c) g.camp.push(m); }
-      if (k == 'go') { gen(); g.lvl = 1; g.d = {}; g.msg = ''; g.used = {}; g.hints = []; }
+      if (k == 'go') { gen(); g.lvl = 1; g.d = {}; g.msg = ''; g.used = {}; g.tea = 0; g.hints = []; }
       if (k == 'next' && d.over) { g.camp.push(...g.party.filter((_, j) => !d.done.includes(j))); g.party = d.done.map(j => g.party[j]); g.lvl = g.party.length && g.lvl < STEPS ? g.lvl + 1 : 6; g.d = {}; g.msg = ''; g.hints = []; }
       if (k == 'new') { g.party = []; g.lvl = 0; }
-      if (k == 'node') { g.path[g.lvl - 1] = i; enter(g.nodes[g.lvl - 1][i]); }
+      if (k == 'node') walk(i);
       if (k == 'sel') choose(i);
       if (k == 'hole' && d.sel.length) {
         const j = d.sel[0]; d.sel = [];
@@ -137,9 +140,10 @@ const Pohod = (() => {
     };
     // Подсказка живёт, пока верна: тайны до конца испытания, советы про ход до следующего хода
     const stamp = h => [g.d.done.length, g.d.type == T.flies ? g.d.step : 0, h.withSel ? '' + g.d.sel : ''].join('|');
-    g.canHint = id => id in HINTS && g.lvl >= 1 && g.lvl <= STEPS && g.d.type != null && !g.d.over && !g.used[id];
+    g.canHint = id => id in HINTS && g.lvl >= 1 && g.lvl <= STEPS && g.d.type != null && !g.d.over && (!g.used[id] || g.tea > 0);
     g.hint = id => { // null: герою нечего добавить, подсказка не потрачена
       if (!g.canHint(id)) return null; const h = HINTS[id](); if (!h) return null;
+      if (g.used[id]) { if (g.live().some(o => o.who === id && Object.keys(h).every(k => '' + o[k] === '' + h[k]))) return null; g.tea--; } // то же самое второй раз не продаём
       g.used[id] = true; h.who = id; h.at = stamp(h); g.hints.push(h); return h;
     };
     g.live = () => g.hints.filter(h => h.keep || h.at === stamp(h));

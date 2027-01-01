@@ -1,0 +1,17 @@
+// Окна монстра: ополчение, пока он злой, и карточка Ужасия, когда подружились. Правила в monster.js. Здесь только разметка: на входе мир, на выходе HTML.
+const Army = (() => {
+  let pic = null;
+  function img() { if (pic) return pic; return pic = {}, pic.evil = shot('evil'), pic.smile = shot('smile'), pic; }
+  function shot(mood) { const c = document.createElement('canvas'); c.width = c.height = 220; const g = c.getContext('2d'); g.translate(110, 268); g.scale(.6, .6); BeastArt.draw(g, { f: BeastArt.MOOD[mood], t: 0, still: true }); return c.toDataURL(); }
+  const face = s => img()[Monster.friend(s) ? 'smile' : 'evil'];
+  function muster(s) {
+    const n = Monster.count(s), need = Monster.shelf(s).need, ok = Monster.ready(s), left = need - n;
+    return `<div class="who1 beast1"><img src="${face(s)}" alt=""><p><b>${MONSTER.NAME.who}</b><br>Злой по расписанию. Дома не трогает. Боится щекотки</p></div>
+    <section class="muster ${ok ? 'ok' : ''}"><h3>Ополчение<b>${n} из ${need}</b></h3><span class="bar"><i style="width:${n / need * 100}%"></i></span><p>${ok ? 'Все в сборе!' : `Нужно ещё ${left}. Годится любой новенький`}</p>${ok ? '<button type="button" class="go" data-battle>На щекотку!</button>' : n ? '<button type="button" data-camp>Показать лагерь</button>' : ''}</section>
+    ${ok ? '' : `<h3 class="where">Где набирать</h3><ul class="where"><li><span><b>Поход</b><small>Приводит весь отряд</small></span><a class="btn" href="#pohod">В поход</a></li><li><span><b>Диван</b><small>Гости, пойманные в полёте</small></span><a class="btn" href="divan/index.html">На диван</a></li><li><span><b>Холодильник</b><small>Седьмой подарок</small></span></li></ul>`}`;
+  }
+  const friend = s => `<div class="who1 beast1"><img src="${face(s)}" alt=""><p><b>Бывший ужас, теперь сосед</b><br>Триста лет чесалась спина, а попросить стеснялся</p></div>
+    <div class="perk"><i>Стройка</i><p>Держит крышу: стройка быстрее на ${Math.round(MONSTER.CFG.HELP * 100 - 100)}%</p></div>
+    <div class="acts1 two"><button type="button" data-find>Где он?</button><button type="button" data-again>Пересмотреть щекотку</button></div>`;
+  return { muster, friend, face };
+})();

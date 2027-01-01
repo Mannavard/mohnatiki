@@ -1,4 +1,4 @@
-// Картинки похода как SVG-строки: мохнатик, пейзажи, сова, лодка, нора. Из оригинала. houses: сколько домиков в деревне.
+// Картинки похода как SVG-строки: мохнатик и пейзажи. Из оригинала. houses: сколько домиков в деревне.
 const LIGHT=['#ffc1dd','#c4efff','#fff6a8'],MID=['#ff4f9a','#2fb2ff','#ffc414'],DARK=['#a80f58','#0a55ad','#d86a00'],LINE='#33253f';
 document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[0,1,2].map(i=>`<radialGradient id="fur${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${LIGHT[i]}"/><stop offset=".45" stop-color="${MID[i]}"/><stop offset="1" stop-color="${DARK[i]}"/></radialGradient>`).join('')}</svg>`);
 const FUR=(()=>{const d=Math.PI/11,P=(a,k)=>(30+23*k*Math.cos(a)).toFixed(1)+' '+(43+21*k*Math.sin(a)).toFixed(1);let s='M'+P(0,1);
@@ -37,8 +37,3 @@ function land(n,houses=0,mill=false){
   +(n==4&&mill?'<path d="M352 160l8-80h16l8 80z" fill="#d9c3a0"/><path d="M340 52l56 56M396 52l-56 56" stroke="#6b4328" stroke-width="7"/>':'')
   +'</svg>';
 }
-const hole=()=>`<svg class="art" style="width:76px;height:64px" viewBox="0 0 80 66" aria-hidden="true"><path d="M2 64Q4 6 40 6t38 58z" fill="#a9714b"/><path d="M18 64V42a22 22 0 0 1 44 0v22z" fill="#2b1a14" stroke="#e0b27a" stroke-width="5"/><path d="M20 14q8-12 18-6 12-10 22 8" fill="#58b146"/></svg>`;
-const owl=up=>`<svg class="art" viewBox="0 0 130 110" role="img" aria-label="Сова"><path d="M5 96q60-10 120 0" stroke="#6b4328" stroke-width="10" fill="none"/><path d="M35 35L32 8l22 14h22L98 8l-3 27q14 55-30 60-44-5-30-60z" fill="#9a6a45"/><ellipse cx="65" cy="72" rx="22" ry="20" fill="#e8cfa6"/>`
-  +[50,80].map(x=>`<circle cx="${x}" cy="42" r="15" fill="#fff"/>`+(up?`<circle cx="${x}" cy="42" r="7" fill="#222"/>`:`<path d="M${x-9} 42q9 9 18 0" stroke="#222" stroke-width="3" fill="none"/>`)).join('')
-  +`<path d="M59 52h12l-6 12z" fill="#f4a12c"/>${up?'':'<text x="100" y="30" font-size="20" fill="#fff">Z z</text>'}</svg>`;
-const boat=`<svg class="art boat" viewBox="0 0 130 110" aria-hidden="true"><path d="M64 8v72" stroke="#6b4328" stroke-width="5"/><path d="M68 12q45 25 40 55H68z" fill="#fff"/><path d="M68 16l26 10-26 10z" fill="#e5604d"/><path d="M8 74h114q-14 32-40 32H45Q20 100 8 74z" fill="#b9743f" stroke="#6b4328" stroke-width="4"/></svg>`;

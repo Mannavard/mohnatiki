@@ -58,3 +58,14 @@ h1,h2,h3,p{margin:0}
 @media(max-height:480px){.stage h2{--max:38px;padding-top:10px}.stage svg{height:calc(100vh - 96px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 .kosmach .fur-art{column-gap:.75em}
+
+/* Пух со старой страницы: в игры больше не идёт, поэтому правила переехали сюда из look.css */
+[data-fur]{display:block;container-type:inline-size;width:100%;line-height:1;font-weight:400}
+.fur-real{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fur-art{display:flex;flex-wrap:wrap;justify-content:var(--at,center);gap:.5em .5em;padding:.34em 0 .28em;font-size:min(var(--max,90px),calc(100cqw / var(--em)))}
+.fur-word{display:inline-flex}
+.fur-word canvas{flex:none;display:block;transform:translateY(var(--y)) rotate(var(--r)) scale(var(--s))}
+.fur-live canvas{animation:sway 4s ease-in-out var(--d) infinite}
+.fur-jump canvas{animation:fur-hop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes sway{50%{transform:translateY(calc(var(--y) - .02em)) rotate(calc(var(--r) * .45)) scale(var(--s))}}
+@keyframes fur-hop{0%{transform:translateY(var(--y)) rotate(var(--r)) scale(.7,.5)}45%{transform:translateY(-.22em) rotate(calc(var(--r) * -1.6)) scale(1.08,1.16)}100%{transform:translateY(var(--y)) rotate(var(--r)) scale(var(--s))}}

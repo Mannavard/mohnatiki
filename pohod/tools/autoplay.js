@@ -19,7 +19,7 @@ async function autoplay({ skill = 1, hints = true, stopAt = 0, leave = false, li
   while (g.lvl < 6 && Date.now() < until) {
     if (leave && g.home()) break; // дошли, но экран «Дома» ещё не показан
     if (stopAt && g.lvl === stopAt && g.d.type != null) break;
-    if (g.d.type == null) { const b = q('.can'); b.click(); log.push(g.lvl + ': ' + q('h2').textContent); }
+    if (g.d.type == null) { if (q('dialog.card').open) q('dialog.card .go').click(); else { const all = document.querySelectorAll('.trail button.can'); all[Math.random() * all.length | 0].click(); log.push(g.lvl + ': ' + q('dialog.card h2').textContent); q('dialog.card .go').click(); } }
     else if (g.d.over) q('.win .go')?.click();
     else { if (hints) for (const h of World.HEROES) if (Math.random() < .15 && g.canHint(h.id)) { press('hint:' + h.id); log.push(q('.told')?.textContent.trim()); } press(Math.random() < skill || g.d.type === T.holes ? right() : 'sel:' + g.d.wait[Math.random() * g.d.wait.length | 0]); }
     await wait(60);
