@@ -51,13 +51,7 @@ const Town = (() => {
     if (why(s, plot, id)) return false; const t = shelf(s), b = T.build(id);
     s.socks -= price(s, b); t.site = { b: id, plot, need: work(s, b), done: 0, last: now, owed: 0 }; t.folk = crew(s); t.twins = twins(s); W.count(s, 'builds', 1, W.today(new Date(now))); return true;
   }
-  // Сколько работы прибавилось к моменту now. live: сколько мс игра была открыта с прошлого раза (по часам, которые не переводят).
-  // Часы ушли назад: записываем долг. Пока он не отдан, засчитываем только время при открытой игре, поэтому туда-сюда ничего не дарит, но и не замирает.
-  function clock(q, now, live) {
-    if (q.last == null) return { add: 0, owed: 0 };
-    const dt = now - q.last; if (dt < 0) return { add: num(live), owed: q.owed - dt + num(live) };
-    const add = q.owed ? Math.min(dt, Math.max(num(live), dt - q.owed)) : dt; return { add, owed: Math.max(0, q.owed - (dt - add)) };
-  }
+  const { clock } = W; // сколько времени засчитать, если часы переводили: world.js
   // Довести стройку до now. Ответ: события { t: 'folk', n, saved, fit }, { t: 'twins', n, saved } и { t: 'done', b, plot, land }
   function tick(s, now, live = 0) {
     const t = shelf(s), q = t.site, n = crew(s), again = twins(s) - t.twins, out = []; t.twins += again;

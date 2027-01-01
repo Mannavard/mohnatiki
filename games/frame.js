@@ -11,7 +11,7 @@ function Frame(game) {
     <div id="stat" class="pill"></div><div id="way" aria-hidden="true"><i></i></div><div id="purse" data-sock><img src="${pic('🧦')}" alt="Носки"><b></b></div><button id="mute" class="chip" type="button" aria-label="Звук"></button></header>
     <section id="home"><h1><span data-fur>${first}</span>${rest.length ? `<span class="sub">${rest.join(' ')}</span>` : ''}</h1>
       <p id="cast" aria-hidden="true">${World.HEROES.map(h => `<span>${game.prop || ''}<img src="${monURL(h.m)}" alt=""></span>`).join('')}</p>
-      <div id="kinds" role="group" aria-label="Что играем"></div><p id="record"></p><div class="acts"><button id="begin" class="go" type="button">${game.begin || 'Начать'}</button></div><div id="help">${Show.button('how')}${game.setup ? `<button id="setup" type="button">${game.setup.name}</button>` : ''}</div><div class="sr"><p>${game.lead}</p><ul>${World.HEROES.map((h, i) => `<li>${h.name}. ${game.trio[i]}</li>`).join('')}</ul><p>${game.keys}</p></div></section>
+      <div id="kinds" role="group" aria-label="Что играем"></div><p id="record"></p><div class="acts"><button id="begin" class="go" type="button">${game.begin || 'Начать'}</button></div><div id="help"><button id="meal" type="button" hidden></button>${Show.button('how')}${game.setup ? `<button id="setup" type="button">${game.setup.name}</button>` : ''}</div><div class="sr"><p>${game.lead}</p><ul>${World.HEROES.map((h, i) => `<li>${h.name}. ${game.trio[i]}</li>`).join('')}</ul><p>${game.keys}</p></div></section>
     <div id="count" aria-hidden="true" hidden></div><div id="veil" class="veil" hidden><section id="sheet" class="panel window" role="dialog" aria-modal="true" aria-labelledby="st"></section></div>`;
   body.append(top);
 
@@ -22,13 +22,16 @@ function Frame(game) {
   const sound = () => { const off = mine().mute; $('mute').innerHTML = `<img src="${pic(off ? '🔇' : '🔊')}" alt="">`; $('mute').setAttribute('aria-pressed', off); game.sound?.(!off); };
   const flip = () => { db.change(() => { const g = mine(); g.mute = !g.mute; }); sound(); };
   function home() {
+    meal.draw();
     clearInterval(timer); $('count').hidden = true; round = null; setMode('home'); shut(); put($('purse').lastChild, db.s.socks.toLocaleString('ru'));
     $('kinds').hidden = kinds.length < 2; const at = kinds.indexOf(kind), side = d => { const k = kinds[(at + d + kinds.length) % kinds.length]; return `<button type="button" class="back ${d > 0 ? 'fwd' : ''}" data-kind="${k.id}" data-d="${d}" aria-label="${d > 0 ? 'Следующая' : 'Предыдущая'}: ${k.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>`; };
     $('kinds').innerHTML = side(-1) + `<b aria-live="polite">${kind.name}</b>` + side(1);
     const left = Purse.toBell(db, game.id), town = [left === 0 ? 'Будильник звенит: эта партия вдвое дороже' : left ? `До звонка будильника: ${plural(left, ['партия', 'партии', 'партий'])}` : '', World.perk(db.s, 'tv') ? 'Зрители уже сели' : ''].filter(Boolean).join('. ');
     put($('record'), (db.saved ? best(kind) ? `Рекорд: ${game.score(best(kind))}` : '' : 'Браузер не даёт сохранять: носки пропадут, когда закроешь страницу') + (town ? (best(kind) || !db.saved ? '. ' : '') + town : '')); $('record').hidden = !$('record').textContent;
   }
-  function begin(show) { F.teach = show === true; hints.did(game.id + '.begin'); clearInterval(timer); $('count').hidden = true; shut(); round = Purse.roundId(); bell = Purse.toBell(db, game.id) === 0; boost = Purse.boost(Purse.levels(db.s)) * (bell ? Purse.BELL_MUL : 1); setMode('play'); F.hud('', 0, 0); $('begin').blur(); game.start(kind.id, Purse.levels(db.s)); }
+  // Съесть миску за эту партию. Один номер ест один раз. game.late: партия начинается не сразу (распевка), тогда F.eat() зовёт сама игра. Не хватило: назад на заставку
+  function eat() { if (meal.pay(game.id + ':' + round)) return true; round = null; if (mode !== 'home') home(); return false; }
+  function begin(show) { if (mode === 'play' || mode === 'count') return; /* второй клик вдогонку вторую партию не начинает */ if (!meal.can()) return meal.open(); F.teach = show === true; hints.did(game.id + '.begin'); clearInterval(timer); $('count').hidden = true; shut(); round = Purse.roundId(); if (!game.late && !eat()) return; bell = Purse.toBell(db, game.id) === 0; boost = Purse.boost(Purse.levels(db.s)) * (bell ? Purse.BELL_MUL : 1); setMode('play'); F.hud('', 0, 0); $('begin').blur(); game.start(kind.id, Purse.levels(db.s)); }
   function pause() {
     if (mode !== 'play' && mode !== 'count') return; $('sheet').classList.remove('party'); clearInterval(timer); $('count').hidden = true; setMode('pause'); game.pause?.();
     sheet(`<h2 id="st">Пауза</h2><p>${game.rest || 'Мохнатики замерли и делают вид, что так и стояли.'}</p><div class="acts"><button class="go" type="button" data-a="resume">Дальше</button><button type="button" data-a="again">Сначала</button>${game.replay ? Show.button('bshow') : ''}<button type="button" data-a="mute">${mine().mute ? 'Включить звук' : 'Выключить звук'}</button>${town}</div><p><small>Если уйти сейчас, носки за эту партию не дадут.</small></p>`);
@@ -49,7 +52,9 @@ function Frame(game) {
       <div class="acts"><button class="go" type="button" data-a="again">Ещё раз</button><button type="button" data-a="home">${kinds.length > 1 ? 'Выбрать другое' : 'К началу'}</button>${town}</div>`, 700); FurText.all($('sheet'));
     Reel.put($('extra'), { db, what: 'round', id: round, done: () => put($('purse').lastChild, db.s.socks.toLocaleString('ru')) });
   }
+  const meal = EnergyView.start({ db, el: $('meal'), todo: () => ({ text: 'В город', go: () => document.querySelector('#tohub').click() }) });
   const F = {
+    eat,
     // Вторая попытка посреди партии: предложить в элементе box. Один раз за партию
     again: (box, o) => { db.change(s => Bonus.slip(s, 'again', round)); return Reel.put(box, { db, what: 'again', id: round, ...o }); },
     db, mode, sheet, shut, home, pause, plural, mine, finish, save: fn => db.change(() => fn(mine())),
@@ -70,7 +75,7 @@ function Frame(game) {
   addEventListener('storage', () => { db.reload(); if (mode === 'home' && $('veil').hidden) home(); });
   addEventListener('pageshow', e => { if (e.persisted) { db.reload(); if (mode === 'home') home(); } });
   // Подсказки показом: на заставке палец на кнопке, в игре сцены даёт сама игра. teach: игрок нажал «?», показать даже то, что он умеет
-  const hints = F.hints = Show.start({ db, scenes: () => mode === 'home' ? [{ key: game.id + '.begin', beats: [{ tap: '#begin' }], wait: 2 }] : mode === 'play' ? game.scenes?.() || [] : [], busy: () => !$('veil').hidden || mode === 'play' && !!game.busy?.() });
+  const hints = F.hints = Show.start({ db, scenes: () => mode === 'home' ? [{ key: game.id + '.begin', beats: [{ tap: '#begin' }], wait: 2 }] : mode === 'play' ? game.scenes?.() || [] : [], busy: () => meal.on || !$('veil').hidden || mode === 'play' && !!game.busy?.() });
   Frame.now = F; // для проверок из консоли
   setTimeout(() => { sound(); home(); FurText.all(); }); // сначала игра досоздаёт своё
   return F;

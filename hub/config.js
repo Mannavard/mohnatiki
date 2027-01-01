@@ -89,6 +89,8 @@ const TOWN = (() => {
   const EDGES = ['a c', 'c b', 'a d', 'd b', 'a i', 'i d0', 'c g', 'g a', 'g h', 'c d1', 'b j', 'j d2', 'i w1', 'w1 w2', 'w2 d4', 'w2 w3', 'd4 w3', 'w3 d3', 'j e1', 'e1 e2', 'e2 d5', 'd5 e3', 'e3 d6', 'h n1', 'n1 n2', 'n1 d7', 'n2 d8', 'n2 d7', 'in0 in1', 'in1 d', 'in1 b', 'd s1', 's1 s2', 's2 s3', 's3 d9'].map(e => e.split(' '));
   const GATE = 'in0'; // отсюда, с ковра, по трапу приходят новенькие
   const BRIDGES = { west: ['w1', 'w2'], east: ['e1', 'e2'], north: ['h', 'n1'], south: ['s1', 's2'] };
-  return { CFG, BUILDS, WEAR, WORK, workOf, LANDS, PLOTS, FOOT, YARD, BASE, FIRE, FRIDGE, WRECK, BOATS, WAY, AWAY, GATE, NODES, EDGES, BRIDGES, build: id => BUILDS.find(b => b.id === id) };
+  // Носки, которые дома сушат сами: RATE в час, не больше чем за HOURS часов. FIRST: в самый первый раз корзины уже столько часов полные, чтобы было что забрать. За самое долгое отсутствие весь город даёт меньше, чем пара полётов
+  const TILL = { HOURS: 8, FIRST: 4, RATE: { box: 2, boot: 2, teapot: 2, yarn: 3, jar: 4, clock: 5, washer: 6, tv: 8, lamp: 10, samovar: 12 } };
+  return { CFG, TILL, BUILDS, WEAR, WORK, workOf, LANDS, PLOTS, FOOT, YARD, BASE, FIRE, FRIDGE, WRECK, BOATS, WAY, AWAY, GATE, NODES, EDGES, BRIDGES, build: id => BUILDS.find(b => b.id === id) };
 })();
 if (typeof module !== 'undefined') module.exports = TOWN;

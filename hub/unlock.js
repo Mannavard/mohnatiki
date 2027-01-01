@@ -14,19 +14,20 @@ const Unlock = (() => {
     const left = T.BUILDS.filter(b => b.open <= n && q?.b !== b.id && !h.some(x => x.b === b.id)).map(b => b.cost); return left.length > 0 && Math.min(...left) > num(s.socks);
   }
 
-  // when: пора ли. door: вещь ждёт нажатия, остальные просто появляются. at: на каком экране, без него в городе. is: открыто ли, если это знает кто-то другой. c: что знает только сам экран
+  // when: пора ли. door: вещь ждёт нажатия, остальные просто появляются. at: на каком экране, без него в городе. is: открыто ли, если это знает кто-то другой. late: появилось позже самих правил, старому сохранению его надо показать, а не считать знакомым. c: что знает только сам экран
   const LIST = [
     { id: 'divan', door: true, when: poor },                                        // первый дом уже строится, на второй нужны носки
     { id: 'purse', when: s => s.socks > 0 },                                        // кошелёк с нулём никому не нужен
     { id: 'heroes', when: s => Object.values(s.heroes || {}).some(x => x > 0) },    // герои с уровнями в шапке, на телефоне их нет
     { id: 'folk', when: s => folk(s) > 0 },
-    // шаг 11, дома сами копят носки: строка сюда, when: homes(s) >= 2
+    { id: 'till', late: true, when: s => homes(s) >= 2 },                            // дома сами сушат носки: till.js
     { id: 'help', when: s => homes(s) >= 2 }, { id: 'zoom', when: s => homes(s) >= 2 },
     // шаг 12, разведка: строка сюда, when: homes(s) >= 3. У похода тогда when: нашли следы, у корабля: нашла разведка
     { id: 'pohod', door: true, when: s => homes(s) >= 3 },
     { id: 'daily', door: true, when: s => folk(s) > 0 && open(s, 'divan') && open(s, 'pohod') }, // заданиям нужны три разных места
     { id: 'ship', is: s => s.ship?.found === true, when: s => homes(s) >= 3 && open(s, 'pohod') }, // приходит своей сценой, find.js
     { id: 'orkestr', door: true, when: s => homes(s) >= 4 },
+    { id: 'energy', late: true, when: s => homes(s) >= 4 && open(s, 'orkestr') }, // каша, world/energy.js. К этому дню игрок знает диван, поход и первую мини-игру, до неё партии бесплатны
     { id: 'institut', door: true, when: s => fitted(s) >= 1 && open(s, 'orkestr') },
     { id: 'monster', when: s => fitted(s) >= 1 && open(s, 'institut') },            // сам приход в monster.js, показывает его herald() в hub.js
     // экран дивана: своя очередь
@@ -37,7 +38,7 @@ const Unlock = (() => {
 
   // Сохранение до этих правил. Играл хоть немного: всё, что тогда было на экране, остаётся. Ничего не начал: идёт по порядку, как новичок
   const played = s => { const p = own(s, 'pohod'), t = isObj(s.total) ? s.total : {}; return houses(s).length > 0 || !!site(s) || flights(s) > 0 || folk(s) > 0 || num(t.trips) + num(t.games) > 0 || len(p.done) + len(p.camp) + num(p.home) > 0 || isObj(p.road) || num(own(s, 'orkestr').rounds) + num(own(s, 'institut').rounds) > 0; };
-  const before = (s, id) => id === 'monster' ? ['here', 'friend'].includes(s.monster?.st) || houses(s).length >= 3 : played(s); // Ужасий раньше приходил к третьему дому
+  const before = (s, id) => row(id).late ? false : id === 'monster' ? ['here', 'friend'].includes(s.monster?.st) || houses(s).length >= 3 : played(s); // Ужасий раньше приходил к третьему дому
   const has = s => isObj(s.open) && isObj(s.open.on);
   function open(s, id) { const r = row(id); if (!r) return open(s, 'orkestr'); /* незнакомая мини-игра живёт за тем же зубом */ if (r.is) return r.is(s); return lap(s) || (has(s) ? s.open.on[id] > 0 : before(s, id)); }
   // Завести полку: один раз, при входе в город или в игру. Битое чинит

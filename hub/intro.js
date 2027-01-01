@@ -2,7 +2,7 @@
 // Отметка лежит в общем сохранении: s.space.intro = 2. Единица осталась от первой версии, где корабль падал прямо у города: таким показываем новую, только если корабля у них теперь нет.
 // Полка space переживает отлёт, поэтому на новой планете сцена сама не повторится.
 const Intro = (() => {
-  const SEEN = 2, HOMES = 3, LATEST = 5, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o); // LATEST: версия мира, которую умеет эта игра. Мир новее открыт только для чтения, отметку в него не записать
+  const SEEN = 2, HOMES = 3, LATEST = 6, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o); // LATEST: версия мира, которую умеет эта игра. Мир новее открыт только для чтения, отметку в него не записать
   // Корабль уже при городе. То же правило, что Ship.found, только по сырому сохранению: тест следит, чтобы они не разошлись
   const some = a => Array.isArray(a) && a.length > 0, aboard = s => { const h = isObj(s.ship) ? s.ship : {}; return h.found === true || h.woke > 0 || h.cots > 0 || some(h.up) || some(h.parts) || isObj(h.work) || h.found !== false && (some(s.space?.worlds) || isObj(s.town) && Array.isArray(s.town.built) && s.town.built.length >= HOMES); };
   const need = s => !(isObj(s) && isObj(s.space) && (s.space.intro >= SEEN || s.space.intro === 1 && aboard(s)));

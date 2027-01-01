@@ -13,7 +13,7 @@ const Shown = (() => {
     'city.part': [1, mended], 'city.mend': [1, mended], 'city.fit': [1, s => list(s.ship?.parts) > 0],
     'city.divan': [1, s => flights(s) > 0], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0], 'city.more': [1, s => rounds(s, 'institut') > 0],
     'city.open': [1, s => built(s) > 1], 'city.site': [1, s => built(s) > 2], 'city.ask': [1, s => built(s) > 2], 'city.cut': [1, s => built(s) > 3],
-    'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],
+    'city.till': [1, () => false], 'city.meal': [1, () => false], 'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],
     'city.army': [1, s => s.monster?.st === 'friend'], 'city.tickle': [1, s => s.monster?.st === 'friend'],
     'city.pals': [1, () => false], 'city.ears': [1, s => total(s, 'swaps') > 0], 'city.parcel': [1, s => total(s, 'parcels') > 0], // чудеса: hub/wonder.js
     'divan.pull': [2, s => flights(s) > 1], 'divan.dive': [2, s => flights(s) > 2], 'divan.kasha': [1, s => total(s, 'kasha') > 0 || flights(s) > 2],

@@ -2,10 +2,10 @@
 // camp: кто ждёт в лагере (ключи). Пока отряд в пути, он тоже записан здесь: закрыл страницу, никто не потерялся.
 // home: сколько всего дошло за все походы. last: кто дошёл в последнем. done: номера засчитанных походов.
 // gone: seed похода, начатого на прошлой планете. Дошли в забытой вкладке уже после отлёта: эти остались там.
-// road: карта незаконченного похода, { seed, took: [узлы, где носки уже забрали] }. Закрыл страницу посреди пути: карта та же, второй раз носки не дают.
+// road: карта незаконченного похода, { seed, took: [узлы, где носки уже забрали], paid: каша за неё съедена }. Закрыл страницу посреди пути: карта та же, второй раз носки не дают.
 const Camp = (() => {
   const W = typeof World !== 'undefined' ? World : require('../../world/world.js');
-  const KEEP = 50, isKey = k => /^[0-2]{4}$/.test(k), list = a => Array.isArray(a) ? a.filter(isKey) : [];
+  const E = () => typeof Energy !== 'undefined' ? Energy : require('../../world/energy.js'), KEEP = 50, isKey = k => /^[0-2]{4}$/.test(k), list = a => Array.isArray(a) ? a.filter(isKey) : [];
   function shelf(s) {
     const o = s.games.pohod, g = s.games.pohod = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
     g.camp = list(g.camp); g.last = list(g.last); g.done = Array.isArray(g.done) ? g.done : []; g.home = g.home > 0 ? Math.floor(g.home) : 0;
@@ -17,6 +17,8 @@ const Camp = (() => {
   // Отряд вышел: новички (не из лагеря) записываются в лагерь, чтобы не пропасть по дороге
   const start = (s, party) => { shelf(s).camp.push(...party.filter(m => !m.c).map(W.toKey)); };
   const road = s => shelf(s).road ??= { seed: Math.random() * 2 ** 31 | 0, took: [] };
+  // Выйти в поход: партия это одна карта. За начатую уже заплачено (road.paid), поэтому вернуться на неё можно сколько угодно раз. Не хватило каши: карты нет
+  function pay(s, now, live) { const r = shelf(s).road; if (r?.paid === true) return { ok: true, again: true }; const seed = r ? r.seed : Math.random() * 2 ** 31 | 0, q = E().spend(s, 'pohod:' + seed, now, live); if (q.ok) Object.assign(road(s), { seed, paid: true }); return q; }
   // Носки с лёгкого узла. Ответ: сколько дали. null: тут уже забирали или этот поход закончен в другой вкладке
   function take(s, seed, id, n) {
     const r = shelf(s).road; if (!r || r.seed !== seed || r.took.includes(id)) return null;
@@ -37,6 +39,6 @@ const Camp = (() => {
   function late(s, g, party, n) { // кто остаётся в лагере, когда дошедшие ушли
     const left = [...g.camp]; for (const m of party) { const i = left.indexOf(W.toKey(m)); if (i >= 0) left.splice(i, 1); } const out = []; while (left.length && out.length < n) { const i = Math.max(0, left.findIndex(k => !W.has(s, k) && !out.includes(k))); out.push(...left.splice(i, 1)); } return out;
   }
-  return { shelf, tripId, camp, road, loot, tea, take, start, arrive };
+  return { shelf, tripId, camp, road, loot, tea, take, pay, start, arrive };
 })();
 if (typeof module !== 'undefined') module.exports = Camp;

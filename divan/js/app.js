@@ -14,12 +14,13 @@ const homeAt = () => CFG.HOME + mine().wins * CFG.HOME_STEP;
 const pic = k => svgURL(ICON[k]), any = a => a[Math.floor(Math.random() * a.length)];
 const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };
 
+const meal = EnergyView.start({ db, el: $('meal'), todo: () => ({ text: 'В город', go: () => { location.href = '../index.html'; } }) }); // каша: полёт стоит миску
 let f, mode = 'home', sinceEnd = 0, stop = 0, sockN = 0, drag = null, acc = 0, last = 0, bestShown = false;
 const v = { t: 0, guests: [], kick: 0, rot: 0, spin: 0, sq: 0, sqv: 0, pull: false, dots: null, crew: START, best: 0, busy: false };
 
 function setMode(m) { mode = body.dataset.mode = m; $('socks').dataset.sock = m === 'home' ? '' : 'bare'; $('socks').hidden = m === 'home' && !world().socks; /* ноль не показываем */ } // в полёте верёвки нет, носок лежит у кнопок
 function ready() {
-  const sv = mine(); f = new Flight({ team: team(), up: sv.up, home: homeAt(), seed: Math.random() * 2 ** 32, known: new Set(world().residents.map(r => r.k)), perks: perks() });
+  const sv = mine(); f = new Flight({ team: team(), up: sv.up, home: homeAt(), seed: Math.random() * 2 ** 32, known: new Set(world().residents.map(r => r.k)), perks: perks() }); f.id = 'divan:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); meal.draw(); // f.id: за полёт съедаем одну миску, сколько раз ни нажми
   v.guests = [sv.guest, two() && sv.guest2].filter(Boolean).map(World.toMon); v.kick = 0; v.best = sv.best; v.rot = v.spin = v.sq = v.sqv = 0; v.pull = true; v.dots = null; v.busy = false; acc = 0; sockN = 0; bestShown = false; parts = []; pops = [];
   setMode('home'); $('home').classList.remove('aim'); follow(f, 0, 'snap');
   sprout(); const q = sv.flights > 0 && QUESTS[sv.quest]; $('quest').hidden = !q; /* в самый первый раз только рогатка */ if (q) $('quest').innerHTML = `<span class="sr">${q.t}, награда: ${q.pay} носков</span><span aria-hidden="true"><img src="${q.i === 'mon' ? monURL([1, 2, 1, 0]) : pic(q.i)}" alt=""><b>${q.s}</b><i>+${q.pay}</i><img class="pay" src="${pic('🧦')}" alt=""></span>`;
@@ -43,7 +44,7 @@ function aimAt(ang, p) {
   if (p < CFG.PULL_MIN) { v.dots = null; return; }
   const [vx, vy] = launchVel(f.st, ang, p); v.dots = []; const gr = CFG.G * f.st.grav; for (let i = 1; i < 60; i++) { const t = i * .12, y = f.y + vy * t - gr * t * t / 2; if (y < 0) break; v.dots.push([f.x + vx * t, y]); }
 }
-function go() { hints.did('divan.pull'); f.launch(...aim); v.dots = null; v.pull = false; v.busy = true; setMode('fly'); Snd.init(); hud(); $('cv').focus?.(); }
+function go() { if (!meal.pay(f.id)) return unaim(); hints.did('divan.pull'); f.launch(...aim); v.dots = null; v.pull = false; v.busy = true; setMode('fly'); Snd.init(); hud(); $('cv').focus?.(); }
 // Показ вместо слов: палец оттягивает настоящий диван, в полёте жмёт кнопки. Когда и кому показывать, решает style/show.js
 const DEMO = { ang: 38, p: .8 }, DROP = '<span class="sh-drop"><svg viewBox="0 0 48 40"><path d="M24 4V32M9 19L24 34L39 19"/></svg></span>';
 function tug({ hand: h, still }) { // диван подаётся под призрачным пальцем, прицел игрока не трогаем
@@ -61,7 +62,7 @@ function scenes() {
   const NEW = { shop: { key: 'divan.shop', tag: 'new', beats: [{ tap: '#bshop' }], wait: 1.2 }, crew: { key: 'divan.crew', tag: 'new', beats: [{ tap: '#bcrew' }], wait: 1.2 } }[Unlock.pending(world(), 'divan')];
   return [NEW, PULL, Unlock.open(world(), 'shop') && !poor && { key: 'divan.shop', beats: [{ tap: '#bshop' }], wait: 2 }, Unlock.open(world(), 'crew') && alone && { key: 'divan.crew', beats: [{ tap: '#bcrew' }], wait: 3 }];
 }
-const hints = Show.start({ db, scenes, busy: () => !!drag || mode === 'home' && $('home').classList.contains('aim') && !v.demo }); $('again').onclick = () => hints.replay();
+const hints = Show.start({ db, scenes, busy: () => meal.on || !!drag || mode === 'home' && $('home').classList.contains('aim') && !v.demo }); $('again').onclick = () => hints.replay();
 function unaim() { f.x = 0; f.y = CFG.START_Y; v.rot = 0; v.dots = null; $('home').classList.remove('aim'); }
 cv.addEventListener('pointerdown', e => {
   Snd.init(); if (mode === 'home') { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tick: 0 }; cv.setPointerCapture(e.pointerId); $('home').classList.add('aim'); }

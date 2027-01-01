@@ -11,7 +11,7 @@ let FALL = 1.75, sheet, con = null, clock = new Clock(), t0 = 0, now = 0, tail =
 const act = H.map(() => ({ hop: 0, puff: 0, sad: 0, down: 0 })); let heat = 0;
 
 const F = Frame({
-  id: 'orkestr', title: 'Оркестр носовых труб', begin: 'Дунуть', prop: GAMES.find(g => g.id === 'orkestr').icon, kinds: SONGS, score: n => n + '%',
+  id: 'orkestr', late: true /* сначала распевка: каша за неё не берётся */, title: 'Оркестр носовых труб', begin: 'Дунуть', prop: GAMES.find(g => g.id === 'orkestr').icon, kinds: SONGS, score: n => n + '%',
   lead: 'Ноты падают прямо в носы. Нажимай, когда нота долетела до раструба.',
   trio: ['Левая рука. Тянет макаронину: держи до конца. Его каша залепляет промахи.', 'Правая рука. Нюхает горошины. Попал точно, и комбо растёт вдвое быстрее.', 'Обе руки разом. Ловит яичницу и находит в ней носки.'],
   keys: 'Клавиши: F и J или стрелки, пробел за всех сразу. Мышью: жми куда угодно.',
@@ -20,6 +20,7 @@ const F = Frame({
   sound: on => Snd.set(on), scenes: ask,
   start(id, levels) { const todo = KIND.filter(k => F.teach || !F.hints.knows('orkestr.' + k)); if (todo.length) warmUp(todo, () => this.song(id, levels)); else this.song(id, levels); },
   song(id, levels) {
+    if (!F.eat()) return;
     warm = null; layout(); knock = null; const song = SONGS.find(s => s.id === id); sheet = song.seed === null ? fresh(song, Math.random) : score(song); con = new Concert({ sheet, levels, boost: F.boost }); S.clear(); tail = 0; heat = 0; moved = false; act.forEach(a => { a.hop = a.puff = a.sad = a.down = 0; }); touches.clear();
     const all = F.db.s.residents.map(r => r.k).filter(k => !H.some(m => m.join('') === k)).sort(() => Math.random() - .5); folk = Array.from({ length: 9 }, (_, i) => all.length ? World.toMon(all[i % all.length]) : [i % 3, (i + 1) % 3, 1, 0]);
     Snd.stop(); Snd.init(); Snd.hold(false); clock.off = null; startRaw = null; t0 = Snd.play(sheet, .35); lag = Snd.auto() + F.mine().delay / 1000;

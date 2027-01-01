@@ -11,7 +11,7 @@ module.exports = {
     const text = save(W.fresh()); assert.equal(open({ text, fresh: false }), 'story'); assert.equal(open({ text, game: true }), null); assert.equal(open({ text, store: false, fresh: false }), null, 'память не работает: не крутим при каждом возврате'); assert.equal(open({ store: false }), 'story');
   },
   'вступление: битые, старые и чужие сохранения не мешают'() {
-    for (const text of ['', '{', 'null', '[]', '7', '{"v":1}', '{"v":4,"town":{"built":[]}}', '{"v":5,"space":null}', '{"v":5,"space":[]}']) assert.equal(open({ text }), 'story', text); assert.equal(open({ text: '{"v":6}' }), 'splash', 'мир новее не записать'); assert.equal(I.LATEST, W.VERSION, 'подняли версию мира: поправь LATEST в intro.js');
+    for (const text of ['', '{', 'null', '[]', '7', '{"v":1}', '{"v":4,"town":{"built":[]}}', '{"v":5,"space":null}', '{"v":5,"space":[]}', '{"v":6,"energy":{}}']) assert.equal(open({ text }), 'story', text); assert.equal(open({ text: '{"v":7}' }), 'splash', 'мир новее не записать'); assert.equal(I.LATEST, W.VERSION, 'подняли версию мира: поправь LATEST в intro.js');
     for (const space of [undefined, null, [], 5]) { const s = { space }; assert(I.done(s)); assert(!I.need(s)); }
   },
   'вступление: отметка переживает запись, открытие и отлёт'() {

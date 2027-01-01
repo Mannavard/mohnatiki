@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Абсурдная аркада на дальность полёта: диван с мохнатыми зверьками запускают из рогатки через огромную бабушкину квартиру. Игрок тянет рогатку, точно плюхается на бананы, ванны и вулканы каши, собирает носки, прокачивает диван и подбирает 81 вид мохнатиков. Похоже на Learn to Fly и Burrito Bison.">
 <link rel="stylesheet" href="../style/look.css">
 <link rel="stylesheet" href="../style/kit.css">
+<link rel="stylesheet" href="../world/energy.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-mode="home">
@@ -22,7 +23,7 @@
 <div id="fxbar" hidden><b id="fxname"></b><span><i id="fxfill"></i></span></div>
 <section id="home">
   <h1 class="sr">Диван летит домой</h1>
-  <p id="quest"></p>
+  <div id="top"><button id="meal" type="button" hidden></button><p id="quest"></p></div>
   <p id="help" hidden></p>
   <p class="sr">Оттяни диван назад и отпусти</p>
   <div class="kface"><nav><button id="bcrew" type="button"><img alt="">Экипаж</button><button id="bshop" type="button"><img alt="">Мастерская</button></nav></div>
@@ -35,12 +36,15 @@
 <script src="../world/world.js"></script>
 <script src="../hub/unlock.js"></script>
 <script>Unlock.enter('divan', '../index.html')</script>
+<script src="../world/energy-config.js"></script>
+<script src="../world/energy.js"></script>
 <script src="../world/shown.js"></script>
 <script src="../world/mon.js"></script>
 <script src="../world/bonus.js"></script>
 <script src="../world/reel.js"></script>
 <script src="../style/blob.js"></script>
 <script src="../style/kit.js"></script>
+<script src="../world/energy-view.js"></script>
 <script src="../style/show.js"></script>
 <script src="js/config.js"></script>
 <script src="js/icons.js"></script>

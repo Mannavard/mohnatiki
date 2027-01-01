@@ -39,18 +39,19 @@ const EASY={
   event:['Чудо','Заглянуть за дверь. Что там, не знает даже бабушка.',['Пылесос чихнул и отдал всё, что съел за зиму','Кот обменял носки на чесание за ухом','Чайник сказал «спасибо» и выдал сдачу носками','Там прошлогодний Новый год. Подарки ещё не разобрали'],['Там моль. Она уже поужинала, но вам рада','Там зеркало. Мохнатики себе понравились и пошли дальше','Там ничего. Но очень красивое']],
 };
 
+const meal=EnergyView.start({db,el:tools.insertBefore(document.createElement('button'),hud),todo:()=>({text:'В город',go:()=>act('home')})}); // каша: одна карта стоит миску
 let hints=null; // показ: teach.js решает, что и когда
 let tab='',quiet=null,shown,trip='',came=null,stood=null; // stood: где герои стояли на карте. trip: номер похода, came: кто дошёл, как это записал общий мир
 const refill=()=>{if(!game.lvl){db.reload();game.camp=Camp.camp(db.s)}};
 function act(a){
   const [k,x]=a.split(':');quiet=null;
-  const t0=game.d.type,n0=game.d.done?.length||0;if(k==='play')hints?.did('pohod.play');
+  const t0=game.d.type,n0=game.d.done?.length||0;if(k==='play'&&meal.can())hints?.did('pohod.play');
   if(k==='home'){if(inHub)parent.postMessage('mohnatiki:home','*');else location.href='../index.html';return}
   if(k==='vil'){if(moved())show(`${mon([1,2,1,2])}<h2>Тут пусто</h2><p>Додики переехали в город. Свет выключили, тапки забыли.</p><div class="row">${btn('stay','Понятно','go')}</div>`,'Старая деревня');else village();return}
   if(k==='ed')tab=tab?'':'ed';
   else if(k==='hint'){const h=game.hint(x);if(!h)quiet=x;else if(h.say==='again')game.d.show=true;if(h)hints?.did('pohod.guide')}
   else{
-    if(k==='play'){refill();game.seed=db.change(Camp.road).seed}
+    if(k==='play'){if(game.lvl)return;if(!meal.pay('',Camp.pay))return;refill();game.seed=db.change(Camp.road).seed}
     game.act(a);
     if(k==='node'){hints?.did('pohod.node');hints?.did('pohod.go')}
     if((k==='sel'||k==='hole')&&t0!=null&&(t0===1||game.d.done.length>n0))hints?.did('trial.'+t0);
@@ -60,7 +61,7 @@ function act(a){
     const home=game.home();
     if(home&&!came){came=db.change(s=>Camp.arrive(s,trip,home,game.seed))||[];if(!moved())V.pop+=home.length*10;V.energy+=home.length;vsave()}
   }
-  draw();
+  draw();meal.draw();
   if(k==='node'&&game.find&&game.find.id===+x)found(game.find);
 }
 
@@ -151,7 +152,7 @@ const press=e=>{if(e.target.closest('#again')){hints?.replay();return}
   const was={l:g.lvl,p:g.party.length,n:g.d.done?.length||0,h:g.d.lives};
   const r=b.getBoundingClientRect(),x=e.clientX||r.x+r.width/2||innerWidth/2,y=e.clientY||r.y+r.height/2||innerHeight/2;
   act(a);
-  if(a==='home')return;
+  if(a==='home'||meal.on)return;
   if(a.startsWith('hint')){tone(quiet?[330,262]:[523,784,1047]);return}
   const {lvl,party,d}=g,n=d.done?.length||0;
   if(lvl!=was.l){if(!lvl||!was.l)combo=0;if(lvl==6&&!party.length)shame(2);else if(lvl&&was.h!==0){stars+=25;if(lvl<6)shout(lvl===1?'ПОШЛИ! 🚀':'ДАЛЬШЕ! 🚀');tone([523,784])}}
@@ -169,4 +170,4 @@ card.onclose=()=>app.querySelector('.trail button.can')?.focus({preventScroll:tr
 addEventListener('resize',()=>{const el=onMap()&&app.querySelector('.trail');if(!el||el.clientWidth===el.layout.W&&trailBig(el)===el.layout.big)return;trailMap(game,el);trailScroll(el,true)}); // повернули телефон
 addEventListener('storage',e=>{if(e.key===World.KEY&&!game.lvl&&!el){refill();draw()}});
 draw();
-hints=Show.start({db,scenes:()=>teach.scenes(game),busy:()=>!!el||!!document.querySelector('.win')});
+hints=Show.start({db,scenes:()=>teach.scenes(game),busy:()=>meal.on||!!el||!!document.querySelector('.win')});

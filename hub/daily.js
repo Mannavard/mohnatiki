@@ -1,18 +1,18 @@
-// Каждый день: три задания, сундук, календарь, подарок за отсутствие. Ни DOM, ни картинок, время и дата приходят снаружи.
+// Каждый день: три задания, сундук, календарь. Ни DOM, ни картинок, время и дата приходят снаружи.
 // Лежит в мире: s.daily. Меняется только внутри db.change(), награда и отметка о ней пишутся одной правкой.
 // date: день, за который висит набор. clock: какую дату часы показывали в прошлый раз. used: даты, которые уже что-то подарили или были пройдены назад.
 // set: [{ id, n, base }], base: сколько было в вечном счётчике, когда задание появилось. chest: сундук за этот день открыт. due: сундуки прошлых дней, которые не успели открыть.
 // cal: сколько подарков календаря забрано за всё время, calDate: за какой день забран последний.
-// seen: часы, когда город видели в последний раз, top: самое позднее время, за которое уже дарили. gift: { ms, who, why } ждёт, пока заберут.
+// gift: { ms, who, why }: подарок за отсутствие из прошлых версий. Новых не бывает, за это время дома сами сушат носки (till.js), а лежащий можно забрать.
 // told: о скольких выполненных заданиях город уже сказал. shown: день, когда окно открывалось само.
 const Daily = (() => {
   const D = typeof DAILY !== 'undefined' ? DAILY : require('./daily-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), R = typeof Town !== 'undefined' ? Town : require('./rules.js'), T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js');
-  const { CFG, DAYS } = D, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), int = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, time = v => Number.isFinite(v) ? v : null, isDate = v => typeof v === 'string' && /^\d{4,}-\d\d-\d\d$/.test(v);
+  const { CFG, DAYS } = D, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), int = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, isDate = v => typeof v === 'string' && /^\d{4,}-\d\d-\d\d$/.test(v);
   function shelf(s) { // чинит битое, лишнего не выдумывает
     const d = s.daily = isObj(s.daily) ? s.daily : {}; for (const k of ['date', 'clock', 'calDate', 'shown']) if (!isDate(d[k])) d[k] = '';
     d.used = (Array.isArray(d.used) ? d.used : []).filter(isDate); if (d.date && !d.used.includes(d.date)) d.used.push(d.date);
     d.set = (Array.isArray(d.set) ? d.set : []).filter(q => isObj(q) && D.task(q.id) && int(q.n) && Number.isFinite(q.base)); if (d.set.length !== CFG.TASKS) d.set = []; // битый набор turn() соберёт заново, отметки о наградах останутся
-    d.chest = d.chest === true; for (const k of ['due', 'cal', 'told']) d[k] = int(d[k]); d.seen = time(d.seen); d.top = time(d.top);
+    d.chest = d.chest === true; for (const k of ['due', 'cal', 'told']) d[k] = int(d[k]);
     if (!isObj(d.gift) || !int(d.gift.ms) || !W.has(s, d.gift.who)) d.gift = null; else d.gift = { ms: Math.min(int(d.gift.ms), CFG.AWAY_MAX), who: d.gift.who, why: int(d.gift.why) % D.WHY.length };
     return d;
   }
@@ -47,18 +47,8 @@ const Daily = (() => {
   }
   // Переехали на другую планету. Записки про старый город снимаем, turn() повесит новые, когда встанет первый дом. Сундук за новый набор будет новый, а выполненный, но не открытый не пропадает. Подарок привезёт who
   function move(s, who) { if (!isObj(s.daily)) return; if (isObj(s.daily.gift)) s.daily.gift.who = who; const d = shelf(s); if (allDone(s) && !d.chest) d.due++; d.chest = false; d.set = []; d.told = 0; }
-  // Сколько времени игрока не было. now считается от 1970 года, поэтому ни часовой пояс, ни летнее время его не трогают
-  function away(s, now, isNew) {
-    const d = shelf(s), gap = d.seen == null ? 0 : now - d.seen, top = Math.max(d.top ?? now, d.seen ?? now); d.seen = now; d.top = Math.max(top, now);
-    if (gap < CFG.AWAY_MIN) return null; const ms = Math.min(gap, CFG.AWAY_MAX, now > top || !isNew ? now - top : gap); // часы ходили назад: за уже оплаченное время дарим не чаще раза в новый день
-    if (ms < CFG.AWAY_MIN) return null; const r = rng(d.date + Math.floor(now / 6e4)), folk = s.residents;
-    return d.gift = { ms: Math.min(CFG.AWAY_MAX, ms + (d.gift?.ms || 0)), who: folk[Math.floor(r() * folk.length)].k, why: Math.floor(r() * D.WHY.length) };
-  }
-  // Игрок в городе. Зовётся при входе и раз в минуту. Ответ: { day: новый день, gift: принесли подарок }
-  function visit(s, now, date, games) { if (!active(s)) return { day: false, gift: false }; const day = turn(s, date, games), gift = !!away(s, now, day); return { day, gift }; }
-
-  // Игрок уходит: с этой минуты считается отсутствие. Долгий пропуск здесь не трогаем, о нём расскажет visit()
-  function leave(s, now) { if (!active(s)) return; const d = shelf(s), gap = now - d.seen; if (d.seen != null && gap > 0 && gap < CFG.AWAY_MIN) { d.seen = now; d.top = Math.max(d.top ?? now, now); } }
+  // Игрок в городе. Зовётся при входе и раз в минуту. Ответ: { day: новый день }
+  const visit = (s, now, date, games) => ({ day: active(s) && turn(s, date, games) });
 
   // ---- награды: сколько лежит и забрать. Второй раз вернётся null ----
   const chestSocks = s => CFG.CHEST[tier(s)], giftSocks = s => { const g = shelf(s).gift; return g ? Math.max(1, Math.round(g.ms / 36e5 * CFG.PER_HOUR[tier(s)])) : 0; };
@@ -83,6 +73,6 @@ const Daily = (() => {
     const was = s.socks, gift = takeGift(s), cal = takeCal(s), chests = []; for (let c; c = openChest(s);) chests.push(c);
     return gift || cal || chests.length ? { gift, cal, chests, socks: s.socks - was } : null;
   }
-  return { shelf, active, tier, about, choose, move, tasks, allDone, visit, leave, ready, waiting, chestSocks, giftSocks, openChest, prize, week, takeCal, takeGift, takeAll };
+  return { shelf, active, tier, about, choose, move, tasks, allDone, visit, ready, waiting, chestSocks, giftSocks, openChest, prize, week, takeCal, takeGift, takeAll };
 })();
 if (typeof module !== 'undefined') module.exports = Daily;
