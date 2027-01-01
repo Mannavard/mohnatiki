@@ -1,0 +1,23 @@
+/* Поверх ui2.css: рот остаётся, вещи вокруг свои. Ни одной белой таблетки с обводкой. */
+#main{display:block}#kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:26px}.mid{text-align:center;margin:34px 0 12px;font-size:24px}#fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:16px 12px}#fonts h3{margin:0 0 6px;font-size:18px;text-align:center}#ctl button{white-space:nowrap;padding:3px 12px}
+.ph .skin{position:absolute;z-index:-1;overflow:visible;pointer-events:none}[data-skin]{position:relative;isolation:isolate}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hop{white-space:nowrap}.hop>span{display:inline-block}.ph .hop i{display:inline-block;transform:translateY(var(--y)) rotate(var(--r))}
+.ph :is(h2,.go3,.purse3,.folk3){font-family:var(--face),Rubik,sans-serif;font-weight:var(--fw)}.ph b{font-weight:inherit}.ph :is(.tooth,.loot){font-family:var(--text),Rubik,sans-serif;font-weight:700}.f-bitter :is(.tooth,.loot),.f-sofia :is(.tooth,.loot){font-weight:900!important}.f-shantell :is(.tooth,.loot){font-weight:800!important}.f-shantell .lower .tooth>b{letter-spacing:-.6px}
+.ph .beast h2{font-size:calc(29px*var(--fk))}.f-sofia .tooth>b{font-size:19px!important}.f-sofia .loot b{font-size:23px}
+
+/* верх */
+.top3{position:absolute;z-index:6;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:flex-start}.ph .x3{width:58px;height:62px;position:relative;transition:transform .08s}.x3 svg{display:block;width:100%}.ph .x3:active{transform:translateY(3px) rotate(-9deg) scale(.95)}
+.ph .folk3:active{transform:translateY(2px) scale(.96)}.ph :is(.purse3,.folk3){position:relative;isolation:isolate;display:flex;align-items:center;font-size:calc(23px*var(--fk));line-height:1;font-variant-numeric:tabular-nums}.purse3 [data-aim]{position:absolute;left:24px;top:26px}.purse3.hit{animation:hit3 .22s}@keyframes hit3{35%{transform:rotate(5deg) scaleY(1.06)}70%{transform:rotate(-4deg)}}
+/* верёвка */
+.rope{position:absolute;left:-14px;right:-14px;top:0;width:calc(100% + 28px);height:18px;z-index:-1}.sock3{height:68px;min-width:122px;margin-top:9px;padding:0 25px 14px 44px}.sock3 .peg{top:-14px;left:33px;rotate:-5deg}.sock3 .peg+.peg{left:auto;right:16px;rotate:6deg}.x3{margin-top:5px}
+.ph .ball3{width:62px;height:54px;margin:15px 0 0 6px;justify-content:center;padding-top:19px;font-size:calc(21px*var(--fk))}.ball3 .earbox{width:24px;top:-14px}.ball3 .l{left:3px}.ball3 .r{right:3px}.mini{position:absolute;top:-4px;left:0;right:0;display:flex;justify-content:center}.mini .eye{border-width:2.500px}
+.peg{position:absolute;z-index:2;width:13px}.purse3{transform-origin:50% 0}
+
+/* главная */
+.ph .go3{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;min-height:60px;font-size:calc(27px*var(--fk));line-height:1.05;color:var(--ink);transition:transform .08s;transform-origin:50% 100%}.ph .go3:active{transform:translateY(5px) scale(1.015,.93)}
+.ph .say3{width:280px;min-height:68px;margin-bottom:48px;padding:4px 10px 6px 88px;justify-content:flex-start;text-align:left}.say3 small{display:block;font:500 16px/1.15 Rubik;margin-top:2px}.say3 .hs{position:absolute;left:20px;bottom:10px;width:58px;height:78px;object-position:bottom}.say3 .paw{width:42px;bottom:-25px;rotate:180deg}.say3 .pl{left:36px}.say3 .pr{right:36px}
+.beast{translate:0 41px}.s-gift .go3{margin-top:2px}.tongue.tongue{padding:12px 16px 27px}.b-scarf .tongue.tongue.tongue{padding-inline:17px}.b-mitten .tongue.tongue{padding:31px 9px 27px}.b-mitten .go3[data-take]{padding-left:28px}
+.pips{display:grid;grid-template-columns:repeat(var(--n),minmax(0,20px));width:100%;gap:0;justify-content:center;height:22px;align-items:center}.pips svg{display:block;width:100%;height:20px}.done3{display:grid;place-items:center;height:22px}.ph .done3 .ln{width:28px;height:25px}
+.chest3 img{width:66px;height:54px}.hint{font-weight:500}.ph .hint{gap:12px}
+@container ph (min-height:481px) and (max-height:700px){.beast{translate:0 38px}.ph .s-gift .go3,.ph .go3[data-take]{min-height:54px}.beast>.eyes .eye{--s:60px!important}.chest3 img{width:54px;height:44px}}
+@container ph (max-height:480px){.beast.beast{max-width:490px;translate:0 30px}.ph .say3{width:266px;margin-bottom:30px}.ph.b-scarf .say3{width:280px;margin-right:12px}.ph .go3[data-take]{min-height:50px;font-size:calc(23px*var(--fk))}.beast h2{font-size:calc(22px*var(--fk))!important}.ph .tongue.tongue{padding:9px 16px 24px}.b-scarf .tongue.tongue.tongue{padding-inline:17px}.b-mitten .tongue.tongue.tongue{padding:21px 9px 20px}.chest3 img{width:40px;height:32px}.lower .pips{justify-content:start}.top3{top:4px}}

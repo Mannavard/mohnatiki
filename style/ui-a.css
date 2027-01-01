@@ -1,0 +1,29 @@
+/* А. «Диван»: окно это сам диван. Стёганая спинка, витой кант, подлокотники, сиденье с бахромой, заголовок на подушке. */
+.v-a{--oc:#4a1410;--ray:var(--ray-a);--br:20px;--r:16px}
+.v-a .win{--pad:20px;left:16px;right:16px}
+.v-a .win::before{content:"";position:absolute;inset:0;border-radius:44px 44px 30px 30px;background:radial-gradient(120% 60% at 50% 0,#ffb08a66,transparent 60%),linear-gradient(90deg,#5a100966,transparent 16%,transparent 84%,#5a100966),var(--a-quilt) 50% 0/56px;box-shadow:0 12px 22px #0007}
+.v-a .win::after{content:"";position:absolute;inset:-5px;border:34px solid transparent;border-image:var(--a-cord) 40 round;pointer-events:none;z-index:2}
+/* подлокотники: валик сверху, столбик вниз */
+.v-a .win>:is(.d1,.d2){z-index:3;bottom:-4px;width:38px;height:118px;border:4px solid #4a1410;border-radius:19px 19px 12px 12px;background:linear-gradient(90deg,#ff8f69,#ec5032 45%,#a82914);box-shadow:0 8px 10px #0006,inset 0 -8px 0 #97200f}.v-a .d1{left:-15px}.v-a .d2{right:-15px}
+.v-a .win>:is(.d1,.d2)::before{content:"";position:absolute;left:-9px;top:-16px;width:48px;height:48px;background:var(--a-roll) center/contain no-repeat}
+.v-a .win>.d3{left:26px;right:26px;bottom:-19px;height:24px;background:var(--a-fringe) 50% 0/16px 26px repeat-x;z-index:1}
+/* сиденье */
+.v-a .ft{margin:0 23px;padding:13px 10px 20px;border-radius:20px 20px 0 0}.v-a .ft>.d5{inset:0 0 3px;border-radius:20px 20px 10px 10px;background:linear-gradient(#ff9d78,#f4623f 30%,#d13c22);border:4px solid #4a1410;box-shadow:inset 0 4px 0 #ffc7a8,inset 0 -5px 0 #a82914}
+.v-a .win:not(:has(.ft)) .in{padding-bottom:30px}
+.v-a .ttl{height:80px;margin-top:-42px;min-width:262px;border:26px solid transparent;border-width:38px 44px;border-image:var(--a-pillow) 42 46 42 46 fill stretch;padding:0;--oc:#073f3c}.v-a .ttl h2{margin:-20px -16px}.v-a .ttl .live{width:190px}
+.v-a .in{padding-top:6px}
+/* лён, пришитый строчкой */
+.v-a .card{background:var(--a-linen);border:3px solid #4a1410;box-shadow:inset 0 0 0 3px #fffaf0,0 4px 0 #7a1a0c,0 6px 6px #0004}.v-a .card::after{content:"";position:absolute;inset:5px;border:2px dashed #d9924a;border-radius:11px;pointer-events:none;opacity:.75}
+.v-a .up::after,.v-a .news::after{opacity:.5}
+.v-a .pit{background:radial-gradient(circle at 50% 30%,#ffe7b8,#f2c27c);box-shadow:inset 0 4px 5px #a35a1f99,0 2px 0 #fff;border:2.5px solid #7a3a10}
+.v-a .cell{background:radial-gradient(circle at 50% 25%,#fff8e6,#f6d9a4);border:3px solid #4a1410;box-shadow:inset 0 4px 4px #b0702f80,0 3px 0 #ffb08a}.v-a .cell.got{background:#dcbf97}.v-a .cell.now{background:radial-gradient(circle at 50% 35%,#fffbe0,#ffd34d);border-color:#4a1410;box-shadow:inset 0 0 0 3px #fff,0 0 0 4px #ffcf45,0 0 0 7px #4a1410}.v-a .cell.shut1{background:#c9a583}
+.v-a .stage{background:radial-gradient(circle at 50% 44%,#ffe873,#ffa51f 48%,#d8481d);border:4px solid #4a1410;box-shadow:inset 0 7px 9px #7a1a0c99,0 0 0 4px #ffcf45,0 0 0 7px #4a1410;margin:7px}.v-a .rays{opacity:.6}.v-a .say{color:#fff;font-weight:700;-webkit-text-stroke:4px #4a1410;paint-order:stroke fill;padding:0;margin-inline:-6px;letter-spacing:-.01em}
+.v-a .chip{background:var(--a-linen);border:3px solid #4a1410;box-shadow:inset 0 0 0 2px #fff,0 4px 0 #7a1a0c}
+.v-a .purse,.v-a .ava{background:linear-gradient(#ff8a62,#dd4427 60%,#b52c16);border:3px solid #4a1410;box-shadow:inset 0 0 0 2.5px #ffcf45,0 4px 0 #4a1410}.v-a .purse{border-radius:16px}.v-a .ava{background:radial-gradient(circle at 50% 30%,#fff8e6,#f6d9a4)}
+/* город: внизу сиденье дивана, двери это подушки */
+.v-a .dock{background:var(--a-quilt) 50% 8px/56px;padding-left:24px;padding-right:24px}.v-a .dock .d1{left:0;right:0;top:-5px;height:13px;border:solid #4a1410;border-width:3px 0;background:repeating-linear-gradient(115deg,#ffcf45 0 6px,#e08d12 6px 11px);box-shadow:0 5px 8px #3a080299,inset 0 2px 0 #fff6}
+.v-a .dock>:is(.d2,.d3){bottom:0;top:-10px;width:20px;background:linear-gradient(90deg,#ff8f69,#ec5032 45%,#a82914);border:solid #4a1410;border-width:4px 0 0}.v-a .dock .d2{left:0;border-right-width:4px;border-radius:0 16px 0 0}.v-a .dock .d3{right:0;border-left-width:4px;border-radius:16px 0 0 0}
+.v-a .door{margin:-3px -6px;height:84px;border:14px solid transparent;border-width:26px 24px;border-image:var(--a-pillow) 42 46 42 46 fill stretch;filter:drop-shadow(0 5px 3px #3a080299);--oc:#073f3c}.v-a .door img{margin:-26px -12px 0;width:62px;height:48px}.v-a .door b{margin:-5px -20px -19px}
+.v-a .fridge{background:var(--a-linen);border:3px solid #4a1410;box-shadow:inset 0 0 0 3px #fff,0 5px 0 #4a1410}
+@container ph (max-height:480px){.v-a .win>:is(.d1,.d2){height:84px}.v-a .ttl{height:64px;border-width:31px 40px;margin-top:-30px}.v-a .win>.d3{display:none}.v-a .dock{padding-left:30px;padding-right:30px}.v-a .stage{margin-right:4px}}
+@container ph (min-width:700px) and (min-height:481px){.v-a .dock{padding:24px 38px 18px}.v-a .dock>:is(.d2,.d3){width:30px}}

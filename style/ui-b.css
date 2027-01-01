@@ -1,0 +1,26 @@
+/* Б. «Буфет»: тёплое дерево, резной карниз, латунные уголки, стекло с бликом, кружевная салфетка, заголовок на эмалевой табличке. */
+.v-b{--oc:#3c1706;--ray:var(--ray-b);--br:12px;--r:10px}
+.v-b .win{--pad:24px;left:12px;right:12px}
+.v-b .win::before{content:"";position:absolute;inset:0;border:20px solid transparent;border-image:var(--b-frame) 22 stretch;background:linear-gradient(#2a0e0266,transparent 70px),var(--b-dark) 50% 0/300px;background-clip:padding-box;box-shadow:0 14px 24px #0008;border-radius:14px}
+.v-b .win::after{content:"";position:absolute;inset:-7px;pointer-events:none;z-index:4;background:var(--b-tl) 0 0/46px no-repeat,var(--b-tr) 100% 0/46px no-repeat,var(--b-bl) 0 100%/46px no-repeat,var(--b-br) 100% 100%/46px no-repeat}
+.v-b .win>.d1{left:50%;top:-43px;width:230px;height:50px;margin-left:-115px;background:var(--b-crown) center/100% 100% no-repeat}
+/* салфетка свисает с полки */
+.v-b .win>.d2{z-index:3;left:20px;right:20px;top:17px;height:34px;background:var(--b-lace) 50% 0/44px 34px repeat-x}
+.v-b .ttl{height:60px;margin-top:-24px;min-width:236px;border:20px solid transparent;border-width:24px 34px;border-image:var(--b-plate) 30 36 fill stretch;padding:0;--oc:#0a1b4d;filter:drop-shadow(0 5px 3px #0007)}.v-b .ttl h2{margin:-20px -6px}.v-b .ttl .live{width:180px}
+.v-b .in{margin:0 18px;padding:22px 8px 12px}.v-b .win:not(:has(.ft)) .in{margin-bottom:20px}
+.v-b .ft{margin:0 18px 20px;padding:14px 10px 13px}.v-b .ft>.d5{inset:0;background:linear-gradient(#ffdca0 0 3px,#3c1706 3px 6px,transparent 6px),linear-gradient(#ffffff26,#0003),var(--b-wood) 0 -64px/320px;box-shadow:0 -6px 8px #2a0e0299}
+/* фарфор: спокойная подложка под текст */
+.v-b .card{background:linear-gradient(#fffdf7,#f8ead0);border:3px solid #3c1706;box-shadow:inset 0 0 0 3px #e8b140,inset 0 0 0 4.500px #8f5a10,0 4px 0 #3c1706,0 7px 7px #0005}
+/* стеклянная дверца */
+.v-b :is(.cell,.pit){background:var(--b-glass) center/130% 130%,linear-gradient(#d9fff6,#86d8cc);border:3px solid #6b3211;box-shadow:inset 0 5px 6px #0e5a5266,0 0 0 2px #e8b140,0 4px 0 1px #3c1706;border-radius:9px}.v-b .pit{border-width:2.500px;box-shadow:inset 0 4px 5px #0e5a5266,0 0 0 1.500px #e8b140}
+.v-b .cell.got{background:var(--b-glass) center/130%,linear-gradient(#a9c4bd,#7c9d97)}.v-b .cell.now{background:var(--b-glass) center/130%,radial-gradient(circle at 50% 40%,#fffbd6,#ffd35a);box-shadow:inset 0 0 0 2px #fff,0 0 0 4px #ffcf45,0 0 0 7px #3c1706}.v-b .cell.shut1{background:var(--b-glass) center/130%,linear-gradient(#7fa39c,#55766f)}
+.v-b .stage{background:radial-gradient(circle at 50% 44%,#d6fff0,#3cc9b4 46%,#0d7f79);border:5px solid #a8592a;outline:3px solid #3c1706;box-shadow:inset 0 0 0 3px #3c1706,inset 0 12px 14px #04302f99,0 0 0 3px #3c1706,0 7px 0 #3c1706;margin:4px 3px 6px;border-radius:12px}.v-b .stage::after{content:"";position:absolute;inset:0;background:var(--b-glass) center/100% 100%;opacity:.4;pointer-events:none;border-radius:8px}.v-b .rays{opacity:.5}.v-b .say{color:#fff;font-weight:700;-webkit-text-stroke:4px #06302e;paint-order:stroke fill;padding:0;letter-spacing:-.01em}.v-b .stage .o{--oc:#06302e}
+.v-b .chip{background:linear-gradient(#fffdf7,#f3dfbb);border:3px solid #3c1706;box-shadow:inset 0 0 0 2.500px #e8b140,0 4px 0 #3c1706;border-radius:10px}
+.v-b :is(.purse,.ava){background:var(--b-dark) 0 -6px/300px;border:3px solid #3c1706;box-shadow:inset 0 0 0 2.500px #f4c23c,0 4px 0 #3c1706;border-radius:10px}.v-b .ava{background:var(--b-glass) center/130%,linear-gradient(#d9fff6,#86d8cc)}
+/* город: внизу столешница, салфетка и три дверцы с ручками */
+.v-b .dock{background:linear-gradient(#0000 60%,#2a0e0288),var(--b-wood) 50% 0/320px;padding-top:42px}.v-b .dock .d1{left:-4px;right:-4px;top:-8px;height:20px;border:3px solid #3c1706;background:linear-gradient(#ffe0a6,#d98a42 30%,#9a4f1e);box-shadow:0 4px 6px #2a0e0299}.v-b .dock .d2{left:0;right:0;top:10px;height:34px;background:var(--b-lace) 50% 0/44px 34px repeat-x}
+.v-b .door{border-radius:10px;border:5px solid #a8592a;outline:3px solid #3c1706;outline-offset:-1px;background:var(--b-glass) center/120%,linear-gradient(#c9fbf0,#64c4b6);box-shadow:inset 0 0 0 2.500px #3c1706,inset 0 7px 7px #0e5a5266,0 5px 0 2px #3c1706;--oc:#06302e}.v-b .door::after{content:"";position:absolute;right:3px;top:50%;width:12px;height:12px;margin-top:-14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbd6,#f4c23c 50%,#a9690c);border:2px solid #3c1706}.v-b .door b{margin-bottom:-4px}.v-b .door img{height:48px}
+.v-b .fridge{background:linear-gradient(#fffdf7,#f8ead0);border:3px solid #3c1706;box-shadow:inset 0 0 0 3px #e8b140,0 5px 0 #3c1706;border-radius:12px;top:-98px}
+@container ph (max-height:480px){.v-b .ttl{height:54px;border-width:22px 32px}.v-b .in{padding-top:18px}.v-b .ft{padding:10px}.v-b .dock{padding-top:38px}.v-b .win>.d1{top:-38px}}
+@container ph (min-width:700px) and (min-height:481px){.v-b .fridge{top:14px}}
+.v-b .up{grid-template-columns:50px 1fr auto;padding:9px 10px 10px}.v-b .up .pit img{width:40px}.v-b .up h3{font-size:16px;letter-spacing:-.01em}.v-b .up p{letter-spacing:-.01em}

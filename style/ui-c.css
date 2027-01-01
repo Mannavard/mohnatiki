@@ -1,0 +1,24 @@
+/* В. «Конфета»: полосатая карамельная рамка, глазурь с посыпкой, заголовок на фантике, цветное желе и лучи. */
+.v-c{--oc:#4d0a6b;--ray:var(--ray-c);--br:26px;--r:20px}
+.v-c .win{--pad:22px;left:10px;right:10px}
+.v-c .win::before{content:"";position:absolute;inset:0;border-radius:42px;border:3.5px solid #6b0a4c;background:repeating-linear-gradient(-45deg,#ff3d8f 0 15px,#fff 15px 30px);box-shadow:0 14px 26px #0008,inset 0 0 0 2px #fff8,inset 0 -7px 5px -2px #a80f5870}
+.v-c .win::after{content:"";position:absolute;inset:6px;border-radius:36px;border:4px solid #ffffffa8;border-bottom-color:#fff3;pointer-events:none}
+.v-c .win>.d2{inset:17px;border-radius:27px;border:3.5px solid #4d0a6b;background:radial-gradient(90% 50% at 50% 0,#dba8ff,transparent),linear-gradient(#a44df5,#6a22d8 55%,#4a14b0);box-shadow:inset 0 5px 8px #2c066880}
+/* глазурь */
+.v-c .win>.d1{z-index:3;left:19px;right:19px;top:18px;height:46px;border-radius:24px 24px 0 0;background:var(--c-icing) 50% 0/112px 46px repeat-x}
+.v-c .ttl{height:82px;margin-top:-42px;min-width:308px;border:26px solid transparent;border-width:40px 76px;border-image:var(--c-wrap) 48 76 fill stretch;padding:0;z-index:5;filter:drop-shadow(0 5px 2px #3a006080)}.v-c .ttl h2{margin:-22px -20px;translate:0 1px}.v-c .ttl .live{width:180px}
+.v-c .in{margin:0 18px;padding:26px 6px 12px;border-radius:0 0 24px 24px}.v-c .win:not(:has(.ft)) .in{margin-bottom:22px}
+.v-c .ft{padding:8px 26px 34px}
+/* пастила под текстом */
+.v-c .card{background:linear-gradient(#fff,#ffeaf6);border:3px solid #4d0a6b;box-shadow:inset 0 0 0 3px #fff,inset 0 -7px 0 #ffc3e2,0 4px 0 #37069a,0 7px 7px #0004}
+.v-c :is(.cell,.pit){background:linear-gradient(#5ad4ff,#1b86ee);border:3px solid #0a2f86;box-shadow:inset 0 3px 0 #d9f6ff,inset 0 -5px 0 #0d5fc4,0 3px 0 #0a2f86;border-radius:16px;color:#fff}.v-c .week small{-webkit-text-stroke:4px #0a2f86;paint-order:stroke fill}.v-c .pit{border-width:2.500px;box-shadow:inset 0 3px 0 #d9f6ff,inset 0 -5px 0 #0d5fc4}
+.v-c .cell.got{background:linear-gradient(#a99ad2,#7d6bb0);box-shadow:inset 0 3px 4px #0005}.v-c .cell.now{background:linear-gradient(#fff6a8,#ffc81f 60%,#ff9d0a);box-shadow:inset 0 3px 0 #fff,0 0 0 4px #fff,0 0 0 7px #4d0a6b}.v-c .cell.now small{-webkit-text-stroke-color:#4d0a6b}.v-c .cell.shut1{background:linear-gradient(#9d8cc9,#6c58a4);box-shadow:inset 0 3px 4px #0005}
+.v-c .stage{background:radial-gradient(circle at 50% 44%,#d6fbff,#35b4ff 50%,#1560d8);border:4px solid #0a2f86;box-shadow:inset 0 0 0 3px #c9f4ff,0 4px 0 #37069a;border-radius:24px}.v-c .rays{opacity:.7}.v-c .stage .o{--oc:#0a2f86}.v-c .say{color:#fff;font-weight:700;-webkit-text-stroke:4px #0a2f86;paint-order:stroke fill}
+.v-c .rw.wide>.o{--oc:#4d0a6b}.v-c .chip{background:linear-gradient(#fff,#ffeaf6);border:3px solid #4d0a6b;box-shadow:inset 0 -5px 0 #ffc3e2,0 4px 0 #37069a;border-radius:99px}
+.v-c .purse{background:linear-gradient(#c065ff,#7a22d6 55%,#5410a6);border:3px solid #33064a;box-shadow:inset 0 2.500px 0 #f0c9ff,0 4px 0 #33064a;border-radius:99px}.v-c .ava{background:linear-gradient(#ffd3ea,#ff6fb3);border:3px solid #6b0a4c;box-shadow:inset 0 3px 0 #fff,0 4px 0 #6b0a4c;border-radius:50%}
+/* город: внизу торт с глазурью, двери из желе */
+.v-c .dock{background:linear-gradient(#a44df5,#5a18c4);padding-top:36px}.v-c .dock .d1{left:0;right:0;top:-10px;height:46px;background:var(--c-icing) 50% 0/112px 46px repeat-x;border-top:4px solid #b81e74}
+.v-c .door{border:3px solid #6b0a4c;border-radius:22px;background:linear-gradient(#ffa6d3,#ff4f9f 50%,#d81f78);box-shadow:inset 0 3px 0 #ffe3f2,inset 0 -6px 0 #a80f58,0 5px 0 #4a0735,0 8px 8px #0005;--oc:#6b0a4c}.v-c .door::before{content:"";position:absolute;left:9px;right:9px;top:5px;height:22px;border-radius:14px 14px 50% 50%/14px 14px 8px 8px;background:linear-gradient(#ffffffb0,#fff2)}.v-c .door>*{position:relative}
+.v-c .fridge{background:linear-gradient(#ffa6d3,#ff4f9f);border:3px solid #6b0a4c;box-shadow:inset 0 3px 0 #ffe3f2,inset 0 -6px 0 #a80f58,0 5px 0 #4a0735;top:-98px}
+@container ph (max-height:480px){.v-c .ttl{height:68px;border-width:33px 64px;margin-top:-32px}.v-c .in{padding-top:18px}.v-c .ft{padding-bottom:26px}.v-c .dock{padding-top:36px}}
+@container ph (min-width:700px) and (min-height:481px){.v-c .dock{border-radius:0}.v-c .fridge{top:10px}}
