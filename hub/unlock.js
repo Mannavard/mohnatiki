@@ -14,7 +14,7 @@ const Unlock = (() => {
     const left = T.BUILDS.filter(b => b.open <= n && q?.b !== b.id && !h.some(x => x.b === b.id)).map(b => b.cost); return left.length > 0 && Math.min(...left) > num(s.socks);
   }
 
-  // when: пора ли. door: вещь ждёт нажатия, остальные просто появляются. at: на каком экране, без него в городе. is: открыто ли, если это знает кто-то другой. late: появилось позже самих правил, старому сохранению его надо показать, а не считать знакомым. c: что знает только сам экран
+  // when: пора ли. door: вещь ждёт нажатия, остальные просто появляются. at: на каком экране, без него в городе. is: открыто ли, если это знает кто-то другой. late: появилось позже самих правил, старому сохранению его надо показать, а не считать знакомым. with: у кого открыто то, у того открыто и это: вещь переехала. c: что знает только сам экран
   const LIST = [
     { id: 'divan', door: true, when: poor },                                        // первый дом уже строится, на второй нужны носки
     { id: 'purse', when: s => s.socks > 0 },                                        // кошелёк с нулём никому не нужен
@@ -22,10 +22,10 @@ const Unlock = (() => {
     { id: 'folk', when: s => folk(s) > 0 },
     { id: 'till', late: true, when: s => homes(s) >= 2 },                            // дома сами сушат носки: till.js
     { id: 'help', when: s => homes(s) >= 2 }, { id: 'zoom', when: s => homes(s) >= 2 },
-    // шаг 12, разведка: строка сюда, when: homes(s) >= 3. У похода тогда when: нашли следы, у корабля: нашла разведка
-    { id: 'pohod', door: true, when: s => homes(s) >= 3 },
+    { id: 'scout', door: true, with: 'pohod', when: s => homes(s) >= 3 },           // карта в тумане, scout.js. Поход это место на ней
+    { id: 'pohod', door: true, when: s => Array.isArray(s.scout?.done) && s.scout.done.includes('trail') }, // отряд нашёл следы. Открывает та же правка, что забирает находку
     { id: 'daily', door: true, when: s => folk(s) > 0 && open(s, 'divan') && open(s, 'pohod') }, // заданиям нужны три разных места
-    { id: 'ship', is: s => s.ship?.found === true, when: s => homes(s) >= 3 && open(s, 'pohod') }, // приходит своей сценой, find.js
+    { id: 'ship', is: s => s.ship?.found === true, when: () => false }, // приносит разведка своей сценой, find.js
     { id: 'orkestr', door: true, when: s => homes(s) >= 4 },
     { id: 'energy', late: true, when: s => homes(s) >= 4 && open(s, 'orkestr') }, // каша, world/energy.js. К этому дню игрок знает диван, поход и первую мини-игру, до неё партии бесплатны
     { id: 'institut', door: true, when: s => fitted(s) >= 1 && open(s, 'orkestr') },
@@ -43,10 +43,10 @@ const Unlock = (() => {
   const played = s => { const p = own(s, 'pohod'), t = isObj(s.total) ? s.total : {}; return houses(s).length > 0 || !!site(s) || flights(s) > 0 || folk(s) > 0 || num(t.trips) + num(t.games) > 0 || len(p.done) + len(p.camp) + num(p.home) > 0 || isObj(p.road) || num(own(s, 'orkestr').rounds) + num(own(s, 'institut').rounds) > 0; };
   const before = (s, id) => row(id).late ? false : id === 'monster' ? ['here', 'friend'].includes(s.monster?.st) || houses(s).length >= 3 : played(s); // Ужасий раньше приходил к третьему дому
   const has = s => isObj(s.open) && isObj(s.open.on);
-  function open(s, id) { const r = row(id); if (!r) return open(s, 'orkestr'); /* незнакомая мини-игра живёт за тем же зубом */ if (r.is) return r.is(s); return lap(s) || (has(s) ? s.open.on[id] > 0 : before(s, id)); }
+  function open(s, id) { const r = row(id); if (!r) return open(s, 'orkestr'); /* незнакомая мини-игра живёт за тем же зубом */ if (r.is) return r.is(s); return lap(s) || (has(s) ? s.open.on[id] > 0 || !!r.with && s.open.on[r.with] > 0 : before(s, id)); }
   // Завести полку: один раз, при входе в город или в игру. Битое чинит
   function land(s) {
-    if (has(s)) { const o = s.open; for (const id in o.on) if (!row(id) || ![1, 2].includes(o.on[id])) delete o.on[id]; o.skip = isObj(o.skip) ? { town: num(o.skip.town), divan: num(o.skip.divan) } : {}; return false; }
+    if (has(s)) { const o = s.open; for (const r of LIST) if (r.with && o.on[r.with] > 0) o.on[r.id] ||= 2; for (const id in o.on) if (!row(id) || ![1, 2].includes(o.on[id])) delete o.on[id]; o.skip = isObj(o.skip) ? { town: num(o.skip.town), divan: num(o.skip.divan) } : {}; return false; }
     const on = {}; for (const r of LIST) if (!r.is && before(s, r.id)) on[r.id] = 2; s.open = { v: 1, on, skip: {} }; return true;
   }
   // Что выросло и ждёт нажатия
@@ -57,8 +57,8 @@ const Unlock = (() => {
   function grow(s, id) { const r = row(id); if (!r || r.is || open(s, id)) return false; land(s); const was = pending(s, place(r)); if (was) s.open.on[was] = 2; s.open.on[id] = r.door ? 1 : 2; s.open.skip = { ...s.open.skip, [place(r)]: 0 }; return true; }
   function use(s, id) { if (!has(s) || s.open.on[id] !== 1) return false; s.open.on[id] = 2; return true; } // нажал сам
   const skip = (s, at = 'town') => { if (pending(s, at)) s.open.skip = { ...s.open.skip, [at]: num(s.open.skip?.[at]) + 1 }; }; // вернулся, а новое так и ждёт
-  // Для ботов и тестов: открыть и нажать всё, что пора. ship(): найти корабль
-  function all(s, { ship, ...c } = {}) { const out = []; for (let id; id = next(s, c);) { if (id === 'ship') { if (!ship) break; ship(); if (!open(s, id)) break; } else { grow(s, id); use(s, id); } out.push(id); } return out; }
+  // Для ботов и тестов: открыть и нажать всё, что пора
+  function all(s, c = {}) { const out = []; for (let id; (id = pending(s, c.at)) || (id = next(s, c));) { grow(s, id); use(s, id); out.push(id); } return out; }
 
   // Страница игры: закрыто, значит обратно в город. Открыто, значит на новую вещь нажали. Хранилище не работает: пускаем, помнить всё равно нечем
   function enter(id, home) {

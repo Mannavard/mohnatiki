@@ -23,6 +23,7 @@ const Ship = (() => {
     const o = s.space = isObj(s.space) ? s.space : {}; o.worlds = (Array.isArray(o.worlds) ? o.worlds : []).filter(isObj); o.n = Math.max(int(o.n), o.worlds.length + 1); o.bumps = int(o.bumps); o.rare = int(o.rare) + int(o.pelmen); delete o.pelmen; /* прежнее имя ключа */ if (o.rare) o.found = true; else if (o.found !== true) delete o.found; if (isObj(o.paid)) o.paid = { week: int(o.paid.week), trip: int(o.paid.trip) }; else delete o.paid;
     o.feats = [...new Set(Array.isArray(o.feats) ? o.feats : [])].filter(id => FEATS.some(f => f.id === id)); if (!isObj(o.album)) o.album = {}; if (o.hello !== o.n) delete o.hello; return o;
   }
+  const scout = () => typeof Scout !== 'undefined' ? Scout : require('./scout.js'); // спрашиваем только при отлёте: разведка сама стоит на корабле
   const planet = n => { const i = n - 1, lap = Math.floor(i / PLANETS.length); return PLANETS[i % PLANETS.length] + (lap ? '-' + (lap + 1) : ''); };
   const boost = bumps => 1 + CFG.BOOST * num(bumps) / (num(bumps) + CFG.HALF); // во сколько раз быстрее с такими шишками
   const keys = s => s.residents.map(r => r.k);
@@ -30,8 +31,7 @@ const Ship = (() => {
   // ---- найден ли корабль ----
   // Поля нет в сохранениях до этого правила: там корабль лежал у города с первой минуты. Домов хватает или планета не первая, значит он на месте
   const found = s => shelf(s).found ?? (space(s).worlds.length > 0 || R.built(s) >= CFG.FIND);
-  const due = s => !found(s) && homes(s).length >= CFG.FIND; // пора ему найтись самому. Появится разведка, и это правило уйдёт
-  function find(s) { if (found(s)) return false; const h = shelf(s); h.found = true; h.told = walkers(s).length; return true; } // один раз. О тех, кто давно вышел сам, отдельно не объявляем
+  function find(s) { /* зовёт разведка, scout.js, когда забрали находку */ if (found(s)) return false; const h = shelf(s); h.found = true; h.told = walkers(s).length; return true; } // один раз. О тех, кто давно вышел сам, отдельно не объявляем
   // Пассажиры расписаны по капсулам, даже если корабль ещё не найден. Корабль лёг рядом с городом, каким бы тот ни был. Спят только те, кого в городе ещё нет. Второй раз вернёт false
   function land(s, now) {
     const h = shelf(s), o = space(s), t = R.shelf(s); if (o.bumps && !t.swift) t.swift = boost(o.bumps); h.found = found(s); if (h.asleep) return false; o.paid ??= { week: weeks(s), trip: trips(s) }; // за походы и недели до корабля не платим
@@ -122,20 +122,20 @@ const Ship = (() => {
   const welcomed = s => { const o = space(s); if (!o.hello) return false; delete o.hello; return true; }; // новую планету показали
   const nextFeat = s => FEATS.find(f => !space(s).feats.includes(f.id)) || null, feat = (s, id) => space(s).feats.includes(id);
   // Всё для экрана подтверждения. n отдай потом в depart
-  function promise(s) { const o = space(s), g = gain(s); return { n: o.n, from: planet(o.n), to: planet(o.n + 1), bumps: g, was: boost(o.bumps), will: boost(o.bumps + g.all), bag: Math.min(s.socks, CFG.BAG), rare: RARE.FLY, rolls: o.rare + RARE.FLY, feat: nextFeat(s), site: R.shelf(s).site?.b || null, asleep: asleep(s).length, more: more(s), folk: R.crew(s) - W.HEROES.length, built: R.built(s), friend: s.monster?.st === 'friend', left: s.socks - Math.min(s.socks, CFG.BAG) }; }
+  function promise(s) { const o = space(s), g = gain(s); return { n: o.n, from: planet(o.n), to: planet(o.n + 1), bumps: g, was: boost(o.bumps), will: boost(o.bumps + g.all), bag: Math.min(s.socks, CFG.BAG), rare: RARE.FLY, rolls: o.rare + RARE.FLY + scout().owed(s), feat: nextFeat(s), site: R.shelf(s).site?.b || null, asleep: asleep(s).length, more: more(s), folk: R.crew(s) - W.HEROES.length, built: R.built(s), friend: s.monster?.st === 'friend', left: s.socks - Math.min(s.socks, CFG.BAG) }; }
   const album = s => { const a = { ...space(s).album }; const was = R.lent(s); for (const r of s.residents) a[r.k] = int(a[r.k]) + r.n - int(was[r.k]?.p); return a; }; // все, кого встречали, во всех мирах
   // Улететь. n: номер планеты, который игрок видел, когда подтверждал: второе нажатие и соседняя вкладка получат null.
   // Колония целиком ложится в worlds той же правкой, что начинает новую планету
   function depart(s, now, n, live = 0) {
-    const o = space(s); if (n !== o.n || !ready(s)) return null; R.tick(s, now, live); tick(s, now, live); for (const x of R.waiting(s)) R.open(s, x.b); for (const x of waiting(s)) open(s, x.p); // достроенное и неоткрытое колония откроет сама
+    const o = space(s); if (n !== o.n || !ready(s)) return null; R.tick(s, now, live); tick(s, now, live); scout().take(s, now, live); o.rare += scout().owed(s); /* отряд успел вернуться: находка наша. Не успел: плата вернулась, а сами догонят */ for (const x of R.waiting(s)) R.open(s, x.b); for (const x of waiting(s)) open(s, x.p); // достроенное и неоткрытое колония откроет сама
     const t = R.shelf(s), g = gain(s), f = nextFeat(s), heroes = W.HEROES.map(h => ({ k: W.toKey(h.m), n: 1 })), bag = Math.min(s.socks, CFG.BAG);
     const colony = { n: o.n, name: planet(o.n), from: num(shelf(s).at) || now, at: now, built: t.built.map(({ b, plot }) => ({ b, plot })), wear: isObj(t.wear) ? t.wear : {}, site: t.site ? { b: t.site.b, plot: t.site.plot } : null, folk: keys(s), friend: s.monster?.st === 'friend', socks: s.socks - bag, bumps: g.all };
     o.album = album(s); o.worlds.push(colony); o.bumps += g.all; o.rare += RARE.FLY; o.n++; if (f) o.feats.push(f.id);
-    s.socks = bag; s.residents = heroes; s.town = { built: [], site: null, folk: 0, swift: boost(o.bumps) }; s.monster = { st: 'none', band: [], ...(s.monster?.mute === true && { mute: true }) /* звук сцен выключает игрок, а не планета */ }; s.ship = { found: true }; s.till = {}; /* корзины у домов остались там, каша летит с нами */ /* упали вместе с ним */ o.hello = o.n;
+    s.socks = bag; s.residents = heroes; s.town = { built: [], site: null, folk: 0, swift: boost(o.bumps) }; s.monster = { st: 'none', band: [], ...(s.monster?.mute === true && { mute: true }) /* звук сцен выключает игрок, а не планета */ }; s.ship = { found: true }; delete s.scout; /* туман на каждой планете свой */ s.till = {}; /* корзины у домов остались там, каша летит с нами */ /* упали вместе с ним */ o.hello = o.n;
     const d = s.games?.divan, p = s.games?.pohod; if (isObj(d)) { d.guest = null; if ('guest2' in d) d.guest2 = null; } if (isObj(p)) { p.camp = []; p.last = []; if (p.road) p.gone = p.road.seed; delete p.road; } // гости и лагерь остались на той планете
     if (isObj(s.bonus)) s.bonus.slips = []; D.move(s, heroes[0].k); // записки сняли с холодильника, а подарок, который ещё не забрали, привезёт Кисель
     W.count(s, 'departs', 1, W.today(new Date(now))); land(s, now); return { colony, bumps: g.all, feat: f?.id || null, n: o.n, name: planet(o.n) };
   }
-  return { shelf, space, planet, boost, found, due, find, land, asleep, walkers, news, beds, guests, rooms, way, wake, cot, spark, team, lack, power, has, time, why, start, tick, waiting, open, look, missing, ready, gain, more, welcomed, nextFeat, feat, promise, album, depart };
+  return { shelf, space, planet, boost, found, find, land, asleep, walkers, news, beds, guests, rooms, way, wake, cot, spark, team, lack, power, has, time, why, start, tick, waiting, open, look, missing, ready, gain, more, welcomed, nextFeat, feat, promise, album, depart };
 })();
 if (typeof module !== 'undefined') module.exports = Ship;

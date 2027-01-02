@@ -10,12 +10,12 @@ module.exports = {
     }
   },
   'находка: после третьего открытого дома, один раз, и дальше всё как было'() {
-    const s = fresh(2); assert(!K.due(s)); assert(R.start(s, 3, 'teapot', T0)); R.tick(s, T0 + DAY); assert(R.waiting(s).length, 'дом готов, но под одеялом'); assert(!K.due(s), 'сначала его открывают'); R.open(s, R.waiting(s)[0].b); assert(K.due(s)); assert(!K.found(s), 'находит сцена, а не само правило');
-    W.meet(s, s.ship.asleep[3]); const rest = s.ship.asleep.length - 1; assert(K.find(s)); assert(!K.find(s)); assert(!K.due(s)); assert(K.found(s)); assert.equal(s.ship.found, true); assert.equal(K.asleep(s).length, rest, 'встреченный раньше уже не спит'); assert.deepEqual(K.news(s), [], 'о давно вышедших не сыплем новостями'); assert.equal(K.walkers(s).length, 1); assert.equal(N.step(s).do, 'up');
+    const s = fresh(2); assert(R.start(s, 3, 'teapot', T0)); R.tick(s, T0 + DAY); R.open(s, R.waiting(s)[0].b); assert(!K.found(s), 'сколько домов ни строй, находит разведка, scout-test.js');
+    W.meet(s, s.ship.asleep[3]); const rest = s.ship.asleep.length - 1; assert(K.find(s)); assert(!K.find(s)); assert(K.found(s)); assert.equal(s.ship.found, true); assert.equal(K.asleep(s).length, rest, 'встреченный раньше уже не спит'); assert.deepEqual(K.news(s), [], 'о давно вышедших не сыплем новостями'); assert.equal(K.walkers(s).length, 1); assert.equal(N.step(s).do, 'up');
   },
   'находка: разведка сможет найти корабль раньше трёх домов'() { const s = fresh(1); assert(K.find(s)); assert(K.found(s)); assert(K.asleep(s).length); assert(K.beds(s).free > 0); assert(K.wake(s, K.asleep(s).slice(0, 1), T0)); },
   'находка: признак переживает запись и повторный вход, домов прибавилось, а корабль ждёт сцены'() {
-    const b = box(), db = W.open(b); db.change(s => K.land(s, T0)); db.change(s => houses(s, 5)); let s = W.open(b).s; assert(!K.land(s, T0)); assert(!K.found(s)); assert(K.due(s)); db.change(K.find); s = W.open(b).s; assert(K.found(s)); assert(!K.due(s)); K.land(s, T0); assert(K.found(s));
+    const b = box(), db = W.open(b); db.change(s => K.land(s, T0)); db.change(s => houses(s, 5)); let s = W.open(b).s; assert(!K.land(s, T0)); assert(!K.found(s)); db.change(K.find); s = W.open(b).s; assert(K.found(s)); K.land(s, T0); assert(K.found(s));
   },
   'перенос: три дома или тронутый корабль, значит он на месте, ничего не потеряно'() {
     for (const [n, ship, want] of [[3, {}, true], [10, {}, true], [1, { woke: 2, up: ['0001', '0002'] }, true], [1, { cots: 1 }, true], [0, { parts: [{ p: 'patch', at: 1 }] }, true], [2, { work: { p: 'patch', need: 10, done: 1, last: T0 } }, true], [2, {}, false], [0, {}, false]]) {
@@ -25,7 +25,7 @@ module.exports = {
   },
   'перенос: планета не первая, корабль всегда рядом'() { const s = old(0, {}); s.space.n = 2; s.space.worlds = [{ n: 1, name: 'Кудаделось', built: [], folk: [], at: 1 }]; K.land(s, T0); assert(K.found(s)); },
   'отлёт: на новом месте корабль сразу при городе, круг без тупика'() {
-    const s = fresh(10); K.find(s); s.ship.parts = S.PARTS.map(p => ({ p: p.id, at: T0 })); assert(K.depart(s, T0, 1)); assert.equal(R.built(s), 0); assert(K.found(s)); assert(!K.due(s), 'сцены находки нет'); assert(K.asleep(s).length); assert(N.can(N.step(s)) || N.step(s).do === 'save', N.step(s).do); assert(!I.need({ ...s, space: { ...s.space, intro: 1 } }));
+    const s = fresh(10); K.find(s); s.ship.parts = S.PARTS.map(p => ({ p: p.id, at: T0 })); assert(K.depart(s, T0, 1)); assert.equal(R.built(s), 0); assert(K.found(s), 'сцены находки нет'); assert(K.asleep(s).length); assert(N.can(N.step(s)) || N.step(s).do === 'save', N.step(s).do); assert(!I.need({ ...s, space: { ...s.space, intro: 1 } }));
   },
   'вступление и корабль: два правила об одном и том же не расходятся'() {
     assert.equal(I.HOMES, S.CFG.FIND); for (const n of [0, 1, 2, 3, 4, 10]) for (const ship of [{}, { found: false }, { found: true }, { woke: 1, up: ['0001'] }, { cots: 2 }, { parts: [{ p: 'patch', at: 1 }] }]) { const s = old(n, ship); assert.equal(I.aboard(JSON.parse(JSON.stringify(s))), K.found(s), n + JSON.stringify(ship)); }
