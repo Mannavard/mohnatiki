@@ -24,19 +24,21 @@ const Teach = (() => {
       if (sheet('.pod.z') && sheet('[data-up]')) return [tap('city.pod', () => sheet('.pod.z'), { wait: .9 })]; if (sheet('.pods') && sheet('.bunks .go[data-house]')) return [tap('city.beds', () => sheet('.bunks .go'), { wait: 1.2 })];
       if (sheet('[data-battle]')) return [tap('city.tickle', () => sheet('[data-battle]'), { wait: 1 })];
       if (sheet('[data-take]')) return [tap('city.take', () => sheet('[data-take]'), { wait: 1 })];
-      if (sheet('.arcade')) { const id = Unlock.pending(s), fresh = { institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio' }[id]; return [tap(fresh || 'city.games', () => sheet(fresh ? `[data-door=${id}]` : '.arcade a'), { tag: 'in', wait: 1 })]; }
+      if (sheet('.arcade') && c.want()) return [tap(c.want().key, c.want().at, { tag: 'lead' })]; if (sheet('.arcade')) { const id = Unlock.pending(s), fresh = { institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio' }[id]; return [tap(fresh || 'city.games', () => sheet(fresh ? `[data-door=${id}]` : '.arcade a'), { tag: 'in', wait: 1 })]; }
       return [sheet('.ask .btn') && tap('city.ask', () => sheet('.ask .btn'), { wait: 1.2 })];
     }
     const wait = Town.waiting(s)[0], w = wait ? null : Town.look(s, Date.now()), mark = k => view.marks.list.find(q => q.kind === k), no = w && Unlock.open(s, 'folk') && lack(s, w), door = id => $('games').querySelector(`[data-door=${id}]`), away = ['divan', 'pohod'].every(k => !door(k) || Shown.knows(s, 'city.' + k));
     // Только что выросло и ждёт: сначала это. Зуба два раза подряд не показываем, дальше он как все
     const NEW = { divan: ['city.divan', () => door('divan')], pohod: ['city.pohod', () => door('pohod')], daily: ['city.fridge', () => $('daily')], orkestr: ['city.games', () => door('games')], institut: ['city.more', () => door('games')], katyshki: ['city.lint', () => door('games')], troyka: ['city.trio', () => door('games')] }[Unlock.pending(s)];
     const step = Next.step(s), poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army'), dream = !wait && !Shown.knows(s, 'city.pals') && Pals.bestMove(s);
-    return [
+    const g = c.goal(), led = c.want(), KEY = { build: 'city.plot', mend: 'city.part', up: 'city.ship', till: 'city.till', gifts: 'city.fridge', army: 'city.army' }, now = g && !g.prize && (g.meanwhile || g.act), first = now && (now.do === 'go' ? { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio' }[now.to] : KEY[now.do]); // палец и полоска зовут в одно место
+    const list = [
       wait && tap('city.open', () => box(mark('ready')) || slot(c), { tag: wait.b }),
       !army.hidden && army.classList.contains('go') && tap('city.tickle', () => army, { tag: 'go' }),
       step.do === 'fit' && tap('city.fit', () => box(mark('fit')) || slot(c), { tag: step.p }),
+      g?.prize && tap('city.goal', () => slot(c), { wait: 1 }),
       view.wait?.free > 0 && tap('city.ship', () => box(mark('ship'))), step.do === 'mend' && tap('city.part', () => slot(c), { tag: step.p }),
-      NEW && NEW[1]() && tap(NEW[0], NEW[1], { tag: 'new', wait: 1.2 }),
+      NEW && NEW[1]() && !(g && !g.meanwhile && g.act.do === 'go' && first !== NEW[0]) && tap(NEW[0], NEW[1], { tag: 'new', wait: 1.2 }),
       !Shown.knows(s, 'city.till') && view.till && tap('city.till', () => TillView.spots(view).map(b => seen(view, b)).filter(Boolean)[0], { tag: 'map' }),
       !wait && !w && !poor && tap('city.plot', () => plus(c)),
       !$('daily').hidden && $('daily').classList.contains('wait') && tap('city.fridge', () => $('daily')),
@@ -48,7 +50,8 @@ const Teach = (() => {
       away && no && tap('city.site', () => { const q = mark('site'); return q && !q.away ? [q.l, q.t, q.bar, q.h] : slot(c); }, { tag: no.id, play({ hand, still }) { if (!still && hand?.press > .4) for (const a of c.life.list) if (+a.k[no.t] === no.v && a.st !== 'in' && !(a.hop > 0)) a.hop = .6; } }),
       w && c.cut(w) && away && tap('city.cut', () => box(mark('site')?.cut)), !army.hidden && tap('city.army', () => army),
       away && door('games') && tap('city.games', () => door('games')),
-    ];
+    ].filter(Boolean), top = ['city.open', 'city.tickle', 'city.fit', 'city.goal'];
+    if (led) return [tap(led.key, led.at, { tag: 'lead' }), ...list.filter(x => x.key !== led.key)]; const i = list.findIndex(x => x.key === first); if (i > 0) { const [x] = list.splice(i, 1); let at = 0; while (top.includes(list[at]?.key)) at++; list.splice(at, 0, x); } return list;
   }
   return { scenes, lack };
 })();

@@ -2,8 +2,8 @@
 const assert = require('assert'), L = require('../lines.js'), S = require('../say.js'), C = require('../crash-plan.js'), scenes = Object.keys(L.titles), SAYS = { intro: [10, 22] };
 module.exports = {
   'реплики: до 60 знаков и до подмены, и после, у каждой лицо и пометка'() {
-    for (const id of scenes) { assert(Array.isArray(L[id]), id); const keys = new Set(); for (const [key, who, face, text, note, old] of L[id]) { const at = id + '.' + key; assert(!keys.has(key), at); keys.add(key); assert(L.names[who], at); assert(['calm', 'warm', 'wow', 'firm', 'sly', 'sleepy'].includes(face), at); for (const t of [S.before(text), S.after(text)]) assert(t.length && t.length <= S.MAX && !/[[\]|*]/.test(t), at + ': ' + t); assert(note?.length > 8, at + ': нет пометки'); assert([undefined, 'old'].includes(old), at); if (old) assert(!/[*[]/.test(text), at + ': прежний голос ровный'); assert(!/[—–]/.test(text + note), at); } }
-    assert.deepEqual(Object.keys(L).filter(k => !['names', 'titles'].includes(k)).sort(), [...scenes].sort());
+    for (const id of [...scenes, 'goals']) { assert(Array.isArray(L[id]), id); const keys = new Set(); for (const [key, who, face, text, note, old] of L[id]) { const at = id + '.' + key; assert(!keys.has(key), at); keys.add(key); assert(L.names[who], at); assert(['calm', 'warm', 'wow', 'firm', 'sly', 'sleepy'].includes(face), at); for (const t of [S.before(text), S.after(text)]) assert(t.length && t.length <= S.MAX && !/[[\]|*]/.test(t), at + ': ' + t); assert(note?.length > 8, at + ': нет пометки'); assert([undefined, 'old'].includes(old), at); if (old) assert(!/[*[]/.test(text), at + ': прежний голос ровный'); assert(!/[—–]/.test(text + note), at); } }
+    assert.deepEqual(Object.keys(L).filter(k => !['names', 'titles', 'goals'].includes(k)).sort(), [...scenes].sort());
   },
   'реплики: короткие сцены и правда короткие, в каждой слышно прежний голос или людей'() {
     for (const id of scenes) { const [a, b] = SAYS[id] || [2, 5]; assert(L[id].length >= a && L[id].length <= b, id); if (!['intro', 'monster', 'end'].includes(id)) assert(L[id].some(r => r[5] === 'old'), id); }

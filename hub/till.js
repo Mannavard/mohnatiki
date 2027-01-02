@@ -13,7 +13,7 @@ const Till = (() => {
     if (!on(s)) return null; const { got } = dry(s, now, live), list = homes(s).map(({ b, plot }) => ({ b, plot, n: Math.floor(got[b] + 1e-9), k: got[b] / (RATE[b] * HOURS) })); return { sum: list.reduce((n, x) => n + x.n, 0), rate: rate(s), full: list.length > 0 && list.every(x => x.k >= 1), list };
   }
   // Забрать со всех домов сразу. Остаток меньше носка сохнет дальше. Второй раз вернётся null
-  function take(s, now, live = 0) { const q = look(s, now, live); if (!q) return null; tick(s, now, live); if (!q.sum) return null; for (const x of q.list) s.till.got[x.b] = Math.max(0, s.till.got[x.b] - x.n); W.earn(s, q.sum); return { socks: q.sum, list: q.list.filter(x => x.n) }; }
+  function take(s, now, live = 0) { const q = look(s, now, live); if (!q) return null; tick(s, now, live); if (!q.sum) return null; for (const x of q.list) s.till.got[x.b] = Math.max(0, s.till.got[x.b] - x.n); W.earn(s, q.sum); W.count(s, 'till', 1, W.today(new Date(now))); return { socks: q.sum, list: q.list.filter(x => x.n) }; }
   return { shelf, on, rate, tick, look, take };
 })();
 if (typeof module !== 'undefined') module.exports = Till;
