@@ -88,7 +88,7 @@ const CrashArt = (() => {
   const EYES = [[[0, 0]], [[-9, 0], [9, 0]], [[-13.5, 0], [0, -4], [13.5, 0]]];
   // p: { x, y, k, dir, sq, rot, step, look, open, bump: шишка с пластырем }
   function mon(ctx, h, p = {}) {
-    start(ctx); const [c, , e] = h.m, R = [12, 8.5, 6.3][e], s = p.step === undefined ? 0 : Math.sin(p.step), sq = p.sq ?? 1, k = p.k || 1, dir = p.dir || 1, roll = h.m[3] === 2, src = k => BIG[h.id + k]; if (!src('b')) return;
+    start(ctx); const [c, , e] = h.m, R = [12, 8.5, 6.3][e], s = p.step === undefined ? 0 : Math.sin(p.step), sq = p.sq ?? 1, k = p.k || 1, dir = p.dir || 1, roll = h.m[3] === 2, src = k => BIG[h.id + k]; if (!src('b') || !src(0) || !src(1)) return; /* лапы могли ещё не загрузиться */
     g.save(); g.translate(p.x, p.y); g.rotate(p.rot || 0); g.scale(dir * k * (2 - sq), k * sq); for (const i of [0, 1]) g.drawImage(src(i), i ? -8 : -32, -20 - (roll ? 0 : Math.max(0, i ? -s : s) * 9), 30, 22);
     g.rotate(s * .07); g.drawImage(src('b'), -36, -89, 72, 92); const lx = (p.look?.[0] || 0) * dir * R * .38, ly = (p.look?.[1] || 0) * R * .38, open = p.open ?? 1;
     for (const [x, y0] of EYES[e]) { const y = y0 - 38; oval(x, y, R, R, '#fff', 1.6); oval(x + lx, y + ly, R * .58, R * .58, '#24102e', 0); oval(x + lx - R * .2, y + ly - R * .22, R * .22, R * .22, '#fff', 0); if (open < 1) { g.save(); g.beginPath(); g.arc(x, y, R, 0, TAU); g.clip(); fill(MON_C[c][1]); g.fillRect(x - R, y - R, 2 * R, 2 * R * (1 - open)); g.restore(); const q = y - R + 2 * R * (1 - open); line([[x - R * .9, q], [x + R * .9, q]], 2); oval(x, y, R, R, null, 1.6); } }
