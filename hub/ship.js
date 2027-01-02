@@ -157,7 +157,7 @@ const Ship = (() => {
     W.count(s, 'departs', 1, W.today(new Date(now))); land(s, now); return { colony, bumps: g.all, feat: f?.id || null, n: o.n, name: island(o.n) };
   }
   // Город как он есть: для записи колонии и для сцены последнего старта
-  const snap = (s, now) => { const t = R.shelf(s); return { n: space(s).n, name: island(space(s).n), from: num(shelf(s).at) || now, at: now, built: t.built.map(({ b, plot }) => ({ b, plot })), wear: isObj(t.wear) ? t.wear : {}, site: t.site ? { b: t.site.b, plot: t.site.plot } : null, folk: keys(s), friend: s.monster?.st === 'friend', socks: 0, bumps: 0 }; };
+  const snap = (s, now) => { const t = R.shelf(s); return { n: space(s).n, name: island(space(s).n), from: num(shelf(s).at) || now, at: now, built: t.built.map(({ b, plot }) => ({ b, plot })), wear: isObj(t.wear) ? t.wear : {}, site: t.site ? { b: t.site.b, plot: t.site.plot } : null, folk: keys(s), friend: s.monster?.st === 'friend', mobs: isObj(s.beasts) ? Object.keys(s.beasts).filter(id => s.beasts[id]?.st === 'friend' && s.beasts[id].n === space(s).n) : [], socks: 0, bumps: 0 }; };
   return { next, last, ended, high, stripes, stripe, sock, sockless, doors, mates, seen, snap, cost, shelf, space, island, boost, found, find, whole, bunk, land, asleep, walkers, news, beds, guests, rooms, way, wake, cot, spark, team, lack, power, has, time, why, start, tick, waiting, open, look, missing, ready, gain, more, welcomed, nextFeat, feat, promise, album, depart };
 })();
 if (typeof module !== 'undefined') module.exports = Ship;

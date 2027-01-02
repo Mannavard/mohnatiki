@@ -1,11 +1,12 @@
 // Миска в шапке и окно каши. Одно на город, диван, поход и мини-игры. Правил нет: energy.js. Имя, слова и рисунки: energy-config.js. Вид: energy.css.
 // const meal = EnergyView.start({ db, el, now, passed, todo, done }). el: кнопка-миска, пустая. passed: сколько мс прошло с прошлого подсчёта, по часам, которые не переводят (город считает сам).
 // meal.pay(id): начать партию id. true: миска съедена или партии бесплатны. false: каши нет, окно уже открыто. meal.can(): хватит ли. meal.draw(): обновить миску.
+// helper(): кто помогает варить: { img, text } или null. Знает только город.
 // todo(): что делать, пока варится: { text, go }. Само окно не открывается никогда: только по нажатию на миску или когда партию начать не на что.
 const EnergyView = (() => {
   const { NAME, SHOP, PICS, CFG } = ENERGY, uri = svg => 'data:image/svg+xml,' + encodeURIComponent(svg), made = {}, bowl = k => { const q = Math.round(Math.max(0, Math.min(1, k)) * 4) / 4; return made[q] ??= uri(ENERGY.svg(q)); }, big = n => `+${n.toLocaleString('ru')}`;
   const mins = ms => ms < 6e4 ? 'меньше минуты' : `${Math.ceil(ms / 6e4)} мин`, soft = matchMedia('(prefers-reduced-motion:reduce)');
-  function start({ db, el, now = Date.now, passed, todo = () => null, changed = () => {}, opened = () => {} }) {
+  function start({ db, el, now = Date.now, passed, todo = () => null, changed = () => {}, opened = () => {}, helper = () => null }) {
     let mark = performance.now(), key = '', shown = '', back = null, busy = false; const own = !passed, live = passed || (() => performance.now() - mark), look = () => Energy.look(db.s, now(), live());
     const veil = document.createElement('div'); veil.className = 'veil mealveil'; veil.hidden = true; veil.innerHTML = '<section class="window panel" role="dialog" aria-modal="true" aria-labelledby="mealname"></section>'; document.body.append(veil); const win = veil.firstChild;
     el.classList.add('meal'); el.type = 'button'; el.onclick = () => open();
@@ -15,8 +16,8 @@ const EnergyView = (() => {
     // Ряд мисок: полные, одна варится, пустые. Сверху докупленные
     const row = q => `<div class="bowls" role="img" aria-label="${ENERGY.count(q.have)} из ${q.cap}">${Array.from({ length: q.cap }, (_, i) => `<img src="${bowl(i < q.have ? 1 : i === q.have ? Math.floor(q.part * 4) / 4 : 0)}" class="${i < q.have ? '' : i === q.have ? 'now' : 'no'}" alt="">`).join('')}</div>`;
     function fill(force) { // перерисовываем, только когда изменилось то, что видно: окно не дёргается
-      const q = look(); if (!q) return; const t = q.left ? `${NAME.next} ${mins(q.left)}` : NAME.full, job = q.all < CFG.COST ? todo() : null, k = [q.all, q.extra, q.cap, Math.floor(q.part * 4), t, job?.text].join('|'); if (k === shown && !force) return; shown = k; const at = win.scrollTop, had = win.contains(document.activeElement) && document.activeElement.dataset.pack;
-      win.innerHTML = `<h2 id="mealname">${q.all < CFG.COST ? NAME.empty : NAME.what}</h2>${row(q)}${q.extra ? `<p class="over"><img src="${bowl(1)}" alt=""><b>${big(q.extra)}</b> ${NAME.over}</p>` : ''}<p class="next">${t}</p>
+      const q = look(); if (!q) return; const t = q.left ? `${NAME.next} ${mins(q.left)}` : NAME.full, job = q.all < CFG.COST ? todo() : null, pal = helper(), k = [q.all, q.extra, q.cap, Math.floor(q.part * 4), t, job?.text].join('|'); if (k === shown && !force) return; shown = k; const at = win.scrollTop, had = win.contains(document.activeElement) && document.activeElement.dataset.pack;
+      win.innerHTML = `<h2 id="mealname">${q.all < CFG.COST ? NAME.empty : NAME.what}</h2>${row(q)}${q.extra ? `<p class="over"><img src="${bowl(1)}" alt=""><b>${big(q.extra)}</b> ${NAME.over}</p>` : ''}<p class="next">${t}</p>${pal ? `<p class="helper"><img src="${pal.img}" alt="">${pal.text}</p>` : ''}
         ${job ? `<div class="acts"><button type="button" class="go" data-job>${job.text}</button></div>` : ''}
         <section class="packs"><h3>${NAME.more}</h3><p class="fake">${SHOP.REAL ? '' : NAME.fake}</p><div>${SHOP.PACKS.map(p => `<button type="button" data-pack="${p.id}"><img src="${uri(PICS[p.id])}" alt=""><b>${big(p.n)}</b><small>${p.name}</small>${p.price ? `<small>${p.price}</small>` : ''}</button>`).join('')}</div></section><p class="sr" role="status"></p>`;
       Kit.cap(win, { close: shut }); win.scrollTop = at; if (had) win.querySelector(`[data-pack="${had}"]`)?.focus({ preventScroll: true });

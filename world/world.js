@@ -14,7 +14,7 @@ const World = (() => {
 
   // town: город. Что в нём лежит и как меняется, знает hub/rules.js. folk: 0, чтобы жители, пришедшие до города, не считались новенькими
   const freshTown = () => ({ built: [], site: null, folk: 0 });
-  // monster: Ужасий и ополчение. Что внутри, знает hub/monster.js
+  // monster: Ужасий и ополчение. beasts: остальные местные, появляется с первой встречей. Что внутри, знает hub/monster.js
   const freshMonster = () => ({ st: 'none', band: [] });
   // ship: корабль на этом острове, space: какой остров по счёту, шишки, редкий предмет и прошлые миры. Что внутри, знает hub/ship.js
   const freshSpace = () => ({ n: 1, bumps: 0, rare: 0, worlds: [], feats: [], album: {} });
@@ -70,9 +70,11 @@ const World = (() => {
   const DOORS = [
     { id: 'soup', name: 'Пахнет супом',       good: 'Сытые чинят корабль в полтора раза быстрее', bad: 'Дома сушат вдвое меньше носков', ship: 1.5, till: .5 },
     { id: 'nap',  name: 'Все спят до обеда',  good: 'Дома вполцены',                              bad: 'Строят дома в полтора раза дольше', price: .5, town: 2 / 3 },
-    { id: 'wind', name: 'Сквозняк',           good: 'Диван приносит вдвое больше носков',         bad: 'Дома на четверть дороже', sofa: 2, price: 1.25 },
+    { id: 'wind', name: 'Форточка открыта',   good: 'Диван приносит вдвое больше носков',         bad: 'Дома на четверть дороже', sofa: 2, price: 1.25 },
     { id: 'damp', name: 'Мокро по колено',    good: 'Дома сушат втрое больше носков',             bad: 'Детали на четверть дороже', till: 3, part: 1.25 },
   ];
+  // Чем помогают местные, с которыми подружились (hub/monster.js): во сколько раз больше носков с домов, короче путь отряда, быстрее варится каша. Кашу варят и страницы игр, поэтому числа лежат тут. Ужасий отдельно: HELP, SEAT и LOOT
+  const AIDS = { till: { id: 'moth', k: 1.2 }, trek: { id: 'draft', k: .7 }, kasha: { id: 'hill', k: .85 } }, aid = (s, what) => isObj(s.beasts) && s.beasts[AIDS[what].id]?.st === 'friend' ? AIDS[what].k : 1;
   const law = s => DOORS.find(d => d.id === s.space?.order) || null, rule = (s, key) => law(s)?.[key] ?? 1;
 
   // ---- часы: одни правила для стройки, каши и носков с домов ----
@@ -183,6 +185,6 @@ const World = (() => {
     db.settle = also => { db.reload(); if (db.locked || Object.hasOwn(db.s.imported, 'crowd')) return null; return db.change(s => { const c = settle(s, read); if (c && also) also(s, c); return c; }); };
     load(); return db;
   }
-  return { KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, POSTS, SEAT, LOOT, post, DOORS, law, rule, VILLAGE, queue, settle, has, met, meet, earn, pay, train, level, count, counted, clock, migrate, tidy, importOld, open };
+  return { KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, POSTS, SEAT, LOOT, post, DOORS, law, rule, AIDS, aid, VILLAGE, queue, settle, has, met, meet, earn, pay, train, level, count, counted, clock, migrate, tidy, importOld, open };
 })();
 if (typeof module !== 'undefined') module.exports = World;

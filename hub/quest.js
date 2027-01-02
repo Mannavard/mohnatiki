@@ -5,6 +5,7 @@
 //
 // НОВАЯ ЦЕЛЬ (шаги 13-16): строка в rows нужной главы и реплика с тем же id в lines.js. Больше ничего. Порядок строк это порядок рассказа, но впереди всегда то, что можно сделать сейчас.
 //   have(s): сколько сделано, n: сколько надо (без n одна). act: что делать, вид действия из DO. can(s): уже можно браться. gone(s): сюжет ушёл дальше, цель больше не держим: так ни одна не запрёт главу.
+//   free: цель по желанию (новые местные). Её видно, пока она есть, но конца главы она не держит и в нитку не считается.
 //   pay: носки. Ноль там, где уже платит кто-то другой: новоселье за дом, находка за деталь, корзины, подарки, сама сцена. Дважды за одно не платим.
 const Quest = (() => {
   const T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), R = typeof Town !== 'undefined' ? Town : require('./rules.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), S = typeof SHIP !== 'undefined' ? SHIP : require('./ship-config.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js');
@@ -62,6 +63,9 @@ const Quest = (() => {
   ];
   // ---- новые острова: всё уже умеют, поэтому коротко. На каждом своя первая цель: попробовать улучшение, с которым тут проснулись ----
   // Ключ: сколько отлётов позади. gone: не захотел, глава не держит
+  // Новый местный ждёт: одна цель на каждого, пока с ним не подружились. Встретить его ведёт den: отряд к логову. Сами правила в monster.js
+  const at = (s, id) => isObj(s.beasts?.[id]) && ['here', 'friend'].includes(s.beasts[id].st) && s.beasts[id].n === M.isle(s) ? M.shelf(s, id) : null, mob = ({ id, goal: [who, text], want }) => ({ id, who, text, n: want.n, free: true, have: s => at(s, id)?.fed || 0, can: s => at(s, id)?.shown === true, act: ['mob', id], gone: s => M.friend(s, id) && !at(s, id) });
+  const MOBS = (typeof MONSTER !== 'undefined' ? MONSTER : require('./monster-config.js')).LIST.filter(m => !m.walks).map(mob), den = { id: 'den', who: 'glaz', text: 'Узнай, кто сопит', free: true, have: () => 0, can: s => !!M.due(s) && C.why(s) !== 'none' && C.look(s, 0).st !== 'rare', act: ['scout'] };
   const late = s => parts(s) >= 3, since = (s, k) => total(s, k) > 0;
   const NEW = {
     1: { id: 'new1', who: 'kisel', text: 'Подружи четыре дома', n: 4, pay: 20, have: s => R.shelf(s).built.filter(x => x.pal).length, act: ['more'], gone: late },
@@ -81,14 +85,14 @@ const Quest = (() => {
       { id: 'again10', who: 'kisel', text: 'Разбуди десятерых', n: 10, have: woke, act: ['wake'], gone: s => !K.asleep(s).length },
     ] },
     { id: 'new', name: 'Новое дело', cry: 'ОГО!', next: 'glass', pay: 30, from: s => homes(s) >= 3, rows: Object.values(NEW) },
-    { id: 'build2', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 100, from: s => parts(s) > 0 && !bare(s), rows: [{ id: 'parts5', who: 'glaz', text: 'Почини корабль', n: 5, have: parts, act: ['parts'] }] },
-    { id: 'fly2', name: 'Взлететь', next: '?', from: s => parts(s) >= 5 && !bare(s), rows: [fix('button2', 'button', 'valenok', 'Пришей пуговицу'), { id: 'fly2', who: 'valenok', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }] },
+    { id: 'build2', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 100, from: s => parts(s) > 0 && !bare(s), rows: [...MOBS, { id: 'parts5', who: 'glaz', text: 'Почини корабль', n: 5, have: parts, act: ['parts'] }, den] },
+    { id: 'fly2', name: 'Взлететь', next: '?', from: s => parts(s) >= 5 && !bare(s), rows: [fix('button2', 'button', 'valenok', 'Пришей пуговицу'), { id: 'fly2', who: 'valenok', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }, ...MOBS] },
   ];
   // ---- после концовки: торопиться некуда, улетать больше не надо ----
-  const PEACE = [{ id: 'peace', name: 'Просто жить', cry: 'ДОМА!', next: 'till', pay: 300, from: () => true, rows: [
+  const PEACE = [{ id: 'peace', name: 'Просто жить', cry: 'ДОМА!', next: 'till', pay: 300, from: () => true, rows: [...MOBS,
     { id: 'all10', who: 'valenok', text: 'Построй весь город', n: T.BUILDS.length, have: homes, act: ['home'] },
-    { id: 'all81', who: 'kisel', text: 'Собери всех за стол', n: 81, have: s => s.residents.length, can: s => U.open(s, 'pohod'), act: ['go', 'pohod'] },
-  ] }, { id: 'tea', name: 'Просто жить', next: 'till', from: () => false, rows: [{ id: 'nap', who: 'glaz', text: 'Покатай диван', have: () => 0, act: ['go', 'divan'] }] }];
+    { id: 'all81', who: 'kisel', text: 'Собери всех за стол', n: 81, have: s => s.residents.length, can: s => U.open(s, 'pohod'), act: ['go', 'pohod'] }, den,
+  ] }, { id: 'tea', name: 'Просто жить', next: 'till', from: () => false, rows: [...MOBS, den, { id: 'nap', who: 'glaz', text: 'Покатай диван', have: () => 0, act: ['go', 'divan'] }] }];
   const lap = s => K.space(s).worlds.length, ALL = [...FIRST, ...AGAIN, ...PEACE], mine = {};
   const again = n => mine[n] ||= AGAIN.map(c => c.id === 'new' ? { ...c, rows: [NEW[n]] } : c), chapters = s => K.ended(s) ? PEACE : lap(s) ? again(Math.min(lap(s), 9)) : FIRST, row = id => ALL.flatMap(c => c.rows).find(r => r.id === id) || null;
 
@@ -99,18 +103,18 @@ const Quest = (() => {
     const q = s.quest, n = lap(s);
     if (isObj(q) && q.lap === n && isObj(q.done) && isObj(q.ch)) { for (const o of [q.done, q.ch]) for (const k in o) if (![1, 2].includes(o[k])) delete o[k]; if (!isObj(q.told)) q.told = {}; if (!isObj(q.said)) q.said = {}; return q; }
     const list = chapters(s), at = list.findLastIndex(c => c.from(s)), o = s.quest = { v: 1, lap: n, done: {}, ch: {}, said: {}, told: {} };
-    for (const [i, c] of list.entries()) { if (i > at) break; for (const r of c.rows) if (i < at || full(s, r) || past(s, r)) o.done[r.id] = 2; if (c.pay && c.rows.every(r => o.done[r.id])) o.ch[c.id] = 2; } return o;
+    for (const [i, c] of list.entries()) { if (i > at) break; for (const r of c.rows) if (i < at && !r.free || full(s, r) || past(s, r)) o.done[r.id] = 2; if (c.pay && c.rows.every(r => r.free || o.done[r.id])) o.ch[c.id] = 2; } return o;
   }
   const chapter = s => { const q = shelf(s), l = chapters(s); return l.find(c => !q.ch[c.id]) || l.at(-1); };
   const over = (s, r) => shelf(s).done[r.id] > 0 || full(s, r) || past(s, r);
   // Что можно забрать прямо сейчас: за цели и за главу разом. null: нечего
   function prize(s) {
-    const q = shelf(s), c = chapter(s), ids = c.rows.filter(r => r.pay && !q.done[r.id] && full(s, r)).map(r => r.id), end = !!c.pay && c.rows.every(r => over(s, r)); if (!ids.length && !end) return null;
+    const q = shelf(s), c = chapter(s), ids = c.rows.filter(r => r.pay && !q.done[r.id] && full(s, r)).map(r => r.id), end = !!c.pay && c.rows.every(r => r.free || over(s, r)); if (!ids.length && !end) return null;
     return { ids, end: end ? c.id : null, socks: ids.reduce((n, id) => n + row(id).pay, 0) + (end ? c.pay : 0), rare: end ? c.rare || 0 : 0 };
   }
   // Забрать. Награда и отметка одной правкой, второй раз и вторая вкладка получат null. Носки приходят подарком: записку «заработай носки» не двигают
   function take(s) {
-    const p = prize(s); if (!p) return null; const q = shelf(s); sweep(s); for (const id of p.ids) q.done[id] = 1; if (p.end) { for (const r of chapter(s).rows) q.done[r.id] ||= 2; q.ch[p.end] = 1; }
+    const p = prize(s); if (!p) return null; const q = shelf(s); sweep(s); for (const id of p.ids) q.done[id] = 1; if (p.end) { for (const r of chapter(s).rows) if (!r.free) q.done[r.id] ||= 2; q.ch[p.end] = 1; }
     W.earn(s, p.socks); if (p.rare) K.space(s).rare += p.rare; return p;
   }
   // Отметить сделанное, за что платить не надо. Ответ: что закрылось сейчас. Мимо прошедшее закрывается молча
@@ -120,7 +124,7 @@ const Quest = (() => {
 
   // ---- что делать ----
   // DO: open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }, haul (поставить приехавший кусок): можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), tow (корабль тащат), soon: само дойдёт. meal: каша варится
-  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
+  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat', 'mob'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
   const save = (s, cost, pic) => ({ do: 'save', cost, have: s.socks, pic });
   function raise(s, b) { // дом b, а если его пока нельзя или он не назван, то следующий по цене
     const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site && !R.idle(s)) return { do: 'site', b: t.site.b }; const want = b && !R.taken(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (!want) return t.site ? { do: 'site', b: t.site.b } : { do: 'soon' };
@@ -132,6 +136,7 @@ const Quest = (() => {
   }
   const DO = {
     home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: M.friend(s) ? 'seat' : 'army' }), stars: () => ({ do: 'stars' }), post: () => ({ do: 'post' }), ears: () => ({ do: 'ears' }), pair: s => DO.more(s), more: s => { const a = raise(s); return a.do === 'soon' ? DO.parts(s) : a; }, /* строить пока нечего: чиним, глава не стоит */ fly: s => ({ do: 'fly' }), haul: s => ({ do: H.waiting(s).length ? 'haul' : 'tow' }),
+    mob: (s, id) => { const a = M.ask(s, id, 0); return !a ? { do: 'soon' } : a.ok ? { do: 'mob', id } : a.what === 'socks' ? save(s, a.n, 'mob:' + id) : { do: 'soon', id }; },
     wake: s => K.beds(s).free && K.asleep(s).length ? { do: 'up', n: Math.min(K.beds(s).free, K.asleep(s).length) } : raise(s),
     scout: s => { const st = C.look(s, 0).st; return st === 'away' ? { do: 'trek' } : ['idle', 'back'].includes(st) ? { do: 'scout', st } : { do: 'soon' }; }, // st: idle отправить, back забрать находку
   };
@@ -144,10 +149,10 @@ const Quest = (() => {
   // Главная цель сейчас. Ничего не меняет. Ответ: { ch, id, who, text, n, have, act, meanwhile, prize, k (сколько главы пройдено, 0..1), p (шкала ожидания или копилки, 0..1) }
   // Порядок: выросла новая вещь и цель про неё; то, что можно сделать; на что копим; долгое; что само дойдёт
   function look(s, now, live = 0) {
-    const fed = E.can(s, now, live), c = chapter(s), left = c.rows.filter(r => !over(s, r)), fresh = U.pending(s), list = left.filter(r => !r.can || r.can(s)).map((r, i) => ({ r, a: act(s, r), i })), best = list.find(x => x.r.id === fresh || x.a.to === fresh && fresh) || list.sort((x, y) => rank(x.r, x.a, fed) - rank(y.r, y.a, fed) || x.i - y.i)[0], r = best?.r || left[0] || c.rows.at(-1);
+    const fed = E.can(s, now, live), c = chapter(s), left = c.rows.filter(r => !over(s, r)), fresh = U.pending(s), list = left.filter(r => !r.can || r.can(s)).map((r, i) => ({ r, a: act(s, r), i })), best = list.find(x => x.r.id === fresh || x.a.to === fresh && fresh) || list.sort((x, y) => rank(x.r, x.a, fed) - rank(y.r, y.a, fed) || x.i - y.i)[0], r = best?.r || left.find(r => !r.free) || c.rows.findLast(r => !r.free);
     const w = R.waiting(s)[0], f = K.waiting(s)[0], t = C.look(s, now, live), a = w ? { do: 'open', b: w.b } : f ? { do: 'fit', p: f.p } : H.waiting(s).length ? { do: 'haul' } : t.st === 'back' ? { do: 'scout', st: 'back' } : best?.a || { do: 'soon' }; // готовый дом, готовая деталь, приехавший кусок и вернувшийся отряд это подарок: он первый при любой цели
-    const site = a.do === 'site' && R.look(s, now, live), q = a.do === 'part' && K.look(s, now, live), idle = a.do === 'save' || a.do === 'go' && !fed || rank(r, a) > 2 && !w && !f && !['scout', 'haul'].includes(a.do), done = c.rows.filter(r => over(s, r)).length;
-    return { ch: c, id: r.id, who: r.who, text: r.text, n: need(r), have: have(s, r), act: a, meanwhile: idle ? meanwhile(s, now, live, a.do === 'save') : null, prize: prize(s), k: done / c.rows.length, p: site ? site.p : q ? q.done : a.do === 'trek' ? t.p : a.do === 'tow' ? H.look(s, now, live)?.p ?? null : a.do === 'save' ? Math.min(1, a.have / a.cost) : null };
+    const site = a.do === 'site' && R.look(s, now, live), q = a.do === 'part' && K.look(s, now, live), idle = a.do === 'save' || a.do === 'go' && !fed || rank(r, a) > 2 && !w && !f && !['scout', 'haul'].includes(a.do), must = c.rows.filter(r => !r.free), done = must.filter(r => over(s, r)).length;
+    return { ch: c, id: r.id, who: r.who, text: r.text, n: need(r), have: have(s, r), act: a, meanwhile: idle ? meanwhile(s, now, live, a.do === 'save') : null, prize: prize(s), k: done / must.length, p: site ? site.p : q ? q.done : a.do === 'trek' ? t.p : a.do === 'tow' ? H.look(s, now, live)?.p ?? null : a.do === 'save' ? Math.min(1, a.have / a.cost) : null };
   }
   const say = (s, id) => { const q = shelf(s); if (q.said[id]) return false; q.said[id] = 1; return true; }; // герой сказал. Второй раз сам не повторит
   // Вернулся в город: насколько цель продвинулась с прошлого раза. Записывает, что игрок это увидел

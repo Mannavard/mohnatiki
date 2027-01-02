@@ -24,7 +24,7 @@ function ready() {
   v.guests = [sv.guest, two() && sv.guest2].filter(Boolean).map(World.toMon); v.kick = 0; v.best = sv.best; v.rot = v.spin = v.sq = v.sqv = 0; v.pull = true; v.dots = null; v.busy = false; acc = 0; sockN = 0; bestShown = false; parts = []; pops = [];
   setMode('home'); $('home').classList.remove('aim'); follow(f, 0, 'snap');
   sprout(); const q = sv.flights > 0 && QUESTS[sv.quest]; $('quest').hidden = !q; /* в самый первый раз только рогатка */ if (q) $('quest').innerHTML = `<span class="sr">${q.t}, награда: ${q.pay} носков</span><span aria-hidden="true"><img src="${q.i === 'mon' ? monURL([1, 2, 1, 0]) : pic(q.i)}" alt=""><b>${q.s}</b><i>+${q.pay}</i><img class="pay" src="${pic('🧦')}" alt=""></span>`;
-  const help = World.perks(world(), 'divan'); if (World.post(world()) === 'sofa') help.unshift({ short: 'Ужасий толкает' }); if (World.rule(world(), 'sofa') > 1) help.unshift({ short: 'сквозняк, носков вдвое' }); $('help').hidden = !help.length; $('help').innerHTML = `Помогает город: ${help.map(p => p.short).join(', ')}`;
+  const help = World.perks(world(), 'divan'); if (World.post(world()) === 'sofa') help.unshift({ short: 'Ужасий толкает' }); if (World.rule(world(), 'sofa') > 1) help.unshift({ short: 'форточка открыта, носков вдвое' }); $('help').hidden = !help.length; $('help').innerHTML = `Помогает город: ${help.map(p => p.short).join(', ')}`;
   $('sk').textContent = world().socks; $('best').style.left = Math.min(100, sv.best / homeAt() * 100) + '%'; hud();
 }
 // Кнопки прорезаются по одной, как зубы в городе: сначала Мастерская, потом Экипаж. Порядок в hub/unlock.js

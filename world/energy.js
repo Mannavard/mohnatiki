@@ -6,7 +6,7 @@ const Energy = (() => {
   const E = typeof ENERGY !== 'undefined' ? ENERGY : require('./energy-config.js'), W = typeof World !== 'undefined' ? World : require('./world.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('../hub/unlock.js');
   const { CFG } = E, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0, ids = a => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string').slice(-CFG.KEEP), MOST = CFG.CAP + Math.floor(10 * CFG.CAP_HOME);
   const homes = s => isObj(s.town) && Array.isArray(s.town.built) ? s.town.built.filter(x => isObj(x) && x.wait !== true).length : 0;
-  const on = s => U.open(s, 'energy'), cap = s => CFG.CAP + Math.floor(homes(s) * CFG.CAP_HOME), per = s => Math.max(CFG.PER_MIN, CFG.PER - homes(s) * CFG.PER_HOME);
+  const on = s => U.open(s, 'energy'), cap = s => CFG.CAP + Math.floor(homes(s) * CFG.CAP_HOME), per = s => Math.max(CFG.PER_MIN, CFG.PER - homes(s) * CFG.PER_HOME) * W.aid(s, 'kasha');
   function shelf(s) { // чинит битое. Домов стало меньше (улетели): лишнее с плиты не выливаем, а кладём сверху
     const q = s.energy = isObj(s.energy) ? s.energy : {}, c = cap(s); q.extra = Math.min(CFG.EXTRA_MAX, Math.floor(num(q.extra)));
     q.have = Number.isFinite(q.have) && q.have >= 0 && q.have <= MOST ? Math.floor(q.have) : c; if (q.have > c) { q.extra += q.have - c; q.have = c; }

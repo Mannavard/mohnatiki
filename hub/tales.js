@@ -5,6 +5,7 @@ const Tales = (() => {
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), len = a => Array.isArray(a) ? a.length : 0, AWAY = 3 * 36e5; // столько не заходил, чтобы прошла «ночь»
   const homes = s => isObj(s.town) && Array.isArray(s.town.built) ? s.town.built.filter(x => x?.wait !== true).length : 0, fitted = s => isObj(s.ship) && Array.isArray(s.ship.parts) ? s.ship.parts.filter(x => x?.wait !== true).length : 0, woken = s => Number(s.total?.woken) || 0, lap = s => len(s.space?.worlds);
   const old = s => s.ship?.found === true && (!s.ship.haul || len(s.ship.haul.got) > 0); // корабль у города, хотя бы спальня. Последний кусок привезли: hauled, правила в haul.js
+  const NEW = (typeof MONSTER !== 'undefined' ? MONSTER : require('./monster-config.js')).LIST.filter(m => !m.walks);
   // when: поворот случился. gone: говорить о нём уже поздно. own: зовёт не тихая минута, а само событие
   const LIST = [
     { id: 'home', when: s => homes(s) >= 1, gone: s => homes(s) >= 3 },
@@ -14,6 +15,8 @@ const Tales = (() => {
     { id: 'wake', when: s => woken(s) > 0, gone: s => woken(s) > 12 || lap(s) > 0 },
     { id: 'part', when: s => fitted(s) >= 1, gone: s => fitted(s) >= 3 || lap(s) > 0 },
     { id: 'monster', when: s => s.monster?.st === 'here' && s.monster.shown === true, gone: s => s.monster?.st === 'friend' },
+    // новые местные: сцена сразу после дружбы, на любом острове. Закрыли игру раньше: дождётся тихой минуты
+    ...NEW.map(({ id }) => ({ id, when: s => s.beasts?.[id]?.st === 'friend', gone: () => false })),
     { id: 'friend', when: s => s.monster?.st === 'friend', gone: () => false },
     { id: 'fly', own: true, when: s => lap(s) > 0, gone: s => lap(s) > 1 },
   ];
