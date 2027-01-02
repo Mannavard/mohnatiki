@@ -12,7 +12,7 @@ const GAMES = [
 // Мини-игры из games/list.js: [{ id, title, path, icon }]. Файла может не быть. У них своя кнопка «В город», поэтому открываем целой страницей, как диван
 const MORE = (Array.isArray(window.GAMES) ? window.GAMES : []).filter(g => g?.id && g.title && g.path).map(g => ({ id: g.id, name: g.title, href: g.path, img: g.icon ? svgURL(g.icon) : pic('🎡'), note: () => '' }));
 const door = (g, s, id = g.id) => `<a class="door btn" data-door="${id}" href="${g.href || '#' + g.id}"><img src="${g.img}" alt=""><span><b>${g.name}</b>${g.note(s) ? `<small>${g.note(s)}</small>` : ''}</span></a>`;
-const label = k => World.TRAITS.map((t, i) => `${t[0]}: ${t[1][k[i]]}`).join(', '), look = k => { const [c, e, y, f] = [...k].map((v, i) => World.TRAITS[i][1][v]); return [`${c[0].toUpperCase()}${c.slice(1)} шкурка`, `уши ${e}, глаза: ${y}, ноги: ${f}`]; };
+const label = k => World.TRAITS.map((t, i) => `${t[0]}: ${World.trait(k, i)}`).join(', '), look = k => { const [c, e, y, f] = [0, 1, 2, 3].map(i => World.trait(k, i)); return [`${c[0].toUpperCase()}${c.slice(1)} шкурка`, `уши ${e}, глаза: ${y}, ноги: ${f}`]; };
 const PERK = Object.fromEntries(World.PERKS.map(p => [p.id, p])), HELPS = { pohod: 'Поход', divan: 'Диван', games: 'Мини-игры', town: 'Стройка' }, cap = t => t[0].toUpperCase() + t.slice(1), art = k => svgURL(PROP[k].svg), isHero = k => World.HEROES.some(h => World.toKey(h.m) === k), house = b => svgURL(HOUSE[b.id]), now = () => Date.now();
 
 // ---- город ----

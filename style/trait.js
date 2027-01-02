@@ -1,7 +1,7 @@
 // Черта мохнатика картинкой, чтобы не писать «уши: острые». Цветная только сама черта, остальное бумажное. Вслух черту по-прежнему называет текст рядом.
 // Trait.pic(черта, вид), Trait.all(черта): три вида подряд. Черты и виды те же, что World.TRAITS. Нужен FUR из world/mon.js или pohod/js/art.js.
 const Trait = (() => {
-  const I = '#33253f', CREAM = '#efe6d6', MID = ['#ff4f9a', '#2fb2ff', '#ffc414'], BOX = ['-1 14 64 58', '-7 -15 74 62', '0 20 60 46', '1 44 58 36'];
+  const I = '#33253f', CREAM = '#efe6d6', MID = ['#ab90e0', '#63cbab', '#dba674'], BOX = ['-1 14 64 58', '-7 -15 74 62', '0 20 60 46', '1 44 58 36'];
   const P = (d, f, w = 2.6) => `<path d="${d}" fill="${f}" stroke="${I}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`, C = (x, y, r, f, w = 2.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${I}" stroke-width="${w}"/>`, pink = '#ff9ec4', fur = '#b99ae6';
   const ears = [() => C(11, 22, 12, fur) + C(49, 22, 12, fur) + C(11, 21, 5.5, pink, 0) + C(49, 21, 5.5, pink, 0), () => P('M7 38L3 0L30 22ZM53 38L57 0L30 22Z', fur) + P('M12 26L9 11L21 22ZM48 26L51 11L39 22Z', pink, 0),
     () => [[18, -16], [42, 16]].map(([x, r]) => `<g transform="rotate(${r} ${x} 26)"><ellipse cx="${x}" cy="8" rx="8" ry="20" fill="${fur}" stroke="${I}" stroke-width="2.6"/><ellipse cx="${x}" cy="7" rx="3.4" ry="13" fill="${pink}"/></g>`).join('')];

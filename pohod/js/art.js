@@ -1,10 +1,11 @@
 // Картинки похода как SVG-строки: мохнатик и пейзажи. Из оригинала. houses: сколько домиков в деревне.
-const LIGHT=['#ffc1dd','#c4efff','#fff6a8'],MID=['#ff4f9a','#2fb2ff','#ffc414'],DARK=['#a80f58','#0a55ad','#d86a00'],LINE='#33253f';
-document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[0,1,2].map(i=>`<radialGradient id="fur${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${LIGHT[i]}"/><stop offset=".45" stop-color="${MID[i]}"/><stop offset="1" stop-color="${DARK[i]}"/></radialGradient>`).join('')}</svg>`);
+const LIGHT=['#eae0ff','#d6f9ec','#fcead3','#ffc1dd','#c4efff','#fff6a8'],MID=['#ab90e0','#63cbab','#dba674','#ff4f9a','#2fb2ff','#ffc414'],DARK=['#5f479e','#1c7565','#935829','#a80f58','#0a55ad','#d86a00'],LINE='#33253f';
+document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[0,1,2,3,4,5].map(i=>`<radialGradient id="fur${i}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${LIGHT[i]}"/><stop offset=".45" stop-color="${MID[i]}"/><stop offset="1" stop-color="${DARK[i]}"/></radialGradient>`).join('')}</svg>`);
 const FUR=(()=>{const d=Math.PI/11,P=(a,k)=>(30+23*k*Math.cos(a)).toFixed(1)+' '+(43+21*k*Math.sin(a)).toFixed(1);let s='M'+P(0,1);
   for(let i=0;i<22;i++){const a=i*d;s+=`Q${P(a+d*.2,1.15)} ${P(a+d*.85,1.23)}Q${P(a+d*.75,1.06)} ${P(a+d,1)}`}return s+'Z'})();
 function mon([c,e,y,f]){
-  const k=`fill="url(#fur${c})" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`,pink='fill="#ff9ec4"';
+  const own=World.HEROES.some(h=>h.m.join('')===[c,e,y,f].join('')),h=own?c+3:c; // первые три цвета у рядовых, вторые у героев
+  const k=`fill="url(#fur${h})" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"`,pink='fill="#ff9ec4"';
   const ears=[`<circle cx="11" cy="22" r="11" ${k}/><circle cx="49" cy="22" r="11" ${k}/><circle cx="11" cy="21" r="5.5" ${pink}/><circle cx="49" cy="21" r="5.5" ${pink}/>`,
     `<path d="M7 36L5 2L12 9L15 7L29 22ZM53 36L55 2L48 9L45 7L31 22Z" ${k}/><path d="M11 27L9 10L22 22ZM49 27L51 10L38 22Z" ${pink}/>`,
     [[18,-16],[42,16]].map(([x,r])=>`<g transform="rotate(${r} ${x} 26)"><ellipse cx="${x}" cy="9" rx="7" ry="19" ${k}/><ellipse cx="${x}" cy="8" rx="3" ry="13" ${pink}/></g>`).join('')][e];
@@ -13,11 +14,11 @@ function mon([c,e,y,f]){
   const feet=[18,42].map(x=>[`<ellipse cx="${x}" cy="67" rx="10" ry="6" ${k}/><path d="M${x-4} 72v-4M${x+1} 73v-5M${x+6} 71v-3" stroke="${LINE}" stroke-width="1.4"/>`,
     `<path d="M${x-7} 60h13v7q9 0 8 8h-21z" fill="#8b3f1f" stroke="${LINE}" stroke-width="1.6"/><path d="M${x-7} 63h13" stroke="#ffd93b" stroke-width="3"/>`,
     `<path d="M${x-9} 63h18" stroke="${LINE}" stroke-width="4"/><circle cx="${x}" cy="70" r="7.5" fill="#2b2233"/><circle cx="${x}" cy="70" r="3.5" fill="#7dffcf"/>`][f]).join('');
-  const label=World.TRAITS.map((t,i)=>t[0]+': '+t[1][[c,e,y,f][i]]).join(', ');
+  const label=World.TRAITS.map((t,i)=>t[0]+': '+World.trait([c,e,y,f].join(''),i)).join(', ');
   return `<svg class="m" viewBox="0 0 60 76" role="img" aria-label="${label}"><title>${label}</title><ellipse cx="30" cy="74" rx="24" ry="3" fill="#0003"/>${ears}
   <path d="M9 45Q-6 42 0 56L3 53L5 58L12 52ZM51 45Q66 30 60 27L58 32L54 28Q55 40 47 42Z" ${k}/><path d="${FUR}" ${k}/>
   <path d="M28 23Q22 12 17 14Q26 15 27 23M30 22Q30 8 39 7Q33 13 34 22" ${k}/>
-  <ellipse cx="30" cy="56" rx="14" ry="9" fill="${LIGHT[c]}" opacity=".55"/><path d="M11 36l3 4M49 36l-3 4M14 59l4-2M46 59l-4-2" stroke="${DARK[c]}" stroke-width="1.3" fill="none"/>
+  <ellipse cx="30" cy="56" rx="14" ry="9" fill="${LIGHT[h]}" opacity=".55"/><path d="M11 36l3 4M49 36l-3 4M14 59l4-2M46 59l-4-2" stroke="${DARK[h]}" stroke-width="1.3" fill="none"/>
   <g class="eyes">${eyes}</g><ellipse cx="11" cy="49" rx="4" ry="2.5" fill="#ff3d7f" opacity=".6"/><ellipse cx="49" cy="49" rx="4" ry="2.5" fill="#ff3d7f" opacity=".6"/>
   <path d="M19 49Q30 53 41 49Q39 62 30 62Q21 62 19 49Z" fill="#5b1233" stroke="${LINE}" stroke-width="1.5"/><ellipse cx="33" cy="58.5" rx="5.5" ry="3" fill="#ff6f91"/><path d="M24 50.3h5v5h-5zM30 51h4v3.5h-4z" fill="#fff"/>${feet}</svg>`;
 }

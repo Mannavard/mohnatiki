@@ -2,11 +2,12 @@
 // Все игры читают db.s и меняют мир только через db.change(). На Flutter это обычный класс Dart.
 const World = (() => {
   const KEY = 'mohnatiki-world', VERSION = 7;
-  const TRAITS = [['Шкурка', ['малиновая', 'голубая', 'жёлтая']], ['Уши', ['круглые', 'острые', 'длинные']], ['Глаза', ['один', 'два', 'три']], ['Ноги', ['лапки', 'сапожки', 'колёса']]];
+  const TRAITS = [['Шкурка', ['сиреневая', 'мятная', 'песочная']], ['Уши', ['круглые', 'острые', 'длинные']], ['Глаза', ['один', 'два', 'три']], ['Ноги', ['лапки', 'сапожки', 'колёса']]];
   const HEROES = [{ id: 'kisel', name: 'Кисель', m: [0, 0, 1, 0] }, { id: 'valenok', name: 'Валенок', m: [1, 1, 2, 1] }, { id: 'glaz', name: 'Глазунья', m: [2, 2, 0, 2] }];
   const HERO_MAX = 15, heroNeed = l => 10 + l * 8; // опыта до следующего уровня
   function heroLevel(xp) { let l = 1; while (l < HERO_MAX && xp >= heroNeed(l)) xp -= heroNeed(l++); return { l, xp, need: heroNeed(l) }; }
 
+  const trait = (k, i) => !i && HEROES.some(h => toKey(h.m) === k) ? ['малиновая', 'голубая', 'жёлтая'][k[0]] : TRAITS[i][1][k[i]]; // у героев свои яркие цвета
   const isKey = k => typeof k === 'string' && /^[0-2]{4}$/.test(k), toKey = m => Array.isArray(m) ? m.join('') : m, toMon = k => [...k].map(Number);
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
   const parse = raw => { try { const o = JSON.parse(raw); return isObj(o) ? o : null; } catch (e) { return null; } };
@@ -187,6 +188,6 @@ const World = (() => {
     db.settle = also => { db.reload(); if (db.locked || Object.hasOwn(db.s.imported, 'crowd')) return null; return db.change(s => { const c = settle(s, read); if (c && also) also(s, c); return c; }); };
     load(); return db;
   }
-  return { KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, POSTS, SEAT, LOOT, post, DOORS, law, rule, AIDS, aid, VILLAGE, queue, settle, has, met, meet, earn, pay, train, level, count, counted, clock, migrate, tidy, importOld, open };
+  return { trait, KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, POSTS, SEAT, LOOT, post, DOORS, law, rule, AIDS, aid, VILLAGE, queue, settle, has, met, meet, earn, pay, train, level, count, counted, clock, migrate, tidy, importOld, open };
 })();
 if (typeof module !== 'undefined') module.exports = World;

@@ -13,6 +13,12 @@ const Hearth = (() => {
     if (!cold) { const n = 3 + Math.round(lv / 2); for (let i = 0; i < n; i++) { const q = (T * .35 + i / n) % 1, r = (7 + lv * .7) + q * (16 + lv * 2); g.fillStyle = `rgba(255,255,255,${.72 * (1 - q) * Math.min(1, q * 8)})`; g.beginPath(); g.arc(x + 20 * k + Math.sin(q * 5 + i) * 12 + q * 18, y - H + 8 - q * (80 + lv * 8), r, 0, TAU); g.fill(); } }
     if (work !== null) { for (let i = 0; i < 3; i++) { const a = (T * 1.6 + i / 3) % 1; g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(x + Math.sin(i * 7 + Math.floor(T * 1.6)) * 60, y - 20 - a * 70, 7 * (1 - a), 0, TAU); g.fill(); } }
   }
+  // Куски реактора: труба с вентилем, бак, колпак с трещиной, горловина. i: какой, r: поворот на лету
+  function part(g, i, x, y, r = 0) { const f = (d, c) => { g.fillStyle = c; g.fill(new Path2D(d)); }, k = [-.3, .35, .12, -.15][i]; g.save(); g.translate(x, y - 16); g.rotate(r + k); g.scale(1.1, 1.1);
+    if (i === 0) { f('M-36 -9H20V9H-36Z', '#8d9db0'); f('M-36 3H20V9H-36Z', '#4a5a70'); f('M-36 -7H20V-3H-36Z', '#dde6ec'); f('M14 -15H26V15H14Z', '#5d7186'); f('M-14 -28H-8V-8H-14Z', '#4a5a70'); f('M-30 -36H8V-28H-30Z', '#a63a32'); f('M-30 -36H8V-33H-30Z', '#e0705e'); }
+    if (i === 1) { f('M-24 -26Q0 -34 24 -26V22Q0 32 -24 22Z', '#8d9db0'); f('M-24 -26Q-16 -29 -8 -30V27Q-18 25 -24 22Z', '#4a5a70'); f('M10 -28L16 -27V24L10 26Z', '#dde6ec'); f('M-24 -8Q0 0 24 -8V2Q0 10 -24 2Z', '#a63a32'); f('M-5 10H7V20H-5Z', '#ffd27a'); }
+    if (i === 2) { f('M-34 14Q-34 -28 0 -28Q34 -28 34 14L20 8L10 18L-2 9L-14 19L-22 10Z', '#8d9db0'); f('M-34 14Q-34 -28 -4 -28Q-22 -14 -16 17L-22 10Z', '#4a5a70'); f('M8 -24Q24 -18 28 0Q18 -12 4 -16Z', '#dde6ec'); f('M-4 -36H6V-26H-4Z', '#5d7186'); }
+    if (i === 3) { f('M-30 -10H30L22 16H-22Z', '#5d7186'); f('M-30 -10H-10L-6 16H-22Z', '#33465a'); f('M-34 -18H34V-8H-34Z', '#8d9db0'); f('M-34 -18H34V-15H-34Z', '#dde6ec'); for (const u of [-24, -4, 16]) f(`M${u} -15h8v5h-8z`, '#33465a'); f('M-8 0H10V8H-8Z', '#8dffd0'); } g.restore(); }
   const top = lv => 344 * size(lv);
   // junk: сколько обломков ещё лежит сверху (3..0), ноль: диван висит в воздухе
   function sofa(g, t, { x = at.sofa.x, y = at.sofa.y, junk = 0, still = false } = {}) {
@@ -23,5 +29,5 @@ const Hearth = (() => {
   const fire = (g, t, k = 1) => Land.fire(g, TOWN.FIRE.x, TOWN.FIRE.y, k, t);
   // Что под пальцем: 'samovar', 'sofa', 'nose' или null
   function hit(x, y, { lv = 0, sofa: s, nose: n } = {}) { const a = at.samovar, b = at.sofa; if (lv && Math.abs(x - a.x) < 62 && y < a.y + 14 && y > a.y - top(lv)) return 'samovar'; if (s && Math.abs(x - b.x) < 80 && y < b.y + 14 && y > b.y - 112) return 'sofa'; return n && Math.abs(x - NOSE.x) < 78 && y < NOSE.y + 18 && y > NOSE.y - 98 ? 'nose' : null; }
-  return { load, samovar, sofa, nose, fire, hit, top, pill, shadow, at, NOSE };
+  return { part, load, samovar, sofa, nose, fire, hit, top, pill, shadow, at, NOSE };
 })();
