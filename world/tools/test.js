@@ -100,6 +100,7 @@ const tests = {
     assert.equal(W.today(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
   },
 };
+require('../../hub/config.js').CFG.QUICK = []; // общие правила стройки, без быстрых первых домов: их проверяет hub/tools/test.js
 Object.assign(tests, require('./bonus-test.js')); // бонусы за ролик
 let bad = 0; for (const [name, fn] of Object.entries(tests)) try { fn(); console.log('ок  ' + name); } catch (e) { bad++; console.log('НЕТ ' + name + '\n' + e.stack); }
 console.log(bad ? `Не прошло: ${bad}` : `Все ${Object.keys(tests).length} прошли`); process.exitCode = bad ? 1 : 0;

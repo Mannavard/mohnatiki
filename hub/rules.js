@@ -46,7 +46,7 @@ const Town = (() => {
   const price = (s, b) => built(s) ? Math.round(b.cost * W.rule(s, 'price')) : 0; // первую складывают из хлама с пустыря, она ничего не стоит
   // Помощь монстра сюда не входит, поэтому с ним быстрее и та стройка, что упёрлась в most
   // Сколько работы закажут. Мало жителей: проект попроще, чтобы ни одна стройка не тянулась дольше most часов
-  const work = (s, b) => { const need = b.min * MIN, t = rest({ need, done: 0 }, speeds(keys(s), b, 1, lent(s))), top = b.most * 60 * MIN; return t > top ? need * top / t : need; };
+  const work = (s, b) => { const need = b.min * MIN, t = rest({ need, done: 0 }, speeds(keys(s), b, 1, lent(s))), q = CFG.QUICK[built(s)], top = q ? q * 1000 : b.most * 60 * MIN; return t > top ? need * top / t : need; };
   const time = (s, b) => rest({ need: work(s, b), done: 0 }, speeds(keys(s), b, aid(s), lent(s))); // сколько займёт с нынешними жителями, мс
   // Почему нельзя: null значит можно
   function why(s, plot, id) {
