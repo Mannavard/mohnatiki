@@ -173,6 +173,7 @@ function fly() {
   Depart.hold($('sheet'), { calm: calm.matches, hum() { home1.sound('hum'); return null; }, done: () => launch(was) }); $('sheet').querySelector('[data-stay]').onclick = shut;
 }
 function launch(n) {
+  if (!Tales.seen(db.s, 'fly') && Ship.ready(db.s) && Ship.space(db.s).n === n && !told1.includes('fly ')) { told1 += 'fly '; if (tale('fly', { after() { lock(false); view.start(); launch(n); } })) return; } // сначала прощаются, потом всё пишется разом
   const live = passed(), was = Ship.space(db.s).bumps, r = db.change(s => Ship.depart(s, now(), n, live)); mark = saved = performance.now(); $('veil').hidden = true;
   if (!r) { draw(); return Ship.space(db.s).n !== n ? back() : tell('Ещё не всё готово', 'Загляни к кораблю', PartsArt.icon('button'), 6, () => home1.go()); } // соседняя вкладка успела раньше
   draw(); reel(r.colony, was, was + r.bumps, false);
@@ -220,19 +221,19 @@ function sprout() {
   const spot = SPOTS.find(x => x[0] === id)?.[1], el = spot ? $(spot) : id === 'daily' ? $('daily') : $('games').querySelector(`[data-door="${MORE.some(g => g.id === id) ? 'games' : id}"]`); if (!el) return true;
   el.classList.add('born'); if (!spot) { $('face').classList.toggle('yawn', empty); $('face').classList.add('grow'); } setTimeout(() => { el.classList.remove('born'); $('face').classList.remove('yawn', 'grow'); }, 1300); if (el.offsetWidth) chime('puff'); return true;
 }
-let lull = 0, sought = false; // lull: до этого мига других новостей не начинаем, пусть сначала разглядят корабль
+let lull = 0, sought = false, slept = false; // lull: до этого мига других новостей не начинаем, пусть сначала разглядят корабль
 function discover() {
   if (sought || db.locked || !Ship.due(db.s) || view.trip || view.chase || view.cheer || scene()) return false; sought = true; note = null; hints?.touch(); film(false); lock(true);
   CrashArt.load().then(() => {
     if (Crash.on || Battle.on || !$('play').hidden || !$('veil').hidden) { sought = false; return lock(!$('play').hidden); }
-    Find.play({ view, calm: calm.matches, mute: Monster.shelf(db.s).mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), short: true, done: () => { lock(false); db.change(Ship.find); const list = advance(); lull = performance.now() + 15000; draw(); view.start(); events(list); $('live').textContent = 'Корабль нашёлся. Все внутри спят'; $('slot').focus({ preventScroll: true }); } });
+    Find.play({ view, calm: calm.matches, mute: Monster.shelf(db.s).mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), short: true, done: () => { lock(false); db.change(Ship.find); const list = advance(); lull = performance.now() + (Tales.seen(db.s, 'ship') ? 15000 : 1600); taleT = 0; draw(); view.start(); events(list); $('live').textContent = 'Корабль нашёлся. Все внутри спят'; $('slot').focus({ preventScroll: true }); } });
   });
   return true;
 }
 // Всё тихо: показать приход или рассказать о пополнении. Приход записан раньше, поэтому перезагрузка его не потеряет
 function herald() {
   const m = Monster.shelf(db.s); if (m.st !== 'here') return false;
-  if (!m.shown) { db.change(s => { Monster.shelf(s).shown = true; }); draw(); findBeast(); setTimeout(() => { if (Battle.on || !$('play').hidden) return; view.shout('Р-Р-Р!', beast.x, beast.y - 470); life.party(null, { x: 1500, y: 950 }, TALK.scared); }, 900); tell('К городу пришёл Ужасий!', 'Злой и в одном носке', Army.face(db.s), 14, army); return true; }
+  if (!m.shown) { db.change(s => { Monster.shelf(s).shown = true; }); draw(); findBeast(); setTimeout(() => { if (Battle.on || !$('play').hidden) return; view.shout('Р-Р-Р!', beast.x, beast.y - 470); life.party(null, { x: 1500, y: 950 }, TALK.scared); }, 900); tell('К городу пришёл Ужасий!', 'Злой и в одном носке', Army.face(db.s), Tales.seen(db.s, 'monster') ? 14 : 5, army); taleT = 0; return true; }
   if (m.band.length > m.told) { const n = db.change(Monster.news), go = Monster.ready(db.s); draw(); if (n) tell(go ? 'Ополчение в сборе!' : `В ополчение: +${n}`, go ? 'Пора щекотать' : `Теперь ${Monster.count(db.s)} из ${m.need}`, Army.face(db.s), 7, army); return true; }
   return false;
 }
@@ -241,7 +242,7 @@ function battle(again) {
   const s = db.reload(), m = Monster.shelf(s); if (!again) hints?.did('city.tickle'); if (Battle.on || !ready || (again ? !Monster.friend(s) : !Monster.ready(s))) return draw(); $('veil').hidden = true; note = null; view.stop(); lock(true);
   Battle.play({ band: [...m.band], calm: calm.matches, mute: m.mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), done: () => {
     lock(false); const list = advance(), won = !again && db.change(s => Monster.win(s, now())); finds(); draw(); view.start(); if (!won) { events(list); draw(); if (again) $('slot').focus({ preventScroll: true }); return; }
-    findBeast(.6); view.shout('ПОДРУЖИЛИСЬ!', beast.x, beast.y - 300); view.confetti(beast.x, beast.y - 200); life.party(null, beast, TALK.peace); tell('Ужасий остаётся жить в городе', `Держит крышу. Стройка быстрее на ${Math.round(MONSTER.CFG.HELP * 100 - 100)}%`, Army.face(db.s), 10, army); $('slot').focus({ preventScroll: true }); if (list.length) setTimeout(() => { events(list); draw(); }, 5000);
+    findBeast(.6); view.shout('ПОДРУЖИЛИСЬ!', beast.x, beast.y - 300); view.confetti(beast.x, beast.y - 200); life.party(null, beast, TALK.peace); tell('Ужасий остаётся жить в городе', `Держит крышу. Стройка быстрее на ${Math.round(MONSTER.CFG.HELP * 100 - 100)}%`, Army.face(db.s), Tales.seen(db.s, 'friend') ? 10 : 5, army); taleT = 0; $('slot').focus({ preventScroll: true }); if (list.length) setTimeout(() => { events(list); draw(); }, 5000);
   } });
 }
 $('sheet').addEventListener('click', e => { if (e.target.closest('[data-battle]')) battle(false); else if (e.target.closest('[data-again]')) battle(true); else if (e.target.closest('[data-find]')) { shut(); findBeast(); } else if (e.target.closest('[data-camp]')) { shut(); view.fly(MONSTER.CAMP.x + 170, MONSTER.CAMP.y + 30, Math.max(.85, Math.min(1.1, innerWidth / 800)), 1); } else if (e.target.closest('[data-army]')) army(); });
@@ -258,7 +259,26 @@ function story(again) {
 }
 // Пересмотр: «?» показывает, что делать, и рядом ненадолго выезжает кнопка с падающим корабликом
 let filmT = 0; const film = on => { clearTimeout(filmT); $('film').hidden = !on; if (on) filmT = setTimeout(() => film(false), 9000); };
-$('film').onclick = () => { film(false); story(true); };
+$('film').onclick = () => { film(false); Tales.shelf(db.s).length ? films() : story(true); };
+// ---- короткие сцены троих: правила tales.js, слова lines.js, показ tales-view.js ----
+let told1 = '', taleT = 0; /* told1: какую уже показали в этот заход, даже если запись не удалась. taleT: раньше этого мига следующую не начинать */
+// Показать сцену. again: пересмотр, ничего не пишет. after: что дальше вместо возврата в город
+function tale(id, { again, after } = {}) {
+  if (Crash.on || away || Battle.on || WonderView.on || RareShow.on || !ready || !LINES[id]) return false; $('veil').hidden = true; note = null; paint(); hints?.touch(); film(false); lock(true); const woke = db.s.residents.map(r => r.k).filter(k => !World.HEROES.some(h => World.toKey(h.m) === k));
+  CrashArt.load().then(() => {
+    if (!$('play').hidden || Crash.on) return lock(!$('play').hidden); TalesView.play(id, { view, guest: woke.at(-1), calm: calm.matches, mute: Monster.shelf(db.s).mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), done: () => {
+      if (!again) db.change(s => Tales.done(s, id)); if (after) return after(); lock(false); lull = Math.max(lull, performance.now() + 3000); taleT = performance.now() + 45000; const list = advance(); draw(); view.start(); events(list); $(again ? 'again' : 'slot').focus({ preventScroll: true });
+    } });
+  }); return true;
+}
+// Тихая минута: если на повороте есть что сказать, трое говорят
+function gab() { const id = db.locked || performance.now() < taleT || treats.length || view.trip || view.chase || view.cheer ? null : Tales.next(db.s, { slept }); if (!id || told1.includes(id + ' ')) return false; told1 += id + ' '; return tale(id); }
+// «Как всё было»: виденные сцены по порядку. Открывает та же кнопка, что и раньше
+function films() {
+  const pic1 = { intro: boatPic, ship: () => Depart.ship(), fly: () => PartsArt.icon('button'), part: () => PartsArt.icon(SHIP.PARTS[0].id), home: () => svgURL(HOUSE.box), monster: () => Army.face(db.s), friend: () => Army.face(db.s), wake: () => Pods.busy, night: () => monURL(World.HEROES.find(h => h.id === 'kisel').m) }, list = ['intro', ...Tales.shelf(db.s)];
+  show(`${head('Как всё было')}<ul class="films">${list.map(id => `<li><button type="button" data-film="${id}"><img src="${pic1[id]()}" alt=""><b>${LINES.titles[id]}</b></button></li>`).join('')}</ul>`, $('again'));
+}
+$('sheet').addEventListener('click', e => { const id = e.target.closest('[data-film]')?.dataset.film; if (id) id === 'intro' ? story(true) : tale(id, { again: true }); });
 
 // Подсказки показом: что и когда, решает teach.js. Пока идёт катсцена, открыта игра или камера едет, палец ждёт
 let hints = null; const meal = EnergyView.start({ db, el: $('meal'), now, passed, todo, opened: () => hints?.did('city.meal') }); const busy = () => !ready || meal.on || RareShow.on || WonderView.on || !!view.carry || Splash.on || Battle.on || scene() || !$('play').hidden || !!view.trip || !!view.chase || home1?.busy || !!document.querySelector('dialog[open]');
@@ -442,7 +462,7 @@ addEventListener('hashchange', route);
 addEventListener('message', e => { if (e.data === 'mohnatiki:home' && e.source === $('play').querySelector('iframe')?.contentWindow) $('back').click(); }); // кнопка «В город» внутри игры
 
 // Вернулись в город: досчитать стройку, встретить новеньких
-function back() { entered = true; lull = Math.max(lull, performance.now() + 2000); const away = passed() > 20000 || !ready, crowd = move(), list = (db.change(s => { Ship.land(s, now()); Unlock.land(s); Unlock.skip(s); }), advance()), daily = today(); db.change(s => Monster.arrive(s, now())); finds(); draw(); home1?.march(); events(list, away); if (crowd) welcome(crowd); draw(); greet(daily, !list.length && !crowd); }
+function back() { entered = true; lull = Math.max(lull, performance.now() + 2000); const away = passed() > 20000 || !ready; db.change(s => { Tales.land(s); slept ||= Tales.slept(s, now()); Tales.leave(s, now()); Tales.sweep(s); }); const crowd = move(), list = (db.change(s => { Ship.land(s, now()); Unlock.land(s); Unlock.skip(s); }), advance()), daily = today(); db.change(s => Monster.arrive(s, now())); finds(); draw(); home1?.march(); events(list, away); if (crowd) welcome(crowd); draw(); greet(daily, !list.length && !crowd); }
 // Старая деревня переезжает: один раз. Рывка стройке эта толпа не даёт, просто рук становится больше
 const move = () => { const c = db.settle((s, c) => { const t = Town.shelf(s); if (t.folk) t.folk += c.folk.length; }); if (c) fresh += c.folk.length; return c; };
 function welcome(c) {
@@ -457,12 +477,12 @@ setInterval(() => { if (ready && !document.hidden && $('play').hidden) ticks(); 
 setInterval(() => { // раз в секунду часы и полоска, запись раз в 10 секунд или когда пора сменить стадию
   if (!ready || Splash.on || Battle.on || RareShow.on || !entered || scene() || document.hidden || !$('play').hidden) return; const s = db.s, w = Town.look(s, now(), passed());
   const q = Ship.look(s, now(), passed()); if ((w || q) && (w?.p >= 1 || q?.done >= 1 || performance.now() - saved > 10000)) { const list = advance(); if (list.length) { db.change(s => Monster.arrive(s, now())); events(list); draw(); } }
-  if (seenDate !== World.today() || performance.now() - seenAt > 60000 || !Daily.shelf(s).date && Daily.active(db.s)) { const r = today(); if (r?.day) { draw(); if (Daily.shelf(db.s).used.length === 1) greet(r, false); } } else if (quiet() && !home1.busy && performance.now() > lull && !sprout() && !herald() && !home1.stroll() && (performance.now() < calmT || !found()) && !wonder() && !chatter()) told();
+  if (seenDate !== World.today() || performance.now() - seenAt > 60000 || !Daily.shelf(s).date && Daily.active(db.s)) { const r = today(); if (r?.day) { draw(); if (Daily.shelf(db.s).used.length === 1) greet(r, false); } } else if (quiet() && !home1.busy && performance.now() > lull && !gab() && !sprout() && !herald() && !home1.stroll() && (performance.now() < calmT || !found()) && !wonder() && !chatter()) told();
   paint(); slot(); meal.draw();
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!ready || Splash.on || !entered || !$('play').hidden) return; if (document.hidden) leave(); else if (!Battle.on && !scene()) back(); });
 // Уходя, записываем сделанное. Достроенный дом и готовую деталь не трогаем: праздник будет, когда игрок вернётся
-const leave = () => { db.reload(); const w = Town.look(db.s, now(), passed()), q = Ship.look(db.s, now(), passed()); if ((w || q) && !(w?.p >= 1) && !(q?.done >= 1)) advance(); else db.change(s => { Till.tick(s, now(), passed()); Energy.tick(s, now(), passed()); }); };
+const leave = () => { db.reload(); db.change(s => Tales.leave(s, now())); const w = Town.look(db.s, now(), passed()), q = Ship.look(db.s, now(), passed()); if ((w || q) && !(w?.p >= 1) && !(q?.done >= 1)) advance(); else db.change(s => { Till.tick(s, now(), passed()); Energy.tick(s, now(), passed()); }); };
 addEventListener('pagehide', () => { if (ready && !Splash.on && entered && $('play').hidden) leave(); });
 addEventListener('storage', e => { if (ready && $('play').hidden && (e.key === World.KEY || e.key === null)) { db.reload(); draw(); } }); addEventListener('pageshow', e => { if (e.persisted && Splash.on) Splash.close(); else if (e.persisted && ready && entered && !scene() && $('play').hidden) back(); });
 $('sockimg').src = pic('🧦'); TillView.load(); $('rare').firstElementChild.src = svgURL(Rare.svg); $('bumps').firstElementChild.src = Depart.knob(); $('dailyimg').src = Fridge.img('fridge'); draw();
@@ -471,5 +491,5 @@ lock(Splash.on); Splash.after = () => { if (Crash.on) return; lock(false); if (r
 const font = Promise.race([document.fonts?.load('500 15px Rubik').catch(() => 0), new Promise(ok => setTimeout(ok, 2500))]); // шрифт завис: город открывается и без него
 Promise.all([TownView.load(), font]).then(() => { view = new TownView.View($('map'), life, ON, safe); ready = true; home1 = ShipView.start({ db, life, view: () => view, calm: () => calm.matches, mute: () => Monster.shelf(db.s).mute === true, setMute: v => db.change(s => { Monster.shelf(s).mute = v; }), advance, draw, events, mend, fit, fly, spark, tell, show: h => show(h, $('slot')), hide: () => { $('veil').hidden = true; }, shut, shop: (plot, want) => shop(plot, false, want), unwrap, site, home, ticks, hints: () => hints, next: () => { const b = nextHouse(db.s), p = b && close(); return p ? { id: b.id, plot: p.id } : null; } });
   hints = Show.start({ db, scenes: () => Teach.scenes({ db, view, life, cut: w => cut(db.s, w), note: () => !!note, place: pointer }), busy }); if (Splash.on) { draw(); if (Splash.story && due()) { view.start(); story(false); } else { view.start(); Splash.city(); } } else route(); if (!location.hash) document.body.classList.add('on'); FurText.warm(['ГОРОД', 'МОХНАТИКОВ', 'ПОСТРОИЛИ!', 'ПРИКРУТИЛИ!', 'ЦЕЛЫЙ!', 'ДОДИКИ', 'ПРИШЛИ!', 'СУНДУК!', 'Р-Р-Р!', 'КОРАБЛЬ!']); });
-globalThis.CITY = { db, life, get hints() { return hints; }, get view() { return view; }, get ship() { return home1; }, refresh: () => back() }; // для проверок из консоли
+globalThis.CITY = { db, life, get hints() { return hints; }, get view() { return view; }, get ship() { return home1; }, refresh: () => back(), tale: id => tale(id, { again: true }) }; // для проверок из консоли
 }

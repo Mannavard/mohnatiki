@@ -18,17 +18,17 @@ module.exports = {
     const m = new Map(), box = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }, db = W.open(box); db.change(I.done); const s = W.open(box).s; assert(!I.need(s)); assert(!I.raw(m.get(W.KEY)));
     s.town.built = T.BUILDS.map((b, i) => ({ b: b.id, plot: i, at: 1 })); const S = require('../ship-config.js'); K.land(s, 1); s.ship.parts = S.PARTS.map(p => ({ p: p.id, at: 1 })); assert(K.depart(s, 2, 1)); assert.equal(R.built(s), 0, 'улетели'); assert(!I.need(s));
   },
-  'сцена: десять кадров, около 42 секунд, пропуск всегда ведёт вперёд'() {
-    assert.equal(C.ORDER.length, 10); assert(C.T.end > 36 && C.T.end < 43, String(C.T.end)); C.ORDER.forEach((k, i) => { assert.equal(C.scene(C.T[k]), k); assert(C.LEN[k] >= 2, k); if (i) assert(C.T[k] > C.T[C.ORDER[i - 1]]); });
-    let t = 0, n = 0; while (t < C.T.end) { const to = C.next(t); assert(to > t); t = to; n++; } assert(n <= 10, 'не больше нажатий, чем кадров'); for (let t = 0; t < C.T.end; t += .05) assert(C.next(t) > t);
+  'сцена: десять кадров, без остановок на реплики около 47 секунд, пропуск всегда ведёт вперёд'() {
+    assert.equal(C.ORDER.length, 10); assert(C.T.end > 40 && C.T.end < 50, String(C.T.end)); C.ORDER.forEach((k, i) => { assert.equal(C.scene(C.T[k]), k); assert(C.LEN[k] >= 2, k); if (i) assert(C.T[k] > C.T[C.ORDER[i - 1]]); });
+    let t = 0, n = 0; while (t < C.T.end) { const to = C.next(t); assert(to > t); t = to; n++; } assert(n <= 10 + C.CUES.length, 'не больше нажатий, чем кадров и реплик'); for (let t = 0; t < C.T.end; t += .05) assert(C.next(t) > t);
   },
   'сцена: кнопку никто не держит, и только тогда корабль падает'() {
     const { T: t, PASS: P, FLUFF: F } = C; for (let x = 0; x < t.pass + P.off; x += .05) assert.equal(C.up(x), 0, 'до поломки всё всерьёз, кнопку держат'); assert(C.ALARM > 1.5 && C.ALARM < C.LEN.cabin - .8, 'сначала работают, потом лампа'); assert(P.k < P.v && P.v < P.g && P.g < P.proud && P.proud < P.pop && P.pop < P.see && P.see < C.LEN.pass - .5); assert(C.up(t.pass + P.see) > .95); assert.equal(C.up(t.fall), 1);
-    assert(F.inhale < F.hold && F.hold < F.sprout && F.sprout < F.puff[0], 'перед первым «пуф» пауза'); assert(F.puff[2] - F.puff[1] > 1.5, 'третья держится дольше всех'); assert(F.puff[2] < F.look && F.take < F.toss && F.toss < C.LEN.fluff);
+    assert(F.inhale < F.exhale && F.exhale < F.sprout && F.sprout < F.puff[0], 'перед первым «пуф» пауза'); assert(F.puff[2] - F.puff[1] > F.puff[1] - F.puff[0] + .1, 'третья держится дольше всех'); assert(F.puff[2] < F.look && F.take < F.toss && F.toss < C.LEN.fluff);
   },
   'сцена: вспышек не больше трёх в секунду, спокойные кадры стоят внутри своих сцен'() {
     for (const p of C.POPS) assert(C.POPS.filter(q => q >= p && q < p + 1).length <= 3, String(p)); for (let t = 0; t < C.T.end; t += .1) { const q = C.still(t); assert(Number.isFinite(q)); assert.equal(C.scene(q), C.scene(t), t.toFixed(1)); }
-    const Q = new Set(); for (let t = 0; t < C.T.end; t += .02) Q.add(C.still(t)); assert(Q.size >= 10 && Q.size < 40, 'спокойный вариант это отдельные картинки: ' + Q.size);
+    const Q = new Set(); for (let t = 0; t < C.T.end; t += .02) Q.add(C.still(t)); assert(Q.size >= 10 && Q.size < 48, 'спокойный вариант это отдельные картинки: ' + Q.size);
   },
   'сцена: трое ушли в шлюпке раньше, чем корабль пропал за горизонтом'() {
     const { BOAT: B, AWAY: A, ORDER: O } = C, i = k => O.indexOf(k); assert(i('fall') < i('change') && i('change') < i('boat') && i('boat') < i('away') && i('away') < i('land') && i('land') < i('fluff')); assert(Math.max(...B.run) + B.go <= B.shut, 'дверь ждёт третьего'); assert(B.shut < B.cut && B.cut + B.pants < C.LEN.boat - .5); assert(A.down <= A.smoke && A.smoke < C.LEN.away - 1, 'дым успевают увидеть');

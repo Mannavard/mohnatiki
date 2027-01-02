@@ -97,5 +97,5 @@ const Kit = (() => {
   watch();
   // Вязаный лоскут для холста: { img, pad }. Пока картинка грузится, img.complete ложно
   const patch = (w, h, wool) => { const [pad, body] = knit(w, h, { wool }), img = new Image(); img.src = uri(draw(w, h, pad, body)).slice(5, -2); return { img, pad }; };
-  return { patch, cap, fly, hop, pips, num, TICK, EYES, EAR, put: scan };
+  return { patch, cap, fly, hop, pips, num, TICK, EYES, EAR, put: scan, fur };
 })();
