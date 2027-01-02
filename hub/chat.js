@@ -5,7 +5,7 @@
 const Chat = (() => {
   const INK = '#33253f', TYPE = 26, NAME = {
     kisel: ['Аркадий Львович', 'Кисель', '#c2255f'], valenok: ['Валентин Павлович', 'Валенок', '#1668ad'], glaz: ['Глафира Андреевна', 'Глазунья', '#a85400'], guest: ['Пассажир', 'Новенький', '#7a5200'],
-    beast: ['', 'Ужасий', '#0f766a'], moth: ['', 'Великая Моль', '#7a4a9c'], draft: ['', 'Сквозняк', '#2c6d8f'], hill: ['', 'Голодный Холм', '#4b6f1e'], slick: ['', 'Гладкие', '#8a4b2c'], cloud: ['', 'Туман', '#56608f'],
+    beast: ['', 'Ужасий', '#0f766a'], moth: ['', 'Великая Моль', '#7a4a9c'], draft: ['', 'Сквозняк', '#2c6d8f'], hill: ['', 'Голодный Холм', '#4b6f1e'], slick: ['', 'Гладкие', '#8a4b2c'], darner: ['', 'Штопальщик', '#8a3d1e'], paper: ['', 'Бумажный капитан', '#2c4a86'], tin: ['', 'Заводная команда', '#1f6672'], cloud: ['', 'Туман', '#56608f'],
   }, pics = {};
   const pic = (key, src) => pics[key] ||= Object.assign(new Image(), { src: src() }), isKey = w => /^\d{4}$/.test(w), E = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
   const color = who => NAME[who]?.[2] || (isKey(who) ? ['#c2255f', '#1668ad', '#a85400'][+who[0]] || '#7a5200' : '#7a5200');
@@ -18,6 +18,7 @@ const Chat = (() => {
     if (hero) return CrashArt.mon(p, hero, { x: 220, y: 432, k: 4, sq: talk ? 1.025 : 1, look: [side ? -.35 : .35, .1], open: t % 3.6 < .12 ? .1 : 1 });
     if (who === 'guest' || isKey(who)) { const k = who === 'guest' ? row.key || '2011' : who; return shot(pic(k, () => monURL(World.toMon(k)))); }
     if (who === 'beast') { p.save(); p.translate(220, 440 + bob); p.scale(.86, .86); BeastArt.draw(p, { f: BeastArt.MOOD[row.mood || 'smile'], t, look: [0, .2], still: calm, sq: 1 }); return p.restore(); }
+    if (typeof SeamArt !== 'undefined' && SeamArt.WHO[who]) return SeamArt.face(p, who, { t, talk, calm, up: row.up });
     if (MobArt.ALL[who]) { const [w, h, foot] = MobArt.BOX[who], k = Math.min(430 / w, 420 / h); p.save(); p.translate(220, 436 - (h - foot) * k + bob); p.scale(k, k); MobArt.draw(p, who, { st: row.mood || 'kind', t, look: [0, .2], still: calm }); return p.restore(); }
     if (who === 'cloud') { p.fillStyle = '#eef3ff'; p.strokeStyle = INK; p.lineWidth = 9; p.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, b = a + Math.PI / 12, q = [220 + Math.cos(a) * 165, 285 + Math.sin(a) * 112], c = [220 + Math.cos(b) * 212, 285 + Math.sin(b) * 158 + bob]; i ? p.quadraticCurveTo(...last, ...q) : p.moveTo(...q); var last = c; } p.fill(); p.stroke(); for (const s of [-1, 1]) { p.fillStyle = '#fff'; p.beginPath(); p.arc(220 + s * 54, 268, 40, 0, 7); p.fill(); p.stroke(); p.fillStyle = INK; p.beginPath(); p.arc(220 + s * 54 + Math.sin(t) * 9, 274, 17, 0, 7); p.fill(); } return; }
     if (who.startsWith('house:')) return shot(pic(who, () => svgURL(HOUSE[who.slice(6)])));

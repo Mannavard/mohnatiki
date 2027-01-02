@@ -22,8 +22,12 @@ const Planet = (() => {
   const WOOL = (typeof Land !== 'undefined' ? Land.PAL : {});
   const turn = (c, [dh, ks, dl]) => { const [h, s, l] = hsl(c); return hex(((h + dh) % 360 + 360) % 360, Math.min(1, s * ks), Math.max(.05, Math.min(.96, l + dl / 100))); };
   const WHO = { rug: 'rug', edge: 'rug', trim: 'rug', shade: 'rug', deep: 'rug', wet: 'wet', lawn: 'wet', blades: 'wet', dry: 'dry', patch: 'dry', wilt: 'dry', path: 'dry', ash: 'dry', cloud: 'cloud', sea: 'sea', sand: 'dry', low: 'wet', top: 'wet', worn: 'dry', cliff: 'dry', tuft: 'wet', fog: 'sea' }, made = {};
+  // Лицевая сторона мира, её открывает сюжет (seam.js): обычная трава, песок, белые облака. Шерсти нет, деревья с листьями (land.js смотрит на plain)
+  const PLAIN = { id: 'plain', plain: true, rug: ['#8cc46a', '#82ba61', '#98cd76', '#86bd65', '#a8d98a'], edge: '#5f9a4c', trim: '#c6e6a8', shade: '#4f8a44', deep: '#3c6e3c', dry: ['#b9a673', '#cdbb8a', '#87704a'], wet: ['#86c764', '#a1da7d', '#4f8f4a'], lawn: ['#79bd58', '#93d272'], patch: '#a58b5c', blades: ['#5aa548', '#b0e08a'], wilt: ['#9c8a55', '#ddcf95'], path: ['#a58b5c', '#cbb27c', '#dcc999'], ash: ['#a99763', '#8f7d52'], cloud: ['#ffffff', '#eaf4fb'],
+    sea: ['#3a8fc9', '#66b4de', '#a5d8ec', '#f6fcff'], sand: ['#efdcae', '#dfc795', '#ad9464'], low: ['#a5cf78', '#8abd62', '#70a651'], top: ['#93cf68', '#71b650', '#4e9140'], worn: ['#c9c083', '#a9ad68', '#83945a'], cliff: ['#6b5142', '#bf9c74'], tuft: ['#4f9a41', '#b5e28b'], fog: '#cfe6f5', wool: { pine: ['#1f5a3a', '#2f7a46', '#4a9a55', '#7cc070'], moss: ['#2f6a34', '#4a8f3f', '#6fb350', '#a3d676'], rose: ['#3a6e34', '#5b9a42', '#86bf57', '#c2e28a'], amber: ['#8a5a24', '#b9822f', '#d9ab4a', '#f0d47f'], dusk: ['#2c5f43', '#447f52', '#6aa668', '#9fd08c'] } };
   const index = n => { const i = Math.floor(Number(n)) - 1; return i > 0 ? i % SKINS.length : 0; };
   function look(n) {
+    if (n === 'plain') return PLAIN;
     const i = index(n); if (made[i]) return made[i]; const q = SKINS[i], o = made[i] = { id: i }; for (const k in BASE) { const f = c => q ? turn(c, WHO[k] === 'sea' ? [((q.rug[0] + 540) % 360 - 180) * .14, 1, 0] /* море меняется сдержанно, чтобы оставаться водой */ : q[WHO[k]]) : c; o[k] = Array.isArray(BASE[k]) ? BASE[k].map(f) : f(BASE[k]); }
     if (q) o.wool = Object.fromEntries(Object.entries(WOOL).map(([k, a]) => [k, a.map(c => turn(c, q.wet))])); return o;
   }

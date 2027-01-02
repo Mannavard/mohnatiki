@@ -9,7 +9,7 @@
 //   pay: носки. Ноль там, где уже платит кто-то другой: новоселье за дом, находка за деталь, корзины, подарки, сама сцена. Дважды за одно не платим.
 const Quest = (() => {
   const T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), R = typeof Town !== 'undefined' ? Town : require('./rules.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), S = typeof SHIP !== 'undefined' ? SHIP : require('./ship-config.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js'), G = typeof Slick !== 'undefined' ? Slick : require('./slick.js');
-  const N = typeof Next !== 'undefined' ? Next : require('./next.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js'), Y = typeof Daily !== 'undefined' ? Daily : require('./daily.js'), TL = typeof Till !== 'undefined' ? Till : require('./till.js'), E = typeof Energy !== 'undefined' ? Energy : require('../world/energy.js'), C = typeof Scout !== 'undefined' ? Scout : require('./scout.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js'), B = typeof Rubble !== 'undefined' ? Rubble : require('./rubble.js'), L = typeof Log !== 'undefined' ? Log : require('./log.js'), D = typeof Dawn !== 'undefined' ? Dawn : require('./dawn.js');
+  const N = typeof Next !== 'undefined' ? Next : require('./next.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js'), Y = typeof Daily !== 'undefined' ? Daily : require('./daily.js'), TL = typeof Till !== 'undefined' ? Till : require('./till.js'), E = typeof Energy !== 'undefined' ? Energy : require('../world/energy.js'), C = typeof Scout !== 'undefined' ? Scout : require('./scout.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js'), B = typeof Rubble !== 'undefined' ? Rubble : require('./rubble.js'), SM = typeof Seam !== 'undefined' ? Seam : require('./seam.js'), L = typeof Log !== 'undefined' ? Log : require('./log.js'), D = typeof Dawn !== 'undefined' ? Dawn : require('./dawn.js');
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0, own = (s, id) => isObj(s.games?.[id]) ? s.games[id] : {}, total = (s, k) => num(s.total?.[k]);
   const homes = s => R.shelf(s).built.filter(x => !x.wait).length, home = (s, b) => R.shelf(s).built.some(x => x.b === b && !x.wait), parts = s => K.shelf(s).parts.filter(x => !x.wait).length, part = (s, p) => K.shelf(s).parts.some(x => x.p === p && !x.wait);
   const played = (s, id) => Math.max(total(s, 'play:' + id), num(own(s, id).rounds)), woke = s => K.found(s) ? K.shelf(s).woke : 0, band = s => M.friend(s) ? 1e9 : M.here(s) ? M.count(s) : 0;
@@ -26,6 +26,8 @@ const Quest = (() => {
   const rub = (n, who, text, gone, can = () => true) => ({ id: 'rub' + n, who, text, have: s => +(B.n(s) >= n), can: s => B.next(s) != null && can(s), act: ['rubble'], gone: s => isObj(s.rubble) && !B.left(s).length || gone(s) }); // полки ещё нет: мир только заводят, завал впереди
   const afar = s => K.found(s) || homes(s) >= 6; // сюжет ушёл далеко вперёд: записки и завалы главу уже не держат
   const dawn = (id, who, text, n) => ({ id, who, text, n, have: s => D.have(s, id), can: s => D.step(s) === id, act: ['dawn', id], gone: s => !D.on(s), skip: s => !isObj(s.dawn) }); // skip: этой цели в его истории не было, в нитку главы она не идёт
+  // Большая тайна, seam.js: события ждут своего острова, главу не держат, платят сами
+  const made = {}, seam = id => { const e = SM.of(id); return made[id] ||= { id: 'seam' + id, who: e.who, text: e.goal, free: true, have: s => +SM.done(s, id), can: s => SM.due(s) === id, act: ['seam', id] }; };
   // первое утро: dawn.js. У старой игры его не было
   const FIRST = [
     { id: 'camp', name: 'Первый лагерь', cry: 'ЛАГЕРЬ СТОИТ!', next: 'fridge', pay: 15, from: () => true, rows: [
@@ -68,8 +70,7 @@ const Quest = (() => {
       heat(6, 'valenok', 'Пусть самовар кипит', s => parts(s) >= 2),
       { id: 'wake10', who: 'valenok', text: 'Разбуди десятерых', n: 10, have: woke, can: K.bunk, act: ['wake'], gone: s => K.bunk(s) && !K.asleep(s).length },
     ] },
-    // Поход, местные и отлёт встанут сюда шагом 5 схемы
-    { id: 'build', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 150, rare: 1, from: s => K.found(s) && homes(s) >= 4 || parts(s) > 0 || !!K.shelf(s).work, rows: [
+    { id: 'build', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 150, rare: 1, from: s => K.found(s) && homes(s) >= 4 || parts(s) > 0 || !!K.shelf(s).work, rows: [ seam('knot'),
       { id: 'tow', who: 'kisel', text: 'Притащи корабль', n: H.ALL.length, have: H.count, can: K.found, act: ['haul'], gone: early },
       house('yarn', 'yarn', 'glaz', 'Построй Клубок'), fix('patch', 'patch', 'valenok', 'Залатай корабль'),
       note(6, 'glaz', 'Кто это написал?', s => parts(s) >= 3),
@@ -104,20 +105,21 @@ const Quest = (() => {
     9: { id: 'new9', who: 'glaz', text: 'Собери полоски', n: S.STRIPES, pay: 100, have: s => K.ended(s) ? S.STRIPES : K.stripes(s).length, act: ['stars'] },
   };
   const bare = s => K.last(s) && !K.ended(s) && !K.sock(s); // последний носок ещё не собран: старое сохранение эту главу не перепрыгнет
+  const SEAMS = SM.LIST.map(e => seam(e.id));
   const AGAIN = [
     { id: 'camp2', name: 'Новый лагерь', cry: 'ЛАГЕРЬ!', next: 'patch', pay: 40, from: () => true, rows: [
       { id: 'again3', who: 'valenok', text: 'Построй три дома', n: 3, have: homes, act: ['home'] },
       { id: 'again10', who: 'kisel', text: 'Разбуди десятерых', n: 10, have: woke, act: ['wake'], gone: s => !K.asleep(s).length },
     ] },
     { id: 'new', name: 'Новое дело', cry: 'ОГО!', next: 'glass', pay: 30, from: s => homes(s) >= 3, rows: Object.values(NEW) },
-    { id: 'build2', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 100, from: s => parts(s) > 0 && !bare(s), rows: [...MOBS, BUSH, { id: 'parts5', who: 'glaz', text: 'Почини корабль', n: 5, have: parts, act: ['parts'] }, den, SLED] },
-    { id: 'fly2', name: 'Взлететь', next: '?', from: s => parts(s) >= 5 && !bare(s), rows: [fix('button2', 'button', 'valenok', 'Пришей пуговицу'), { id: 'fly2', who: 'valenok', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }, ...MOBS, BUSH, SLED] },
+    { id: 'build2', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 100, from: s => parts(s) > 0 && !bare(s), rows: [...SEAMS, ...MOBS, BUSH, { id: 'parts5', who: 'glaz', text: 'Почини корабль', n: 5, have: parts, act: ['parts'] }, den, SLED] },
+    { id: 'fly2', name: 'Взлететь', next: '?', from: s => parts(s) >= 5 && !bare(s), rows: [...SEAMS, fix('button2', 'button', 'valenok', 'Пришей пуговицу'), { id: 'fly2', who: 'valenok', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }, ...MOBS, BUSH, SLED] },
   ];
   // ---- после концовки: торопиться некуда, улетать больше не надо ----
-  const PEACE = [{ id: 'peace', name: 'Просто жить', cry: 'ДОМА!', next: 'till', pay: 300, from: () => true, rows: [...MOBS, BUSH,
+  const PEACE = [{ id: 'peace', name: 'Просто жить', cry: 'ДОМА!', next: 'till', pay: 300, from: () => true, rows: [...SEAMS, ...MOBS, BUSH,
     { id: 'all10', who: 'valenok', text: 'Построй весь город', n: T.BUILDS.length, have: homes, act: ['home'] },
     { id: 'all81', who: 'kisel', text: 'Найди всех до одного', n: 81, quiet: true /* сколько их было, никто не помнит */, have: s => s.residents.length, can: s => U.open(s, 'pohod'), act: ['go', 'pohod'] }, den, SLED,
-  ] }, { id: 'tea', name: 'Просто жить', next: 'till', from: () => false, rows: [...MOBS, BUSH, den, SLED, { id: 'nap', who: 'glaz', text: 'Покатай диван', have: () => 0, act: ['go', 'divan'] }] }];
+  ] }, { id: 'tea', name: 'Просто жить', next: 'till', from: () => false, rows: [...SEAMS, ...MOBS, BUSH, den, SLED, { id: 'nap', who: 'glaz', text: 'Покатай диван', have: () => 0, act: ['go', 'divan'] }] }];
   const lap = s => K.space(s).worlds.length, ALL = [...FIRST, ...AGAIN, ...PEACE], mine = {};
   const again = n => mine[n] ||= AGAIN.map(c => c.id === 'new' ? { ...c, rows: [NEW[n]] } : c), chapters = s => K.ended(s) ? PEACE : lap(s) ? again(Math.min(lap(s), 9)) : FIRST, row = id => ALL.flatMap(c => c.rows).find(r => r.id === id) || null;
 
@@ -148,8 +150,8 @@ const Quest = (() => {
   const due = s => { const q = shelf(s); return chapter(s).rows.some(r => !q.done[r.id] && (full(s, r) ? !r.pay : past(s, r))); }; // есть ли что отмечать
 
   // ---- что делать ----
-  // DO: samovar (греть), heat (греется), open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }, log (прочесть запись), rubble { id } (разобрать завал), haul (поставить приехавший кусок): можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), tow (корабль тащат), soon: само дойдёт. meal: каша варится
-  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat', 'mob', 'slick', 'samovar', 'log', 'rubble', 'dawn'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
+  // DO: samovar (греть), heat (греется), open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }, log (прочесть запись), rubble { id } (разобрать завал), seam { id } (событие тайны), haul (поставить приехавший кусок): можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), tow (корабль тащат), soon: само дойдёт. meal: каша варится
+  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat', 'mob', 'slick', 'samovar', 'log', 'rubble', 'dawn', 'seam'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
   const save = (s, cost, pic) => ({ do: 'save', cost, have: s.socks, pic });
   function raise(s, b) { // дом b, а если его пока нельзя или он не назван, то следующий по цене
     const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site && !R.idle(s)) return { do: 'site', b: t.site.b }; const want = b && !R.taken(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (want && !R.free(s).length && B.next(s) != null) return DO.rubble(s); /* место есть, но завалено */ if (want && !R.free(s).length) return t.site ? { do: 'site', b: t.site.b } : DO.samovar(s, true); /* строить негде: самовар отодвинет туман */ if (!want) return t.site ? { do: 'site', b: t.site.b } : { do: 'soon' };
@@ -160,7 +162,7 @@ const Quest = (() => {
     if (why === 'house') return raise(s, p.house); if (why === 'poor') return save(s, K.cost(s, p), 'part:' + id); if (why === 'apart') return DO.haul(s); if (why === 'last') return repair(s, K.missing(s).find(x => x !== id)); return { do: 'soon' };
   }
   const DO = {
-    dawn: (s, k) => ({ do: 'dawn', k }),
+    dawn: (s, k) => ({ do: 'dawn', k }), seam: (s, id) => ({ do: 'seam', id }),
     log: s => L.unread(s) ? { do: 'log' } : L.seek(s) && U.open(s, 'divan') ? { do: 'go', to: 'divan' } : { do: 'soon' }, rubble: s => { const id = B.next(s); return id == null ? { do: 'soon' } : { do: 'rubble', id }; },
     samovar: (s, full) => { const a = V.ask(s), why = V.why(s); return why === 'busy' ? { do: 'heat' } : why === 'homes' ? full ? { do: 'soon' } : raise(s) : why === 'folk' ? U.open(s, 'divan') ? { do: 'go', to: 'divan' } : U.open(s, 'pohod') ? { do: 'go', to: 'pohod' } : { do: 'soon' } : why === 'poor' ? save(s, a.socks, 'samovar') : why ? { do: 'soon' } : { do: 'samovar' }; },
     home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: M.friend(s) ? 'seat' : 'army' }), stars: () => ({ do: 'stars' }), post: () => ({ do: 'post' }), ears: () => ({ do: 'ears' }), pair: s => DO.more(s), more: s => { const a = raise(s); return a.do === 'soon' ? DO.parts(s) : a; }, /* строить пока нечего: чиним, глава не стоит */ fly: s => ({ do: 'fly' }), haul: s => ({ do: H.waiting(s).length ? 'haul' : 'tow' }),

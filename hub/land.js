@@ -18,10 +18,18 @@ const Land = (() => {
     (g, p, s) => { trunk(g, [0, 0, 12, -92, 7, 4], '#4f3030', '#8f6045'); for (let L = 0; L < 4; L++) for (let j = 0; j < 11 - L * 2; j++) { const u = (j + .5) / (11 - L * 2) * 2 - 1; lock(g, 12 + u * 9, -94 - L * 3, Math.PI / 2 - u * (1.35 - L * .14), 50 - L * 8 + rnd(s + j) * 10, 15, p[L], u > 0 ? .55 : -.55); } clump(g, 11, -98, 13, 10, p.slice(1), s); },
     (g, p, s) => { clump(g, 15, -9, 15, 10, p, s + 4); clump(g, -4, -13, 21, 14, p, s); },
   ];
+  // Обычные деревья лицевой стороны: листва гранями, ёлка ярусами. Те же четыре породы на тех же местах
+  function leaf(g, x, y, r, pal, s) { const ring = (k, dx, dy, c, n = 11) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * TAU, q = r * k * (.84 + rnd(s + i % n * 3) * .3), b = a - TAU / n / 2, w = q * 1.16; i ? g.quadraticCurveTo(x + dx + Math.cos(b) * w, y + dy + Math.sin(b) * w * .84, x + dx + Math.cos(a) * q * .9, y + dy + Math.sin(a) * q * .76) : g.moveTo(x + dx + Math.cos(a) * q * .9, y + dy + Math.sin(a) * q * .76); } g.fill(); }; ring(1, 0, 0, pal[0]); ring(.84, -r * .08, -r * .12, pal[1]); ring(.58, -r * .2, -r * .26, pal[2], 9); ring(.28, -r * .3, -r * .38, pal[3], 7); }
+  const REAL = [
+    (g, p, s) => { trunk(g, [0, 0, 0, -30, 7, 5], '#5a4030', '#8a6648'); [[-20, 40], [-46, 32], [-72, 24], [-94, 15]].forEach(([y, w], i) => { const saw = (k, c, dy) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, y - 38 + dy); for (let j = 0; j <= 6; j++) { const x = (1 - j / 3) * w * k; g.lineTo(x, y + dy + (j % 2 ? -3 : 7) - Math.abs(x) * .12); } g.fill(); }; saw(1, p[0], 0); saw(.86, p[1], -3); g.fillStyle = p[2]; g.beginPath(); g.moveTo(0, y - 38); g.lineTo(-w * .62, y - 7); g.lineTo(-w * .3, y - 3); g.lineTo(-w * .05, y - 12); g.fill(); }); },
+    (g, p, s) => { trunk(g, [0, 0, 2, -62, 8, 5], '#5a4030', '#8a6648'); leaf(g, 24, -62, 24, p, s); leaf(g, -22, -66, 26, p, s + 5); leaf(g, 2, -88, 33, p, s + 9); },
+    (g, p, s) => { trunk(g, [0, 0, 5, -70, 6, 3], '#b9b3a6', '#f4efe3'); g.fillStyle = '#4a4440'; for (let i = 0; i < 5; i++) g.fillRect(-3 + i % 2 * 4, -14 - i * 12, 5, 3); leaf(g, 12, -66, 18, p, s); leaf(g, -4, -82, 20, p, s + 3); leaf(g, 9, -102, 19, p, s + 7); },
+    (g, p, s) => { leaf(g, 15, -12, 17, p, s + 4); leaf(g, -5, -17, 23, p, s); },
+  ];
   const TW = 180, TH = 170, TK = 2, bank = new Map(), dye = (pal, skin) => skin?.id ? skin.wool[pal] : PAL[pal];
   // Дерево и его тень. skin: окраска острова из planet.js, у первого своя
   function sprite(kind, pal, seed, skin) {
-    const id = kind + pal + seed + ':' + (skin?.id || 0); if (bank.has(id)) return bank.get(id); const mk = () => { const c = document.createElement('canvas'); c.width = TW * TK; c.height = TH * TK; return c; }, a = mk(), g = a.getContext('2d'); g.scale(TK, TK); g.translate(TW / 2, TH - 14); KIND[kind](g, dye(pal, skin), seed * 40);
+    const id = kind + pal + seed + ':' + (skin?.id || 0); if (bank.has(id)) return bank.get(id); const mk = () => { const c = document.createElement('canvas'); c.width = TW * TK; c.height = TH * TK; return c; }, a = mk(), g = a.getContext('2d'); g.scale(TK, TK); g.translate(TW / 2, TH - 14); (skin?.plain ? REAL : KIND)[kind](g, dye(pal, skin), seed * 40);
     const b = mk(), q = b.getContext('2d'); q.drawImage(a, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0c3040'; q.fillRect(0, 0, b.width, b.height); const r = [a, b]; if (bank.size > 90) bank.clear(); bank.set(id, r); return r;
   }
   // lay: 0 длинная тень вправо вниз, 1 само дерево. [x, y, k, kind, pal, seed]
