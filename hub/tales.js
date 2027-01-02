@@ -4,12 +4,13 @@
 const Tales = (() => {
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), len = a => Array.isArray(a) ? a.length : 0, AWAY = 3 * 36e5; // столько не заходил, чтобы прошла «ночь»
   const homes = s => isObj(s.town) && Array.isArray(s.town.built) ? s.town.built.filter(x => x?.wait !== true).length : 0, fitted = s => isObj(s.ship) && Array.isArray(s.ship.parts) ? s.ship.parts.filter(x => x?.wait !== true).length : 0, woken = s => Number(s.total?.woken) || 0, lap = s => len(s.space?.worlds);
-  const old = s => s.ship?.found === true; // корабль уже у города
+  const old = s => s.ship?.found === true && (!s.ship.haul || len(s.ship.haul.got) > 0); // корабль у города, хотя бы спальня. Последний кусок привезли: hauled, правила в haul.js
   // when: поворот случился. gone: говорить о нём уже поздно. own: зовёт не тихая минута, а само событие
   const LIST = [
     { id: 'home', when: s => homes(s) >= 1, gone: s => homes(s) >= 3 },
     { id: 'night', when: (s, c) => homes(s) >= 1 && c.slept, gone: s => lap(s) > 0 },
     { id: 'ship', when: old, gone: s => fitted(s) >= 2 || lap(s) > 0 },
+    { id: 'whole', when: s => s.ship?.hauled === true, gone: s => fitted(s) >= 2 || lap(s) > 0 || old(s) && !s.ship.haul && s.ship.hauled !== true /* стоял тут всегда, не возили */ },
     { id: 'wake', when: s => woken(s) > 0, gone: s => woken(s) > 12 || lap(s) > 0 },
     { id: 'part', when: s => fitted(s) >= 1, gone: s => fitted(s) >= 3 || lap(s) > 0 },
     { id: 'monster', when: s => s.monster?.st === 'here' && s.monster.shown === true, gone: s => s.monster?.st === 'friend' },

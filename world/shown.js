@@ -10,7 +10,7 @@ const Shown = (() => {
   const KEYS = {
     'city.plot': [1, s => built(s) > 0 || !!s.town?.site], 'city.build': [1, s => built(s) > 0 || !!s.town?.site],
     'city.ship': [1, s => num(s.ship?.woke) > 0], 'city.pod': [1, s => num(s.ship?.woke) > 0], 'city.beds': [1, s => num(s.ship?.woke) > 4],
-    'city.part': [1, mended], 'city.mend': [1, mended], 'city.fit': [1, s => list(s.ship?.parts) > 0],
+    'city.part': [1, mended], 'city.mend': [1, mended], 'city.fit': [1, s => list(s.ship?.parts) > 0], 'city.haul': [1, s => s.ship?.hauled === true],
     'city.divan': [1, s => flights(s) > 0], 'city.scout': [1, () => false], 'city.send': [1, () => false], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0], 'city.more': [1, s => rounds(s, 'institut') > 0], 'city.lint': [1, s => rounds(s, 'katyshki') > 0], 'city.trio': [1, s => rounds(s, 'troyka') > 0], 'city.case': [1, s => rounds(s, 'chemodan') > 0],
     'city.open': [1, s => built(s) > 1], 'city.site': [1, s => built(s) > 2], 'city.ask': [1, s => built(s) > 2], 'city.cut': [1, s => built(s) > 3],
     'city.till': [1, () => false], 'city.goal': [1, () => false], 'city.meal': [1, () => false], 'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],

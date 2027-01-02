@@ -32,11 +32,12 @@ const Teach = (() => {
     // Только что выросло и ждёт: сначала это. Зуба два раза подряд не показываем, дальше он как все
     const NEW = { divan: ['city.divan', () => door('divan')], scout: ['city.scout', () => door('scout')], pohod: ['city.pohod', () => door('scout')], daily: ['city.fridge', () => $('daily')], orkestr: ['city.games', () => door('games')], institut: ['city.more', () => door('games')], katyshki: ['city.lint', () => door('games')], troyka: ['city.trio', () => door('games')], chemodan: ['city.case', () => door('games')] }[Unlock.pending(s)];
     const step = Next.step(s), poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army'), dream = !wait && !Shown.knows(s, 'city.pals') && Pals.bestMove(s);
-    const g = c.goal(), led = c.want(), KEY = { build: 'city.plot', mend: 'city.part', up: 'city.ship', till: 'city.till', gifts: 'city.fridge', army: 'city.army', scout: 'city.scout' }, now = g && !g.prize && (g.meanwhile || g.act), first = now && (now.do === 'go' ? { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio', chemodan: 'city.case' }[now.to] : KEY[now.do]); // палец и полоска зовут в одно место
+    const g = c.goal(), led = c.want(), KEY = { haul: 'city.haul', build: 'city.plot', mend: 'city.part', up: 'city.ship', till: 'city.till', gifts: 'city.fridge', army: 'city.army', scout: 'city.scout' }, now = g && !g.prize && (g.meanwhile || g.act), first = now && (now.do === 'go' ? { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio', chemodan: 'city.case' }[now.to] : KEY[now.do]); // палец и полоска зовут в одно место
     const list = [
       wait && tap('city.open', () => box(mark('ready')) || slot(c), { tag: wait.b }),
       !army.hidden && army.classList.contains('go') && tap('city.tickle', () => army, { tag: 'go' }),
       step.do === 'fit' && tap('city.fit', () => box(mark('fit')) || slot(c), { tag: step.p }),
+      step.do === 'haul' && tap('city.haul', () => box(mark('haul')) || slot(c)),
       g?.prize && tap('city.goal', () => slot(c), { wait: 1 }),
       view.wait?.free > 0 && tap('city.ship', () => box(mark('ship'))), step.do === 'mend' && tap('city.part', () => slot(c), { tag: step.p }),
       NEW && NEW[1]() && !(g && !g.meanwhile && g.act.do === 'go' && first !== NEW[0]) && tap(NEW[0], NEW[1], { tag: 'new', wait: 1.2 }),
@@ -51,7 +52,7 @@ const Teach = (() => {
       away && no && tap('city.site', () => { const q = mark('site'); return q && !q.away ? [q.l, q.t, q.bar, q.h] : slot(c); }, { tag: no.id, play({ hand, still }) { if (!still && hand?.press > .4) for (const a of c.life.list) if (+a.k[no.t] === no.v && a.st !== 'in' && !(a.hop > 0)) a.hop = .6; } }),
       w && c.cut(w) && away && tap('city.cut', () => box(mark('site')?.cut)), !army.hidden && tap('city.army', () => army),
       away && door('games') && tap('city.games', () => door('games')),
-    ].filter(Boolean), top = ['city.open', 'city.tickle', 'city.fit', 'city.goal'];
+    ].filter(Boolean), top = ['city.open', 'city.tickle', 'city.fit', 'city.haul', 'city.goal'];
     if (led) return [tap(led.key, led.at, { tag: 'lead' }), ...list.filter(x => x.key !== led.key)]; const i = list.findIndex(x => x.key === first); if (i > 0) { const [x] = list.splice(i, 1); let at = 0; while (top.includes(list[at]?.key)) at++; list.splice(at, 0, x); } return list;
   }
   return { scenes, lack };

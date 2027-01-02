@@ -8,12 +8,13 @@
 //   pay: носки. Ноль там, где уже платит кто-то другой: новоселье за дом, находка за деталь, корзины, подарки, сама сцена. Дважды за одно не платим.
 const Quest = (() => {
   const T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), R = typeof Town !== 'undefined' ? Town : require('./rules.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), S = typeof SHIP !== 'undefined' ? SHIP : require('./ship-config.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js');
-  const N = typeof Next !== 'undefined' ? Next : require('./next.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js'), Y = typeof Daily !== 'undefined' ? Daily : require('./daily.js'), TL = typeof Till !== 'undefined' ? Till : require('./till.js'), E = typeof Energy !== 'undefined' ? Energy : require('../world/energy.js'), C = typeof Scout !== 'undefined' ? Scout : require('./scout.js');
+  const N = typeof Next !== 'undefined' ? Next : require('./next.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js'), Y = typeof Daily !== 'undefined' ? Daily : require('./daily.js'), TL = typeof Till !== 'undefined' ? Till : require('./till.js'), E = typeof Energy !== 'undefined' ? Energy : require('../world/energy.js'), C = typeof Scout !== 'undefined' ? Scout : require('./scout.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js');
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0, own = (s, id) => isObj(s.games?.[id]) ? s.games[id] : {}, total = (s, k) => num(s.total?.[k]);
   const homes = s => R.shelf(s).built.filter(x => !x.wait).length, home = (s, b) => R.shelf(s).built.some(x => x.b === b && !x.wait), parts = s => K.shelf(s).parts.filter(x => !x.wait).length, part = (s, p) => K.shelf(s).parts.some(x => x.p === p && !x.wait);
   const played = (s, id) => Math.max(total(s, 'play:' + id), num(own(s, id).rounds)), woke = s => K.found(s) ? K.shelf(s).woke : 0, band = s => M.friend(s) ? 1e9 : M.here(s) ? M.count(s) : 0;
 
   const house = (id, b, who, text) => ({ id, who, text, have: s => +home(s, b), act: ['home', b] }), fix = (id, p, who, text) => ({ id, who, text, have: s => +part(s, p), act: ['part', p] });
+  const early = s => K.whole(s) && !H.count(s); // корабль стоит тут с тех пор, как его ещё не возили: везти нечего, цель молча закрыта
   const game = (id, who, text, pay, gone) => ({ id, who, text, pay, have: s => +(played(s, id) > 0), can: s => U.open(s, id), act: ['go', id], gone: s => parts(s) >= gone });
 
   // ---- первый круг ----
@@ -35,11 +36,13 @@ const Quest = (() => {
       { id: 'trip', who: 'glaz', text: 'Сходи в поход', pay: 15, have: s => +(total(s, 'trips') > 0), can: s => U.open(s, 'pohod'), act: ['go', 'pohod'], gone: s => homes(s) >= 5 },
       { id: 'gift', who: 'kisel', text: 'Загляни в холодильник', have: s => +(num(s.daily?.cal) > 0), can: s => Y.active(s), act: ['gifts'], gone: s => homes(s) >= 5 },
       { id: 'ship', who: 'glaz', text: 'Найди корабль', have: s => +K.found(s), can: s => U.open(s, 'scout'), act: ['scout'] },
-      { id: 'wake1', who: 'kisel', text: 'Разбуди первого', have: s => +(woke(s) > 0), can: K.found, act: ['wake'], gone: s => K.found(s) && !K.asleep(s).length },
-      { id: 'wake10', who: 'valenok', text: 'Разбуди десятерых', n: 10, have: woke, can: K.found, act: ['wake'], gone: s => K.found(s) && !K.asleep(s).length },
+      { id: 'bunk', who: 'valenok', text: 'Притащи спальню', have: s => +(H.count(s) > 0), can: K.found, act: ['haul'], gone: early },
+      { id: 'wake1', who: 'kisel', text: 'Разбуди первого', have: s => +(woke(s) > 0), can: K.bunk, act: ['wake'], gone: s => K.bunk(s) && !K.asleep(s).length },
+      { id: 'wake10', who: 'valenok', text: 'Разбуди десятерых', n: 10, have: woke, can: K.bunk, act: ['wake'], gone: s => K.bunk(s) && !K.asleep(s).length },
     ] },
-    // шаг 13: «привезти корабль» встанет сюда раньше заплатки. Шаги 15 и 16: монстры и соседи рядом с band
+    // Шаги 15 и 16: монстры и соседи рядом с band
     { id: 'build', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 150, rare: 1, from: s => homes(s) >= 4 || parts(s) > 0 || !!K.shelf(s).work, rows: [
+      { id: 'tow', who: 'kisel', text: 'Притащи корабль', n: H.ALL.length, have: H.count, can: K.found, act: ['haul'], gone: early },
       house('yarn', 'yarn', 'glaz', 'Построй Клубок'), fix('patch', 'patch', 'valenok', 'Залатай корабль'),
       game('orkestr', 'kisel', 'Сыграй в Оркестр', 20, 2),
       house('jar', 'jar', 'glaz', 'Построй контору'), fix('pilot', 'pilot', 'kisel', 'Посади огурца за руль'),
@@ -95,8 +98,8 @@ const Quest = (() => {
   const due = s => { const q = shelf(s); return chapter(s).rows.some(r => !q.done[r.id] && (full(s, r) ? !r.pay : past(s, r))); }; // есть ли что отмечать
 
   // ---- что делать ----
-  // DO: open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }: можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), soon: само дойдёт. meal: каша варится
-  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
+  // DO: open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }, haul (поставить приехавший кусок): можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), tow (корабль тащат), soon: само дойдёт. meal: каша варится
+  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
   const save = (s, cost, pic) => ({ do: 'save', cost, have: s.socks, pic });
   function raise(s, b) { // дом b, а если его пока нельзя или он не назван, то следующий по цене
     const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site) return { do: 'site', b: t.site.b }; const want = b && !R.has(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (!want) return { do: 'soon' };
@@ -104,10 +107,10 @@ const Quest = (() => {
   }
   function repair(s, id) {
     const f = K.waiting(s)[0], p = S.part(id), why = K.why(s, id); if (f) return { do: 'fit', p: f.p }; if (!why) return { do: 'mend', p: id }; if (why === 'busy') return { do: 'part', p: K.shelf(s).work.p };
-    if (why === 'house') return raise(s, p.house); if (why === 'poor') return save(s, p.cost, 'part:' + id); if (why === 'last') return repair(s, K.missing(s).find(x => x !== id)); return { do: 'soon' };
+    if (why === 'house') return raise(s, p.house); if (why === 'poor') return save(s, p.cost, 'part:' + id); if (why === 'apart') return DO.haul(s); if (why === 'last') return repair(s, K.missing(s).find(x => x !== id)); return { do: 'soon' };
   }
   const DO = {
-    home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: 'army' }), fly: s => ({ do: 'fly' }),
+    home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: 'army' }), fly: s => ({ do: 'fly' }), haul: s => ({ do: H.waiting(s).length ? 'haul' : 'tow' }),
     wake: s => K.beds(s).free && K.asleep(s).length ? { do: 'up', n: Math.min(K.beds(s).free, K.asleep(s).length) } : raise(s),
     scout: s => { const st = C.look(s, 0).st; return st === 'away' ? { do: 'trek' } : ['idle', 'back'].includes(st) ? { do: 'scout', st } : { do: 'soon' }; }, // st: idle отправить, back забрать находку
   };
@@ -121,9 +124,9 @@ const Quest = (() => {
   // Порядок: выросла новая вещь и цель про неё; то, что можно сделать; на что копим; долгое; что само дойдёт
   function look(s, now, live = 0) {
     const fed = E.can(s, now, live), c = chapter(s), left = c.rows.filter(r => !over(s, r)), fresh = U.pending(s), list = left.filter(r => !r.can || r.can(s)).map((r, i) => ({ r, a: act(s, r), i })), best = list.find(x => x.r.id === fresh || x.a.to === fresh && fresh) || list.sort((x, y) => rank(x.r, x.a, fed) - rank(y.r, y.a, fed) || x.i - y.i)[0], r = best?.r || left[0] || c.rows.at(-1);
-    const w = R.waiting(s)[0], f = K.waiting(s)[0], t = C.look(s, now, live), a = w ? { do: 'open', b: w.b } : f ? { do: 'fit', p: f.p } : t.st === 'back' ? { do: 'scout', st: 'back' } : best?.a || { do: 'soon' }; // готовый дом, готовая деталь и вернувшийся отряд это подарок: он первый при любой цели
-    const site = a.do === 'site' && R.look(s, now, live), q = a.do === 'part' && K.look(s, now, live), idle = a.do === 'save' || a.do === 'go' && !fed || rank(r, a) > 2 && !w && !f && a.do !== 'scout', done = c.rows.filter(r => over(s, r)).length;
-    return { ch: c, id: r.id, who: r.who, text: r.text, n: need(r), have: have(s, r), act: a, meanwhile: idle ? meanwhile(s, now, live, a.do === 'save') : null, prize: prize(s), k: done / c.rows.length, p: site ? site.p : q ? q.done : a.do === 'trek' ? t.p : a.do === 'save' ? Math.min(1, a.have / a.cost) : null };
+    const w = R.waiting(s)[0], f = K.waiting(s)[0], t = C.look(s, now, live), a = w ? { do: 'open', b: w.b } : f ? { do: 'fit', p: f.p } : H.waiting(s).length ? { do: 'haul' } : t.st === 'back' ? { do: 'scout', st: 'back' } : best?.a || { do: 'soon' }; // готовый дом, готовая деталь, приехавший кусок и вернувшийся отряд это подарок: он первый при любой цели
+    const site = a.do === 'site' && R.look(s, now, live), q = a.do === 'part' && K.look(s, now, live), idle = a.do === 'save' || a.do === 'go' && !fed || rank(r, a) > 2 && !w && !f && !['scout', 'haul'].includes(a.do), done = c.rows.filter(r => over(s, r)).length;
+    return { ch: c, id: r.id, who: r.who, text: r.text, n: need(r), have: have(s, r), act: a, meanwhile: idle ? meanwhile(s, now, live, a.do === 'save') : null, prize: prize(s), k: done / c.rows.length, p: site ? site.p : q ? q.done : a.do === 'trek' ? t.p : a.do === 'tow' ? H.look(s, now, live)?.p ?? null : a.do === 'save' ? Math.min(1, a.have / a.cost) : null };
   }
   const say = (s, id) => { const q = shelf(s); if (q.said[id]) return false; q.said[id] = 1; return true; }; // герой сказал. Второй раз сам не повторит
   // Вернулся в город: насколько цель продвинулась с прошлого раза. Записывает, что игрок это увидел

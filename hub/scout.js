@@ -3,7 +3,7 @@
 // trip: { id, need, done, last, owed, paid }: отряд в пути, часы как у стройки (World.clock): идут и при закрытой игре, назад переведённые ничего не дарят. Дошёл: done = need, и отряд стоит у лагеря, пока находку не заберут.
 // Что видно, решает Isles.steps: найденное, одно следующее место под туманом и одно облако за ним. Сколько мест всего, не отдаёт никто.
 const Scout = (() => {
-  const C = typeof SCOUT !== 'undefined' ? SCOUT : require('./scout-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), I = typeof Isles !== 'undefined' ? Isles : require('./isles.js');
+  const C = typeof SCOUT !== 'undefined' ? SCOUT : require('./scout-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), I = typeof Isles !== 'undefined' ? Isles : require('./isles.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js');
   const { CFG } = C, MIN = 60000, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0;
   const lap = s => K.space(s).worlds.length, list = s => lap(s) ? C.AGAIN : C.FIRST, spot = (s, id) => list(s).find(p => p.id === id) || null;
   // Чинит битое. Полки ещё нет или планета сменилась: начинает новую. Что сюжет уже нашёл без разведки, считается найденным
@@ -40,7 +40,7 @@ const Scout = (() => {
   function take(s, now, live = 0) {
     tick(s, now, live); const q = shelf(s), t = q.trip; if (!t || t.done < t.need) return null; const p = spot(s, t.id), i = list(s).indexOf(p), who = stray(s).slice(0, p.folk || 0), lone = (p.folk || 0) - who.length;
     const socks = (p.socks ? Math.round(p.socks * luck(q.n, i) / 5) * 5 : 0) + lone * CFG.LONE; q.trip = null; q.done.push(p.id); for (const k of who) W.meet(s, k); if (socks) W.earn(s, socks);
-    if (p.kind === 'ship') K.find(s); if (p.kind === 'trail') U.grow(s, 'pohod'); return { id: p.id, kind: p.kind, socks, who };
+    if (p.kind === 'ship' && K.find(s)) H.begin(s, now); /* остаётся лежать там, где нашли, и едет по кускам: haul.js */ if (p.kind === 'trail') U.grow(s, 'pohod'); return { id: p.id, kind: p.kind, socks, who };
   }
   // Улетаем, а отряд ещё в пути: плата возвращается. owed(s): сколько вернётся
   const owed = s => { const t = shelf(s).trip; return t?.paid && t.done < t.need ? CFG.PRICE : 0; };

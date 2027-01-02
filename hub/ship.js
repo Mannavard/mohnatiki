@@ -4,6 +4,7 @@
 //   asleep: ключи тех, кто спал после посадки. Встретился такой в походе или на диване, значит вышел во сне: в списке он остаётся, но asleep(s) его уже не считает.
 //   found: корабль найден. Пока нет, на карте шлюпка, а всё корабельное молчит: asleep, walkers и guests пустые, why отвечает 'lost'. Ставит только find(s).
 //   woke: скольких разбудил игрок, столько занято кроватей. up: кого именно. Остальные, кто из asleep уже в городе, вышли во сне сами: walkers(s).
+//   haul, hauled: корабль едет в лагерь по кускам, правила в haul.js. Пока спальня не у города, спящих не видно: bunk(s). Пока не довезли всё, деталей не делают, why отвечает 'apart': whole(s). Полки haul нет, значит корабль целый.
 //   told, seen: о скольких таких уже сказали на карте и скольких игрок видел на экране корабля. cots: раскладушки. friend: находка за дружбу с Ужасием на этой планете уже выдана.
 //   work: { p, need, done, last, owed, folk }, как стройка в rules.js. wait: деталь готова, но игрок её ещё не поставил.
 // s.space = { n, bumps, rare, paid: { week, trip }, worlds, feats, album }: rare: редкий предмет, что это за вещь, знает только rare.js. hello: номер планеты, на которую прилетели, но встречу ещё не показали. found: находил ли хоть раз, до этого счётчика не видно. paid: за сколько недель календаря и походов он уже посчитан, n номер планеты, worlds покинутые колонии по порядку, album сколько раз кого встречали в прошлых мирах.
@@ -17,6 +18,10 @@ const Ship = (() => {
     const q = h.work; if (!isObj(q) || !S.part(q.p) || seen.has(q.p)) h.work = null;
     else { q.need = num(q.need) || S.part(q.p).min * MIN; q.done = Math.min(num(q.done), q.need); q.owed = num(q.owed); q.last = Number.isFinite(q.last) ? q.last : null; q.folk = int(q.folk) || R.crew(s); }
     if (h.woke || h.up.length || h.cots || h.parts.length || h.work) h.found = true; // кораблём уже пользовались: потерять его нельзя
+    const t = h.haul, ids = S.HAUL.map(p => p.id), list = a => ids.filter(id => Array.isArray(a) && a.includes(id)); if (h.hauled !== true) delete h.hauled; if (t === undefined) return h;
+    if (!isObj(t) || h.found !== true || h.hauled || h.parts.length || h.work) { delete h.haul; return h; } // битая полка или корабль уже чинят: значит, он целый
+    t.got = list(t.got); if ((h.woke || h.up.length || h.cots) && !t.got.includes(ids[0])) t.got.unshift(ids[0]); t.here = list(t.here).filter(id => !t.got.includes(id)); const c = S.HAUL.find(p => !t.got.includes(p.id) && !t.here.includes(p.id)); if (t.got.length === ids.length) { delete h.haul; h.hauled = true; return h; }
+    t.done = c ? Math.min(num(t.done), c.min * MIN) : 0; t.owed = num(t.owed); t.last = Number.isFinite(t.last) ? t.last : null; t.folk = int(t.folk) || R.crew(s);
     return h;
   }
   function space(s) {
@@ -32,13 +37,15 @@ const Ship = (() => {
   // Поля нет в сохранениях до этого правила: там корабль лежал у города с первой минуты. Домов хватает или планета не первая, значит он на месте
   const found = s => shelf(s).found ?? (space(s).worlds.length > 0 || R.built(s) >= CFG.FIND);
   function find(s) { /* зовёт разведка, scout.js, когда забрали находку */ if (found(s)) return false; const h = shelf(s); h.found = true; h.told = walkers(s).length; return true; } // один раз. О тех, кто давно вышел сам, отдельно не объявляем
+  // Целый ли корабль и стоит ли у города спальня: в ней капсулы
+  const whole = s => found(s) && !shelf(s).haul, bunk = s => found(s) && (!shelf(s).haul || shelf(s).haul.got.includes(S.HAUL[0].id));
   // Пассажиры расписаны по капсулам, даже если корабль ещё не найден. Корабль лёг рядом с городом, каким бы тот ни был. Спят только те, кого в городе ещё нет. Второй раз вернёт false
   function land(s, now) {
     const h = shelf(s), o = space(s), t = R.shelf(s); if (o.bumps && !t.swift) t.swift = boost(o.bumps); h.found = found(s); if (h.asleep) return false; o.paid ??= { week: weeks(s), trip: trips(s) }; // за походы и недели до корабля не платим
     h.asleep = W.queue(W.VILLAGE.SEED + 97 * o.n).filter(k => !W.has(s, k)).slice(0, CFG.SLEEP); h.at = Math.min(now, ...t.built.map(x => num(x.at) || now)); return true;
   }
   // ---- спящие ----
-  const asleep = s => found(s) ? (shelf(s).asleep || []).filter(k => !W.has(s, k)) : [];
+  const asleep = s => bunk(s) ? (shelf(s).asleep || []).filter(k => !W.has(s, k)) : [];
   // Кровати нужны только тем, кого разбудили: они из капсул, нежные. Кто пришёл сам, тот привык спать в траве
   // Дом под одеялом ещё никто не открыл: кроватей из него пока не видно
   const homes = s => R.shelf(s).built.filter(x => !x.wait);
@@ -83,10 +90,10 @@ const Ship = (() => {
   const has = (s, id) => shelf(s).parts.some(x => x.p === id);
   const work = (s, p) => { const need = p.min * MIN, t = R.rest({ need, done: 0 }, speeds(keys(s), p, 1, of(s)), CUTS), top = p.most * 60 * MIN; return t > top ? need * top / t : need; }; // как у домов: мало жителей, значит работы меньше
   const time = (s, p) => R.rest({ need: work(s, p), done: 0 }, speeds(keys(s), p, R.aid(s), of(s)), CUTS);
-  // Почему нельзя: null значит можно. lost: корабль не найден, house: нет нужного дома, last: сначала все остальные детали
+  // Почему нельзя: null значит можно. lost: корабль не найден, house: нет нужного дома, apart: корабль ещё не весь привезли, last: сначала все остальные детали
   function why(s, id) {
     const p = S.part(id), h = shelf(s); if (!p) return 'nothing'; if (!found(s)) return 'lost';
-    return h.work ? 'busy' : has(s, id) ? 'have' : !R.has(s, p.house) ? 'house' : p.last && h.parts.length < PARTS.length - 1 ? 'last' : s.socks < p.cost ? 'poor' : null;
+    return h.work ? 'busy' : has(s, id) ? 'have' : !R.has(s, p.house) ? 'house' : !whole(s) ? 'apart' : p.last && h.parts.length < PARTS.length - 1 ? 'last' : s.socks < p.cost ? 'poor' : null;
   }
   function start(s, id, now) {
     if (why(s, id)) return false; const p = S.part(id); if (!W.pay(s, p.cost)) return false;
@@ -136,6 +143,6 @@ const Ship = (() => {
     if (isObj(s.bonus)) s.bonus.slips = []; D.move(s, heroes[0].k); // записки сняли с холодильника, а подарок, который ещё не забрали, привезёт Кисель
     W.count(s, 'departs', 1, W.today(new Date(now))); land(s, now); return { colony, bumps: g.all, feat: f?.id || null, n: o.n, name: planet(o.n) };
   }
-  return { shelf, space, planet, boost, found, find, land, asleep, walkers, news, beds, guests, rooms, way, wake, cot, spark, team, lack, power, has, time, why, start, tick, waiting, open, look, missing, ready, gain, more, welcomed, nextFeat, feat, promise, album, depart };
+  return { shelf, space, planet, boost, found, find, whole, bunk, land, asleep, walkers, news, beds, guests, rooms, way, wake, cot, spark, team, lack, power, has, time, why, start, tick, waiting, open, look, missing, ready, gain, more, welcomed, nextFeat, feat, promise, album, depart };
 })();
 if (typeof module !== 'undefined') module.exports = Ship;

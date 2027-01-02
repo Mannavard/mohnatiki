@@ -196,6 +196,9 @@ const CrashArt = (() => {
     boat(ctx, x - 6, y - 72 - Math.max(0, hop) * 18, 1.28, -.3 + hop * .06, { broken: true }); start(ctx); put(x, y + 2, () => ground(ctx), .52); start(ctx);
   }
 
+  // Её столкнули: перелетает с места корабля к краю ковра. q от 0 до 1
+  function flung(ctx, q, t) { const [a, b] = TOWN.BOATS; ctx.save(); ctx.translate(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q - 72 - Math.sin(q * Math.PI) * 300); ctx.rotate(-.3 - q * TAU); ctx.scale(1.28, 1.28); pants(ctx, 30, -150, .5, t, .28, false); boat(ctx, 0, 0, 1, 0, { broken: true }); ctx.restore(); }
+
   // Парашют: был белый купол в полоску, стал ковёр. wave: как полощется
   function chute(ctx, x, y, k, wave) { start(ctx); put(x, y, () => { for (const s of [-1, -.35, .35, 1]) line([[s * 150, 4], [0, 190]], 3.4, '#33253f'); shape(new Path2D(`M-170 10Q-160 ${-130 + wave * 6} 0 -134Q160 ${-130 - wave * 6} 170 10Q142 -14 113 8Q85 -16 57 8Q28 -16 0 8Q-28 -16 -57 8Q-85 -16 -113 8Q-142 -14 -170 10Z`), '#fffaf0', 5); for (const s of [-1, 1]) shape(new Path2D(`M${s * 57} 8Q${s * 62} -90 ${s * 14} -132Q${s * 120} -126 ${s * 113} 8Q${s * 85} -16 ${s * 57} 8Z`), '#ff6a5a', 4); }, k); }
   function rug(ctx, x, y, k, t) {
@@ -237,16 +240,35 @@ const CrashArt = (() => {
   function ground(c) { start(c); shape(FOLDS, skin.rug[2], 5); line([[-214, 18], [-176, 14], [-140, 22]], 4, '#8d76b8'); line([[-50, 12], [-4, 20], [44, 16]], 4, '#8d76b8'); line([[120, 12], [164, 6], [204, 16]], 4, '#8d76b8'); line([[-90, 28], [-30, 31], [40, 29]], 5, '#c9b8e6'); } // ковёр собрался складками
   // Неподвижный корпус рисуется один раз на каждый набор деталей
   const HB = [-420, -250, 800, 420];
-  function hull(parts) {
-    const key = [...parts].sort().join(); if (hulls[key]) return hulls[key]; for (const k in hulls) { hulls[k].width = 0; delete hulls[k]; } const q = 1.6, c = hulls[key] = document.createElement('canvas'), n = parts.length, has = id => parts.includes(id); c.width = HB[2] * q; c.height = HB[3] * q; const x = c.getContext('2d'); x.scale(q, q); x.translate(-HB[0], -HB[1]);
+  // Корабль везут по кускам (SHIP.HAUL): куски стоят рядом, стык рваный зубцами и у соседей один и тот же. ids: какие куски есть
+  const CX = { bunk: -40, belly: 121, nose: 262, tail: -228 }, teeth = (p, x, up, from) => { const n = 23, z = [0, 9, -7, 6, -9, 8, -4]; for (let i = 0; i < n; i++) { const j = up ? n - 1 - i : i; p[from && !i ? 'moveTo' : 'lineTo'](x + (Math.abs(x) > 395 ? 0 : z[j % 7]), -260 + j * 20); } };
+  const runs = ids => [...SHIP.HAUL].sort((a, b) => a.x[0] - b.x[0]).filter(p => ids.includes(p.id)).reduce((l, p) => { if (l.length && l.at(-1)[1] === p.x[0]) l.at(-1)[1] = p.x[1]; else l.push([...p.x]); return l; }, []);
+  const area = ids => { const p = new Path2D(); for (const [a, b] of runs(ids)) { teeth(p, a, false, true); teeth(p, b, true); p.closePath(); } return p; };
+  // Рваные края и пунктир там, где куска ещё нет
+  function torn(x, ids, ghost) {
+    const rest = SHIP.HAUL.map(p => p.id).filter(id => !ids.includes(id)); start(x); if (ghost && rest.length) { x.save(); x.clip(area(rest)); x.fillStyle = '#fffaf03d'; x.fill(P(HULL)); pen(12); x.stroke(P(HULL)); x.setLineDash([22, 17]); x.lineCap = 'butt'; pen(7, '#fffaf0'); x.stroke(P(HULL)); x.restore(); }
+    start(x); x.save(); x.clip(P(HULL)); for (const r of runs(ids)) for (const e of r) if (Math.abs(e) < 395) { const p = new Path2D(); teeth(p, e, false, true); pen(13); x.stroke(p); } x.restore();
+  }
+  function hull(parts, got) {
+    const key = [...parts].sort().join() + (got ? ':' + got : ''); if (hulls[key]) return hulls[key]; for (const k in hulls) { hulls[k].width = 0; delete hulls[k]; } return hulls[key] = paintHull(parts, got, true, 1.6);
+  }
+  const bits = {}, bit = id => bits[id] ||= paintHull([], [id], false, 1.3);
+  // Один кусок серединой в точке 0, 0. Спящий в спальне дышит
+  function chunk(ctx, id, t = 0, calm) { ctx.drawImage(bit(id), HB[0] - CX[id], HB[1], HB[2], HB[3]); start(ctx); if (id === 'bunk') cap(-102 - CX.bunk, -36, calm ? 0 : Math.sin(t * 1.7), 0); start(ctx); }
+  // Картинки для кнопок и карты: кусок отдельно и всё, что ещё лежит вдали
+  const shots = {}, shoot = (key, w, h, fn) => { if (shots[key]) return shots[key]; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return shots[key] = c.toDataURL(); };
+  const chunkIcon = id => shoot(id, 168, 168, x => { const [dy, r] = { bunk: [66, 168], belly: [0, 112], nose: [0, 112], tail: [0, 160] }[id]; x.translate(84, 84); x.scale(84 / r, 84 / r); x.translate(0, dy); chunk(x, id, 0, true); });
+  const remains = ids => shoot('r' + ids, 300, 200, x => { x.translate(150, 118); x.rotate(.13); x.scale(.39, .39); const c = paintHull([], ids.length < SHIP.HAUL.length ? ids : null, false, .8); x.drawImage(c, HB[0], HB[1], HB[2], HB[3]); c.width = 0; start(x); if (ids.includes('bunk')) cap(-102, -36, 0, 0); });
+  function paintHull(parts, got, ghost, q) {
+    const c = document.createElement('canvas'), n = parts.length, has = id => parts.includes(id); c.width = HB[2] * q; c.height = HB[3] * q; const x = c.getContext('2d'); x.scale(q, q); x.translate(-HB[0], -HB[1]); x.save(); if (got) x.clip(area(got));
     ship(x, { t: .7, lamp: 1, bare: !has('motor'), wash: 1, hole: 1, cap: false, dirt: true }); if (has('glass')) { start(x); shape('M206 -62Q282 -48 316 2Q262 16 206 10Q194 -26 206 -62Z', '#8a93b8', 5); }
     start(x); x.save(); x.clip(P(HULL)); fill(`rgba(104,88,120,${.2 * (1 - n / N)})`); x.fillRect(-300, -100, 660, 200); x.restore(); // грязь сходит с каждой деталью
-    if (n < 3) put(-196, -58, () => { for (const a of [.75, -.75]) put(0, 0, () => { rect(-30, -9, 60, 18, 8, '#ffe3b8', 4); }, 1, a); }, .8); if (n < 5) line([[186, 60], [204, 44], [222, 62], [244, 50]], 4, '#8a93b8'); if (n < 2) line([[-40, 84], [-22, 66], [-2, 82]], 4, '#8a93b8'); return c; // пластырь крест-накрест и вмятины
+    if (n < 3) put(-196, -58, () => { for (const a of [.75, -.75]) put(0, 0, () => { rect(-30, -9, 60, 18, 8, '#ffe3b8', 4); }, 1, a); }, .8); if (n < 5) line([[186, 60], [204, 44], [222, 62], [244, 50]], 4, '#8a93b8'); if (n < 2) line([[-40, 84], [-22, 66], [-2, 82]], 4, '#8a93b8'); x.restore(); if (got) torn(x, got, ghost); return c; // пластырь крест-накрест и вмятины
   }
-  // Корабль в своих точках: корпус, детали, пустые места. skip: эту деталь рисует кто-то другой, пока она летит
+  // Корабль в своих точках: корпус, детали, пустые места. skip: эту деталь рисует кто-то другой, пока она летит. y.got: какие куски корпуса уже привезли, нет его: корабль целый
   function body(ctx, t, calm, y, o = {}) {
-    const parts = y?.parts || [], A = typeof PartsArt !== 'undefined' ? PartsArt : null, tt = calm ? .7 : t, draw = back => { if (!A || !y) return; for (const id in A.AT) { if (A.BACK.includes(id) !== back || id === o.skip) continue; if (parts.includes(id)) A.part(ctx, id, tt, { ring: id === 'bell' && !calm && (o.ring || t % 9 < .7 && !y.quiet) ? 1 : 0 }); else if (id === y.now) A.half(ctx, id, y.p || 0, tt); else A.gap(ctx, id, id === y.hot, tt); } };
-    start(ctx); if (y?.ready) { if (!calm) put(-334, 0, () => flame(.5 + .12 * Math.sin(t * 9), t)); bunting(tt); } draw(true); if (y?.dents || y?.bumps) dents(ctx, y.dents ?? dented(y.bumps)); ctx.drawImage(hull(parts), HB[0], HB[1], HB[2], HB[3]); start(ctx); cap(-102, -36, calm ? 0 : Math.sin(t * 1.7), 0); draw(false); start(ctx);
+    const parts = y?.parts || [], got = y?.got?.length < SHIP.HAUL.length ? y.got : null, A = typeof PartsArt !== 'undefined' ? PartsArt : null, tt = calm ? .7 : t, draw = back => { if (!A || !y) return; for (const id in A.AT) { if (A.BACK.includes(id) !== back || id === o.skip) continue; if (parts.includes(id)) A.part(ctx, id, tt, { ring: id === 'bell' && !calm && (o.ring || t % 9 < .7 && !y.quiet) ? 1 : 0 }); else if (id === y.now) A.half(ctx, id, y.p || 0, tt); else if (!got) A.gap(ctx, id, id === y.hot, tt); } };
+    start(ctx); if (y?.ready) { if (!calm) put(-334, 0, () => flame(.5 + .12 * Math.sin(t * 9), t)); bunting(tt); } draw(true); if (y?.dents || y?.bumps) dents(ctx, y.dents ?? dented(y.bumps)); ctx.drawImage(hull(parts, got), HB[0], HB[1], HB[2], HB[3]); start(ctx); if (!got || got.includes('bunk')) cap(-102, -36, calm ? 0 : Math.sin(t * 1.7), 0); draw(false); start(ctx);
   }
   // Можно лететь: от торшера к фуражке штурмана натянуты носки
   function bunting(t) { const str = (x0, y0, x1, y1, n, dip) => { pen(4); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + dip * 2, x1, y1); g.stroke(); for (let i = 1; i <= n; i++) { const q = i / (n + 1), x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q + dip * 4 * q * (1 - q); put(x, y, () => shape('M-8 -1H7V14Q20 15 18 25H-3Q-9 23 -8 14Z', ['#ff5a5f', '#ffd23f', '#5cc4ee', '#8ed672'][i % 4], 3.4), 1.1, Math.sin(t * 2.4 + i) * .16); } }; str(-8, -214, 176, -206, 3, 12); }
@@ -264,12 +286,12 @@ const CrashArt = (() => {
     start(ctx); put(X, Y, () => { fill(skin.shade); g.beginPath(); g.ellipse(6, 10, 282, 46, 0, 0, TAU); g.fill(); });
     if (AT.up > UP + 1) props(ctx); const up = t - leap, high = calm || up < 0 || up > 2.6 ? 0 : Math.sin(up / 2.6 * Math.PI) ** 1.4 * 150, fly = y?.ready && !calm ? 7 + Math.sin(t * 2.2) * 5 + high : 0, hum = y?.ready && !calm ? Math.sin(t * 40) * .7 : 0, hit = calm ? 0 : Math.sin(jolt * 22) * jolt;
     ctx.save(); ctx.translate(X + hum, Y - AT.up - fly - Math.abs(hit) * 20); ctx.rotate(AT.lean + hit * .05); ctx.scale(AT.k, AT.k); body(ctx, t, calm, y); ctx.restore(); start(ctx); put(X, Y, () => ground(ctx)); start(ctx);
-    const [wx, wy] = spot(-102, -36), [sx, sy] = spot(-300, -66), motor = y?.parts.includes('motor'), n = y?.parts.length || 0;
+    const [wx, wy] = spot(-102, -36), [sx, sy] = spot(-300, -66), motor = y?.parts.includes('motor'), n = y?.parts.length || 0, no = id => y?.got && !y.got.includes(id);
     if (motor) { if (!calm) for (let i = 0; i < 5; i++) { const q = (t * .22 + i / 5) % 1, r = (4 + q * 11) * Math.min(1, (1 - q) * 5), [bx, by] = spot(-400, -20); g.globalAlpha = .95; oval(bx - q * 54 + Math.sin(q * 6 + i * 2) * 8, by - q * 74, r, r, '#e6f8ff', 2.4); } g.globalAlpha = 1; } // мыльные пузыри вместо дыма
-    else for (let i = 0; i < 4; i++) { const q = calm ? .2 + i * .19 : (t * .16 + i / 4) % 1, r = (7 + q * 21) * (1 - n * .12) * Math.min(1, q * 6) * Math.min(1, (1 - q) * 4); if (r < 1) continue; g.globalAlpha = .92; oval(sx + Math.sin(q * 5 + i) * 10 - q * 26, sy - 6 - q * 118, r, r, ['#cfc6dc', '#b9aecb'][i % 2], 3); } g.globalAlpha = 1;
-    if (!calm) for (let i = 0; i < 2; i++) { const q = (t * .38 + i / 2) % 1; g.globalAlpha = Math.sin(q * Math.PI); put(wx + 26 + q * 16, wy - 24 - q * 34, () => line([[-5, -6], [5, -6], [-5, 6], [5, 6]], 4), .7 + q * .6); } g.globalAlpha = 1;
+    else if (!no('tail')) for (let i = 0; i < 4; i++) { const q = calm ? .2 + i * .19 : (t * .16 + i / 4) % 1, r = (7 + q * 21) * (1 - n * .12) * Math.min(1, q * 6) * Math.min(1, (1 - q) * 4); if (r < 1) continue; g.globalAlpha = .92; oval(sx + Math.sin(q * 5 + i) * 10 - q * 26, sy - 6 - q * 118, r, r, ['#cfc6dc', '#b9aecb'][i % 2], 3); } g.globalAlpha = 1;
+    if (!calm && !no('bunk')) for (let i = 0; i < 2; i++) { const q = (t * .38 + i / 2) % 1; g.globalAlpha = Math.sin(q * Math.PI); put(wx + 26 + q * 16, wy - 24 - q * 34, () => line([[-5, -6], [5, -6], [-5, 6], [5, 6]], 4), .7 + q * .6); } g.globalAlpha = 1;
   }
   // Под нос подложили книги и чемодан: чем ровнее корабль, тем выше стопка
   function props(ctx) { const [x, top] = spot(206, 92), y0 = TOWN.WRECK.y + 12, C = [['#e8472b', 84], ['#2f9fa6', 74], ['#ffc531', 80], ['#a893cf', 70], ['#ff7fb0', 76], ['#5cc4ee', 68]]; start(ctx); for (let i = 0, y = y0; y > top + 2 && i < C.length; i++, y -= 13) { const h = Math.min(13, y - top), [c, w] = C[i], d = (i % 2 ? 5 : -4); rect(x - w / 2 + d, y - h, w, h, 3, c, 3.4); if (h > 8) line([[x - w / 2 + d + 9, y - h / 2], [x - w / 2 + d + 22, y - h / 2]], 3, '#fffaf0'); } }
-  return { wear, get skin() { return skin; }, ground, left, stick, knobs, knob: (c, ...a) => { start(c); knob(...a); }, dented, DENTS, folk, bunting: (c, t) => { start(c); bunting(t); }, flame: (c, k, t) => { start(c); flame(k, t); }, MEN, man, helmet, mon, load, comb, ship, pod, button, sewn, chute, rug, cloud, puff, crate, planet, target, boat, pants, stranded, nudge, POD: [134, 130], wreck, body, pose, thud, hop, spot, AT, ink: { shape, oval, rect, line, put, pen, fill, ball, start, washer, sewn }, cap: (c, ...a) => { start(c); cap(...a); }, sleeper: (c, ...a) => { start(c); sleeper(...a); } };
+  return { wear, get skin() { return skin; }, ground, left, stick, knobs, knob: (c, ...a) => { start(c); knob(...a); }, dented, DENTS, folk, bunting: (c, t) => { start(c); bunting(t); }, flame: (c, k, t) => { start(c); flame(k, t); }, MEN, man, helmet, mon, load, comb, ship, pod, button, sewn, chute, rug, cloud, puff, crate, planet, target, boat, pants, stranded, chunk, chunkIcon, remains, CX, flung, nudge, POD: [134, 130], wreck, body, pose, thud, hop, spot, AT, ink: { shape, oval, rect, line, put, pen, fill, ball, start, washer, sewn }, cap: (c, ...a) => { start(c); cap(...a); }, sleeper: (c, ...a) => { start(c); sleeper(...a); } };
 })();

@@ -10,7 +10,7 @@ module.exports = {
   },
   'разведка: сюжет в твёрдом порядке, первые находки даром'() {
     const s = fresh(); let now = T0, f; assert.equal(K.space(s).rare, 0); assert(!U.open(s, 'pohod') && !K.found(s)); [f, now] = go(s, now); assert.equal(f.kind, 'trail'); assert.equal(f.who.length, 1); assert(W.has(s, f.who[0]) && !s.ship.asleep.includes(f.who[0]), 'пришёл тот, кого раскидало'); assert(U.open(s, 'pohod')); assert.equal(U.pending(s), 'pohod', 'поход ждёт пальца'); assert(!K.found(s));
-    [f, now] = go(s, now); assert.equal(f.kind, 'ship'); assert(K.found(s) && K.asleep(s).length); assert.equal(K.space(s).rare, 0, 'ни одного рулона не понадобилось'); assert(now - T0 <= 10 * MIN, 'корабль в первый же вечер');
+    [f, now] = go(s, now); assert.equal(f.kind, 'ship'); assert(K.found(s) && !K.whole(s) && !K.asleep(s).length, 'нашли, но он ещё лежит далеко'); assert.equal(K.space(s).rare, 0, 'ни одного рулона не понадобилось'); assert(now - T0 <= 10 * MIN, 'корабль в первый же вечер');
   },
   'разведка: без рулона не пускает, но до корабля это никого не держит'() {
     const s = fresh(); let now = T0; [, now] = go(s, now); [, now] = go(s, now); assert.equal(X.look(s, now).st, 'rare'); assert.equal(X.why(s), 'rare'); assert(!X.send(s, 'heap', now)); K.space(s).rare = 1; assert.equal(X.look(s, now).st, 'idle'); assert(X.send(s, 'heap', now)); assert.equal(K.space(s).rare, 0); assert.equal(s.scout.trip.paid, true);

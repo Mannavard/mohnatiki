@@ -34,7 +34,7 @@ module.exports = {
     const { BOAT: B, AWAY: A, ORDER: O } = C, i = k => O.indexOf(k); assert(i('fall') < i('change') && i('change') < i('boat') && i('boat') < i('away') && i('away') < i('land') && i('land') < i('fluff')); assert(Math.max(...B.run) + B.go <= B.shut, 'дверь ждёт третьего'); assert(B.shut < B.cut && B.cut + B.pants < C.LEN.boat - .5); assert(A.down <= A.smoke && A.smoke < C.LEN.away - 1, 'дым успевают увидеть');
   },
   'находка: сцена короткая, листается, не мигает, стоячие кадры на месте'() {
-    assert(FP.T.end > 6 && FP.T.end < 10); for (let t = 0; t < FP.T.end; t += .05) { assert(FP.next(t) > t); const q = FP.still(t); assert.equal(FP.scene(q), FP.scene(t)); } for (const p of FP.POPS) assert(FP.POPS.filter(q => q >= p && q < p + 1).length <= 3); assert(FP.title < FP.T.end && FP.STOP.out < FP.LEN.stop);
+    assert(FP.T.end > 6 && FP.T.end < 10); for (let t = 0; t < FP.T.end; t += .05) { assert(FP.next(t) > t); const q = FP.still(t); assert.equal(FP.scene(q), FP.scene(t)); } for (const p of FP.POPS) assert(FP.POPS.filter(q => q >= p && q < p + 1).length <= 3); assert(FP.title < FP.T.end && FP.SEE.out < FP.LEN.see && FP.PULL.drag < FP.LEN.pull && FP.PULL.crack + FP.PULL.gone < FP.LEN.pull);
   },
   'шлюпка: сначала на месте корабля, потом у края ковра и ничему не мешает'() {
     const [a, b] = T.BOATS; assert.deepEqual([a.x, a.y], [T.WRECK.x, T.WRECK.y]); assert(b.x + 110 < T.WRECK.x - 360 + 20, 'корабль её не закрывает'); assert(b.x - 110 > 0 && b.y + 40 < T.CFG.H); for (const q of T.BOATS) { const hit = (x, y) => x > q.x - 110 && x < q.x + 150 && y > q.y - 200 && y < q.y + 30; for (const p of T.PLOTS) assert(!hit(p.x, p.y)); for (const [k, [x, y]] of Object.entries(T.NODES)) assert(!hit(x, y), k); }

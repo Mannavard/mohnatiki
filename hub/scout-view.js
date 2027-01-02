@@ -16,7 +16,7 @@ const ScoutView = (() => {
     trace: `${SOLE(28, 52, -14, '#f3cfb4')}<path d="M-6 -17h0M-1 -20h0M5 -18h0" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g>${SOLE(58, 32, 12, '#f3cfb4')}<path d="M-6 -17h0M-1 -20h0M5 -18h0" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g>`,
   };
   ART.trail = [[20, 58, 24], [40, 42, 40], [62, 28, 52]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="9" ry="11" fill="#b98f6a" ${E(2.6)}/><path d="M-7 -14h0M0 -17h0M7 -14h0" stroke="${INK}" stroke-width="6" stroke-linecap="round"/></g>`).join('');
-  const art = kind => once('a' + kind, () => svg(88, 74, ART[kind]));
+  const art = (kind, lies) => kind === 'wreck' ? CrashArt.remains(lies || SHIP.HAUL.map(p => p.id)) : once('a' + kind, () => svg(88, 74, ART[kind]));
   // Кого раскидало, тех и ведёт: лица отряда. Новенькие, а пока их нет, сами герои
   const squad = s => { const hero = new Set(World.HEROES.map(h => World.toKey(h.m))), k = s.residents.map(r => r.k).filter(k => !hero.has(k)); return [...k.slice(0, 3), ...hero].slice(0, 3); };
   const pack = s => { const k = squad(s); return `<span class="pack">${k.map(k => `<img src="${monURL(World.toMon(k))}" alt="">`).join('')}</span>`; };
@@ -38,12 +38,14 @@ const ScoutView = (() => {
     return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${out.join('')}</svg>`;
   }
   const pos = ({ x, y }) => `style="left:${f(x / W * 100)}%;top:${f(y / H * 100)}%"`, rare = () => svgURL(Rare.svg), clock = () => svgURL(SIGN.clock);
+  // c.tow: HaulView.look или null. Пока корабль растаскивают, на его месте лежит то, что осталось, и своя толпа ходит по своей дороге
   // c: { skin, span, pohod (картинка или null), fresh (место, которое только что открылось), card (что показать под картой), mean: [надпись, картинка] }
+  const still = tow => (tow?.lies || []).filter(id => id !== tow.id || tow.p < .5); // что ещё лежит на месте: кусок, который уже везут, там не рисуем
   function html(s, q, c) {
     if (c.pohod && !q.open.some(p => p.kind === 'trail')) q = { ...q, open: [TREK, ...q.open] }; // поход открыт, а следов на этом острове нет
-    const spot = p => { const o = pin(s, p), name = SAY[p.kind][0]; return p.kind === 'trail' && c.pohod ? `<a class="spot trip${c.fresh === p.id ? ' new' : ''}" href="#pohod" ${pos(o)}><img src="${c.pohod}" alt=""><b>Поход</b></a>` : `<button type="button" class="spot${c.fresh === p.id ? ' new' : ''}" data-spot="${p.id}" ${pos(o)} aria-label="${name}"><img src="${art(p.kind)}" alt=""></button>`; };
+    const lies = still(c.tow), kind = p => p.kind === 'ship' && lies.length ? 'wreck' : p.kind, spot = p => { const o = pin(s, p), name = SAY[kind(p)][0]; return p.kind === 'trail' && c.pohod ? `<a class="spot trip${c.fresh === p.id ? ' new' : ''}" href="#pohod" ${pos(o)}><img src="${c.pohod}" alt=""><b>Поход</b></a>` : `<button type="button" class="spot${c.fresh === p.id ? ' new' : ''}" data-spot="${p.id}" ${pos(o)} aria-label="${name}"><img src="${art(kind(p), lies)}" alt=""></button>`; };
     return `<h2 id="st">Кто в тумане?</h2><div class="atlas"><div class="land1">${ground(s, q, c.skin)}<img class="camp" src="${svgURL(HOUSE.box)}" alt="Лагерь" ${pos(pin(s, CAMP))}>${q.open.map(spot).join('')}
-    ${q.cloud ? `<button type="button" class="spot fog" data-fog ${pos(pin(s, q.cloud))} aria-label="Облако"></button>` : ''}${q.next ? `<button type="button" class="spot fog" data-next ${pos(pin(s, q.next))} aria-label="Из тумана кто-то глядит"></button>` : ''}${['away', 'back'].includes(q.st) ? `<div class="troop">${pack(s)}</div>` : ''}</div>
+    ${q.cloud ? `<button type="button" class="spot fog" data-fog ${pos(pin(s, q.cloud))} aria-label="Облако"></button>` : ''}${q.next ? `<button type="button" class="spot fog" data-next ${pos(pin(s, q.next))} aria-label="Из тумана кто-то глядит"></button>` : ''}${['away', 'back'].includes(q.st) ? `<div class="troop">${pack(s)}</div>` : ''}${c.tow?.id ? `<div class="troop tow"><img class="load" src="${CrashArt.chunkIcon(c.tow.id)}" alt=""><span class="pack">${c.tow.crew.slice(0, 3).map(k => `<img src="${monURL(World.toMon(k))}" alt="">`).join('')}</span></div>` : ''}</div>
     <div class="trek">${c.card || ''}${foot(s, q, c)}</div></div>`;
   }
   function foot(s, q, c) {
@@ -58,8 +60,11 @@ const ScoutView = (() => {
   const card = (kind, find) => `<div class="find1"><img class="what" src="${art(kind)}" alt=""><p><b>${SAY[kind][0]}</b>${SAY[kind][1]}</p>${find && (find.socks || find.who.length) ? `<span class="got1">${find.who.map(k => `<img class="m1" src="${monURL(World.toMon(k))}" alt="новый житель">`).join('')}${find.socks ? `<img src="${svgURL(ICON['🧦'])}" alt="Носки:"><b>+${find.socks}</b>` : ''}</span>` : ''}</div>`;
   const words = text => `<p class="none1 puff1"><span>${text}</span></p>`;
   // Раз в секунду: где отряд. Туда лицом туда, обратно обратно
-  function move(root, s, q) {
-    const el = root.querySelector('.troop'), bar = root.querySelector('[data-trek-bar]'); if (bar) bar.style.width = q.p * 100 + '%'; if (!el || !q.next) return; const camp = pin(s, CAMP), to = pin(s, q.next), out = q.p < .5, k = out ? q.p * 2 : 2 - q.p * 2, [x, y] = q.st === 'back' ? [camp.x, camp.y + 42] : at(to, camp, .3 + k * .58); // вернулись: стоят перед домом
+  function move(root, s, q, tow) {
+    const t = root.querySelector('.troop.tow'), tb = root.querySelector('[data-haul-bar]'), ship = q.open.find(p => p.kind === 'ship'); if (tb && tow) tb.style.width = tow.p * 100 + '%';
+    if (t && tow?.id && ship) { const camp = pin(s, CAMP), to = pin(s, ship), out = tow.p < .5, k = out ? tow.p * 2 : 2 - tow.p * 2, [x, y] = at(to, camp, .22 + k * .56); t.style.left = f(x / W * 100) + '%'; t.style.top = f((y + 10) / H * 100) + '%'; t.classList.toggle('turn', (to.x < camp.x) === out); t.classList.toggle('full', !out); }
+    const pic = ship && tow && root.querySelector(`[data-spot="${ship.id}"] img`), left = still(tow); if (pic) { const src = art(left.length ? 'wreck' : 'ship', left); if (pic.getAttribute('src') !== src) pic.src = src; }
+    const el = root.querySelector('.troop:not(.tow)'), bar = root.querySelector('[data-trek-bar]'); if (bar) bar.style.width = q.p * 100 + '%'; if (!el || !q.next) return; const camp = pin(s, CAMP), to = pin(s, q.next), out = q.p < .5, k = out ? q.p * 2 : 2 - q.p * 2, [x, y] = q.st === 'back' ? [camp.x, camp.y + 42] : at(to, camp, .3 + k * .58); // вернулись: стоят перед домом
     el.style.left = f(x / W * 100) + '%'; el.style.top = f(y / H * 100) + '%'; el.classList.toggle('turn', (to.x < camp.x) === out);
   }
   return { icon, art, squad, pack, html, card, words, move };
