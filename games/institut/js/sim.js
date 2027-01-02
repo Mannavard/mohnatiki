@@ -4,7 +4,7 @@ const Institut = (() => {
   const DT = 1 / 120, W = 100, H = 150, R = 5.6, START = { x: 50, y: 135 }, ROOMS = 5;
   // Кисель обычный, Валенок тяжёлый и медленный, Глазунья на колёсах почти не тормозит
   const HERO = [
-    { id: 'kisel', speed: 215, mass: 1.15, brake: 56, skill: 'Каша' },
+    { id: 'kisel', speed: 215, mass: 1.15, brake: 56, skill: 'Жижа' },
     { id: 'valenok', speed: 190, mass: 2.3, brake: 62, skill: 'Пинок' },
     { id: 'glaz', speed: 225, mass: .95, brake: 26, skill: 'Поворот' },
   ];

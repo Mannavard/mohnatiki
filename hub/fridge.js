@@ -16,7 +16,7 @@ const Fridge = (() => {
   // День календаря это верхний зуб. Забранный золотой
   function day(c) {
     const h = c.t === 'hero' && hero(c.id), pic = c.t === 'socks' ? sock() : h ? monURL(h.m) : img('suitcase');
-    return `<li class="${c.got ? 'got' : c.now ? 'now' : ''}" aria-label="День ${c.day}: ${h ? `каша, ${h.name}` : c.t === 'socks' ? 'носки' : 'гость с чемоданом'}${c.got ? ', забрано' : c.now ? ', сегодня' : ''}">${c.got ? Kit.TICK : `<img src="${pic}" alt="">`}<b>${c.day}</b></li>`;
+    return `<li class="${c.got ? 'got' : c.now ? 'now' : ''}" aria-label="День ${c.day}: ${h ? `рыбий жир, ${h.name}` : c.t === 'socks' ? 'носки' : 'гость с чемоданом'}${c.got ? ', забрано' : c.now ? ', сегодня' : ''}">${c.got ? Kit.TICK : `<img src="${pic}" alt="">`}<b>${c.day}</b></li>`;
   }
   const thing = (pic, text) => `<div>${pic}<b>${text}</b></div>`, heap = () => `<span class="heap">${`<img src="${sock()}" alt="">`.repeat(3)}</span>`, one = src => `<span class="one"><img src="${src}" alt=""></span>`;
   // Верхние зубы это неделя, на языке одна кнопка на всё, нижние зубы это записки. got: что только что съели

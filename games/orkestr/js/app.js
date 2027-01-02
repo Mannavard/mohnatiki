@@ -13,7 +13,7 @@ const act = H.map(() => ({ hop: 0, puff: 0, sad: 0, down: 0 })); let heat = 0;
 const F = Frame({
   id: 'orkestr', late: true /* сначала распевка: каша за неё не берётся */, title: 'Оркестр носовых труб', begin: 'Дунуть', prop: GAMES.find(g => g.id === 'orkestr').icon, kinds: SONGS, score: n => n + '%',
   lead: 'Ноты падают прямо в носы. Нажимай, когда нота долетела до раструба.',
-  trio: ['Левая рука. Тянет макаронину: держи до конца. Его каша залепляет промахи.', 'Правая рука. Нюхает горошины. Попал точно, и комбо растёт вдвое быстрее.', 'Обе руки разом. Ловит яичницу и находит в ней носки.'],
+  trio: ['Левая рука. Тянет макаронину: держи до конца. Его жижа залепляет промахи.', 'Правая рука. Нюхает горошины. Попал точно, и комбо растёт вдвое быстрее.', 'Обе руки разом. Ловит яичницу и находит в ней носки.'],
   keys: 'Клавиши: F и J или стрелки, пробел за всех сразу. Мышью: жми куда угодно.',
   rest: 'Музыканты продувают трубы. Не стой напротив.',
   setup: { name: 'Задержка звука', open: delaySheet, on: delayAct },
@@ -28,7 +28,7 @@ const F = Frame({
   pause() { release(); Snd.hold(true); }, resume() { Snd.hold(false); if (warm) return; clock.off = null; moved = false; startRaw = null; },
 });
 const S = Stage(document.getElementById('cv'), layout), { g } = S;
-FurText.warm(SAY.heat.concat('КАША СПАСЛА!'));
+FurText.warm(SAY.heat.concat('ЖИЖА СПАСЛА!'));
 
 // ---- раскладка: дорожки посередине, большие кнопки под пальцами ----
 // Две вязаные кнопки, розовая и голубая. Рисует kit.js, здесь только память на один размер
@@ -85,7 +85,7 @@ function react() {
     if (e.t === 'bite') { Snd.say.bite(); S.pop(x, y + lay.u * .95, any(SAY.bite), '#fffaf0', 17); }
     if (e.t === 'halfhit') { Snd.say.blow(); a.hop = .6; S.pop(x, y + lay.u * .95, 'Полглаза. Нужны обе руки', '#fffaf0', 16); }
     if (e.t === 'miss') { e.early ? Snd.say.sneeze() : Snd.say.miss(); a.sad = 1; if (e.early) a.puff = 1.6; S.pop(x, y + lay.u * .95, any(SAY[e.early ? 'early' : 'miss']), '#e8e0f0', 17); if (e.early) S.spray(x, y - 6, 10, ['#d5f4ff', '#fff'], 230, { vy: -160 }); }
-    if (e.t === 'kasha') { Snd.say.bite(); S.cry('КАША СПАСЛА!', lay.cry); S.spray(x, y - 6, 20, ['#fff6dc', '#f3dfae'], 210, { r: 9, vy: -80 }); act[0].hop = 1; }
+    if (e.t === 'kasha') { Snd.say.bite(); S.cry('ЖИЖА СПАСЛА!', lay.cry); S.spray(x, y - 6, 20, ['#fff6dc', '#f3dfae'], 210, { r: 9, vy: -80 }); act[0].hop = 1; }
     if (e.t === 'found') S.spray(x, y - 10, Math.min(5, e.k + 1), ['#fff'], 230, { img: sock(), vy: -210, r: 6, l: .9 });
     if (e.t === 'heat') { Snd.say.heat(); heat = Math.min(folk.length, e.k * 2 + 1); S.shake = .5; S.cry(SAY.heat[(e.k - 1) % SAY.heat.length], lay.cry); }
     if (e.t === 'blow') { Snd.say.blow(); act[e.side === 'l' ? 0 : 1].puff = .5; }
@@ -96,7 +96,7 @@ const sock = () => S.pic('sock', ICON['🧦'], 96, 96);
 function done() {
   const q = Math.round(con.quality * 100), s = con.s; Snd.stop();
   F.finish({ head: HEAD.find(h => con.quality >= h[0])[1], big: q + '%', text: q > 97 ? 'Больше в нос не влезет.' : `Столько музыки попало в носы. Остальное подметёт Валенок.`, socks: con.socks, score: q, xp: con.xp,
-    rows: [['Точно в нос', s.nose], ['Сойдёт', s.ok + s.half], ['Мимо носа', s.miss], ['Лучшее комбо', s.combo], ...(s.saved ? [['Каша Киселя спасла комбо', s.saved]] : []), ...(s.found ? [['Глазунья нашла носков', s.found]] : [])] });
+    rows: [['Точно в нос', s.nose], ['Сойдёт', s.ok + s.half], ['Мимо носа', s.miss], ['Лучшее комбо', s.combo], ...(s.saved ? [['Жижа Киселя спасла комбо', s.saved]] : []), ...(s.found ? [['Глазунья нашла носков', s.found]] : [])] });
 }
 
 // ---- картинка ----
@@ -147,7 +147,7 @@ S.loop((dt, perf) => {
   for (let i = con.head; i < con.notes.length; i++) { const n = con.notes[i], d = n.t - now; if (d > .5) break; if (n.s || d < 0) continue; const x = lay.x[KIND.indexOf(n.k)]; g.strokeStyle = COL[KIND.indexOf(n.k)][1]; g.lineWidth = 5; g.beginPath(); g.ellipse(x, lay.hit, lay.u * (.42 + d * 1.1), lay.u * (.14 + d * .4), 0, 0, 7); g.stroke(); }
   pads();
   if (!warm && now < sheet.step * 8 && now > -1) { const n = 4 - Math.floor(now / sheet.step / 2); if (n > 0 && n < 5) S.text(String(n), S.W / 2, lay.top + (lay.hit - lay.top) * .45, 64, '#ffc531'); }
-  if (con.gifts.kasha && !con.done && !warm) { g.font = '700 15px Rubik,system-ui,sans-serif'; const t = `Каша: ${con.kasha}`, w = 82, x = lay.x[0] - w / 2, y = lay.foot + (lay.wide ? -22 : -6); g.fillStyle = '#fffaf0'; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x, y, w, 24, 12); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + 13); }
+  if (con.gifts.kasha && !con.done && !warm) { g.font = '700 15px Rubik,system-ui,sans-serif'; const t = `Жижа: ${con.kasha}`, w = 82, x = lay.x[0] - w / 2, y = lay.foot + (lay.wide ? -22 : -6); g.fillStyle = '#fffaf0'; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x, y, w, 24, 12); g.fill(); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + 13); }
   S.fx(dt);
 });
 

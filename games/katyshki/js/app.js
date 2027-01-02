@@ -1,7 +1,7 @@
 // «Катышки» на экране: лапа, барабан, живые рожицы. Кто с кем слипся и когда конец, решает sim.js.
 {
 const { DT, W, H, KINDS, LAST, Drum, total, xp } = Katyshki, { LOOK, BOX, PAW, GOO, still, shade } = LINT, any = a => a[Math.floor(Math.random() * a.length)], TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const MON = World.HEROES.map(h => h.m), NAME = World.HEROES.map(h => h.name), SKILL = ['каша: этот комок слипнется с любым', 'пинок: встряхнуть барабан', 'увезти мелочь'];
+const MON = World.HEROES.map(h => h.m), NAME = World.HEROES.map(h => h.name), SKILL = ['жижа: этот комок слипнется с любым', 'пинок: встряхнуть барабан', 'увезти мелочь'];
 const I = (w = 4) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`, SIGNS = [ // что сделает герой, картинкой
   `<svg ${XM} viewBox="0 0 64 64"><circle cx="21" cy="40" r="17" fill="#b7afc9" ${I()}/><circle cx="45" cy="40" r="15" fill="#5dbb57" ${I()}/><path d="M6 34Q4 12 32 13Q60 12 59 34Q54 42 50 32Q44 26 42 40Q38 52 34 36Q28 28 24 40Q20 48 17 34Q10 30 6 34Z" fill="#fff3da" ${I()}/></svg>`,
   `<svg ${XM} viewBox="0 0 64 64"><path d="M20 8H42V34Q60 34 58 52H18Z" fill="#8b3f1f" ${I()}/><path d="M20 15H42" stroke="#ffe08a" stroke-width="6"/><path d="M4 22L12 27M2 38H11M5 54L12 49" fill="none" ${I(5)}/></svg>`,
@@ -13,7 +13,7 @@ let d = null, x = 50, hold = null, queued = 0, acc = 0, T = 0, v = {}, back = nu
 const F = Frame({
   id: 'katyshki', title: 'Катышки', begin: 'Загрузить', prop: still(1), score: n => F.plural(n, ['очко', 'очка', 'очков']),
   lead: 'Бросай комки в барабан. Два одинаковых слипаются в один побольше.',
-  trio: ['Обмакнёт комок в кашу, и тот слипнется с любым. Раз за партию.', 'Пнёт машинку, и куча подпрыгнет. Раз за партию.', 'Увезёт самую мелочь. Раз за партию.'],
+  trio: ['Обмакнёт комок в жижу, и тот слипнется с любым. Раз за партию.', 'Пнёт машинку, и куча подпрыгнет. Раз за партию.', 'Увезёт самую мелочь. Раз за партию.'],
   keys: 'Веди пальцем и отпусти. Клавиши: стрелки влево и вправо, пробел бросает, 1, 2 и 3 зовут героев.', rest: 'Барабан стоит. Комки переглядываются.',
   sound: on => Snd.set(on), scenes: lessons, busy: () => !!hold || !!bye || acts.length > 0, replay: () => F.hints.replay(),
   start(kind, levels) { Snd.init(); S.clear(); d = new Drum(Math.random() * 2 ** 32 >>> 0, levels); seen = Number.isFinite(F.mine().top) ? F.mine().top : 0; ever = Math.max(seen, 0); x = show = 50; hold = bye = null; beat = false; queued = acc = idle = peek = fear = away = keys = 0; vis = new Map(); gone = []; acts = []; key = ''; buttons(); if (F.teach) F.hints.guide.force = 'katyshki.drop'; },

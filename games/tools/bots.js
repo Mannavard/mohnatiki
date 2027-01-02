@@ -1,5 +1,5 @@
 // Боты разной ловкости для всех игр. Ими пользуются balance.js и test.js
-const O = require('../orkestr/js/rules.js'), I = require('../institut/js/sim.js'), K = require('../katyshki/js/sim.js'), P = require('../purse.js');
+const O = require('../orkestr/js/rules.js'), I = require('../institut/js/sim.js'), K = require('../katyshki/js/sim.js'), T = require('../troyka/js/sim.js'), P = require('../purse.js');
 const gauss = r => Math.sqrt(-2 * Math.log(1 - r() * .999)) * Math.cos(6.283 * r());
 // Оркестр: рука дрожит на jitter секунд, часть нот бот прозевал
 function orkestr({ song, seed = 1, jitter = .05, skip = .05, levels = [1, 1, 1], mash = 0 }) {
@@ -40,6 +40,17 @@ function katyshki({ seed = 1, smart = .8, aim = 3, pause = .9, help = true, wall
   }
   return { ...K.total(d, P.boost(levels)), sec: d.t + 2, score: d.points, xp: K.xp(d), best: d.best, drops: d.drops, chain: d.top, most, over: d.over, d };
 }
+// Тройка носков: с вероятностью smart бот примеряет все ходы на копии поля (новых носков она не знает) и берёт лучший, иначе ходит наугад. pause: сколько думает. help: зовёт героев, когда куча высоко. До limit ходов
+function troyka({ seed = 1, smart = .35, pause = 1.4, help = true, levels = [1, 1, 1], limit = 900 }) {
+  const d = new T.Field(seed, levels), r = T.rng(seed * 7 + 1); let sec = 2;
+  while (!d.over && d.moves < limit) {
+    if (help && d.danger >= .8) { const w = [1, 0, 2].find(w => d.left[w] && (help === true || help.includes(w))); if (w !== undefined && d.use(w)) sec += 1; }
+    const o = d.options(); let b = o[Math.floor(r() * o.length)];
+    if (r() < smart) { let best = -1e9; for (const m of o) { const c = d.copy(3), was = c.points; c.play(...m); const s = (c.points - was) / 40 - c.h.reduce((a, x) => a + x * x, 0) * .25 - (c.over ? 99 : 0); if (s > best) { best = s; b = m; } } }
+    sec += pause * (.7 + r() * .6) + .15 + d.play(...b).filter(e => e.gen).length * .33; // обмен и каждое звено цепочки на экране
+  }
+  return { ...T.total(d, P.boost(levels)), sec, score: d.points, xp: T.xp(d), moves: d.moves, guests: d.guest, chain: d.top, mixes: d.mixes, made: d.made, combos: d.combos, over: d.over, d };
+}
 const LEVELS = { новичок: [1, 1, 1], середина: [5, 5, 5], взрослые: [9, 9, 9] };
-const HANDS = [['неловкий', { jitter: .1, skip: .3 }, { looks: 1, wobble: .14, tap: .1 }, { smart: .2, aim: 6, pause: 1.1 }], ['обычный', { jitter: .055, skip: .08 }, { looks: 3, wobble: .06, tap: .4 }, { smart: .7, aim: 3, pause: .8 }], ['ловкий', { jitter: .025, skip: .01 }, { looks: 14, wobble: .02, tap: .3 }, { smart: 1, aim: 1, pause: .5 }]];
-module.exports = { orkestr, institut, katyshki, LEVELS, HANDS };
+const HANDS = [['неловкий', { jitter: .1, skip: .3 }, { looks: 1, wobble: .14, tap: .1 }, { smart: .2, aim: 6, pause: 1.1 }, { smart: 0, pause: 2.2 }], ['обычный', { jitter: .055, skip: .08 }, { looks: 3, wobble: .06, tap: .4 }, { smart: .7, aim: 3, pause: .8 }, { smart: .35, pause: 1.4 }], ['ловкий', { jitter: .025, skip: .01 }, { looks: 14, wobble: .02, tap: .3 }, { smart: 1, aim: 1, pause: .5 }, { smart: .85, pause: .9 }]];
+module.exports = { orkestr, institut, katyshki, troyka, LEVELS, HANDS };

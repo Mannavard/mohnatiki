@@ -4,8 +4,8 @@ const { DT, W, H, R, START, ROOMS, HERO, RANKS, POWER_MIN, Room, build, total, x
 const MON = World.HEROES.map(h => h.m), NAME = World.HEROES.map(h => h.name), COL = ['#ff4f9a', '#2fb2ff', '#ffc414'];
 const CAP = `<svg ${XM} viewBox="0 0 72 40"><path d="M18 16V28Q36 38 54 28V16Z" fill="#4c3578" stroke="${INK}" stroke-width="3"/><path d="M3 14L36 3L69 14L36 26Z" fill="#6b4fa0" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M36 14L62 18V31" fill="none" stroke="#ffc531" stroke-width="3"/><circle cx="62" cy="33" r="4" fill="#ffc531" stroke="${INK}" stroke-width="2"/></svg>`;
 const PEEL = `<svg ${XM} viewBox="0 0 72 64"><g stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"><path d="M36 22Q20 24 6 46Q4 52 11 51Q24 42 33 34Q32 48 36 58Q41 60 43 54Q44 42 41 33Q52 42 62 47Q69 47 66 41Q54 24 42 22Z" fill="#ffd21f"/><path d="M33 24L35 7Q40 3 44 8L43 24Q38 28 33 24Z" fill="#ffe66b"/><path d="M35 9L36 4H43L44 9Z" fill="#8b5a1f"/></g><path d="M31 28Q20 34 12 46M39 32Q38 46 39 54M46 28Q55 36 63 43" fill="none" stroke="#fff6b8" stroke-width="3.500" stroke-linecap="round"/></svg>`;
-const TIP = ['Тапни: бросит кашу, и всех рядом раскидает', 'Тапни: пнёт сам себя и помчится дальше', 'Тапни туда, куда ей свернуть'];
-const CRY = { fall: ['НАУЧНО!', 'ОЙ!', 'ТЕЗИС!', 'ШМЯК!', 'ДОКАЗАНО!'], banana: ['ПОСКОЛЬЗ!', 'ШКУРКА!'], post: ['БОЙНЬ!', 'ПУФ!'], kasha: ['КАША!'], kick: ['ПИНОК!'], turn: ['ВИЖУ ЦЕЛЬ!'] };
+const TIP = ['Тапни: бросит жижу, и всех рядом раскидает', 'Тапни: пнёт сам себя и помчится дальше', 'Тапни туда, куда ей свернуть'];
+const CRY = { fall: ['НАУЧНО!', 'ОЙ!', 'ТЕЗИС!', 'ШМЯК!', 'ДОКАЗАНО!'], banana: ['ПОСКОЛЬЗ!', 'ШКУРКА!'], post: ['БОЙНЬ!', 'ПУФ!'], kasha: ['ЖИЖА!'], kick: ['ПИНОК!'], turn: ['ВИЖУ ЦЕЛЬ!'] };
 const HEAD = [[5, 'Институт закрыт: стоять некому'], [4, 'Диссертация почти защищена лбом'], [2, 'Наука шаталась, но местами устояла'], [0, 'Учёные доказали: сцепление бывает']];
 
 let game = null, room = null, who = 0, aim = { a: -Math.PI / 2, p: .8 }, trace = null, drag = null, acc = 0, wait = 0, v = {}, back = null, next = null, cap = {}, looks = {}, intro = 0, ghosts = [], T = 0, asked = false; // asked: вторую попытку в этой партии уже предлагали
@@ -13,7 +13,7 @@ let game = null, room = null, who = 0, aim = { a: -Math.PI / 2, p: .8 }, trace =
 const F = Frame({
   id: 'institut', title: 'Институт поскальзывания', begin: 'Поступить', score: n => F.plural(n, ['балл', 'балла', 'баллов']),
   lead: 'Урони всю кафедру. Упавший сбивает соседа, сосед соседа, и это уже наука.',
-  trio: ['Обычный, но с кашей. Тапни на ходу: каша раскидает всех вокруг.', 'Тяжёлый, прёт сквозь толпу. Тапни на ходу: пнёт сам себя и ускорится.', 'На колёсах, катится дольше всех. Тапни, куда ей свернуть.'],
+  trio: ['Обычный, но с жижей. Тапни на ходу: жижа раскидает всех вокруг.', 'Тяжёлый, прёт сквозь толпу. Тапни на ходу: пнёт сам себя и ускорится.', 'На колёсах, катится дольше всех. Тапни, куда ей свернуть.'],
   keys: 'Оттяни палец назад и отпусти. Клавиши: стрелки, пробел, 1, 2, 3 для выбора героя.',
   rest: 'Все застыли в позе «я так и стоял». Комиссия делает вид, что верит.',
   sound: on => Snd.set(on), scenes: lessons, busy: () => !!drag || wait > 0 || intro > 0 || hold, replay: () => F.hints.replay(),
