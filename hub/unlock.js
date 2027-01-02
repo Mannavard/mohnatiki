@@ -8,6 +8,7 @@ const Unlock = (() => {
   const houses = s => isObj(s.town) && Array.isArray(s.town.built) ? s.town.built.filter(isObj) : [], site = s => isObj(s.town) && isObj(s.town.site) ? s.town.site : null, own = (s, id) => isObj(s.games) && isObj(s.games[id]) ? s.games[id] : {};
   const homes = s => houses(s).filter(x => x.wait !== true).length, folk = s => len(s.residents) - CREW, flights = s => num(own(s, 'divan').flights), fitted = s => isObj(s.ship) && Array.isArray(s.ship.parts) ? s.ship.parts.filter(x => x?.wait !== true).length : 0; // дом или деталь ещё под одеялом: сначала праздник, потом новое
   const heat = s => num(s.samovar?.lv), past = (s, ch) => !isObj(s.quest) || !isObj(s.quest.ch) || s.quest.ch[ch] > 0; // past: глава позади. Без проводника (боты, страницы игр) не держит
+  const morning = s => isObj(s.dawn) && !s.dawn.end; // первое утро ещё идёт
   const lap = s => len(s.space?.worlds) > 0; // уже улетал: на новом острове открыто всё, что было
   // Носков не хватает даже на самый дешёвый следующий дом. Тот, что уже строится, не в счёт
   function poor(s) {
@@ -17,15 +18,15 @@ const Unlock = (() => {
 
   // when: пора ли. door: вещь ждёт нажатия, остальные просто появляются. at: на каком экране, без него в городе. is: открыто ли, если это знает кто-то другой. late: появилось позже самих правил, старому сохранению его надо показать, а не считать знакомым. with: у кого открыто то, у того открыто и это: вещь переехала. c: что знает только сам экран
   const LIST = [
-    { id: 'divan', door: true, when: poor },                                        // первый дом уже строится, на второй нужны носки
+    { id: 'divan', door: true, when: s => !morning(s) && poor(s) }, /* в первое утро его выкапывают и учат летать, открывает dawn.js через хаб */                                       // первый дом уже строится, на второй нужны носки
     { id: 'purse', when: s => s.socks > 0 },                                        // кошелёк с нулём никому не нужен
     { id: 'heroes', when: s => Object.values(s.heroes || {}).some(x => x > 0) },    // герои с уровнями в шапке, на телефоне их нет
     { id: 'folk', when: s => folk(s) > 0 },
-    { id: 'till', late: true, when: s => homes(s) >= 2 },                            // дома сами сушат носки: till.js
+    { id: 'till', late: true, when: s => homes(s) >= (isObj(s.dawn) ? 1 : 2) },                            // дома сами сушат носки: till.js
     { id: 'help', when: s => homes(s) >= 2 }, { id: 'zoom', when: s => homes(s) >= 2 },
-    { id: 'scout', door: true, with: 'pohod', when: s => homes(s) >= 3 },           // карта в тумане, scout.js. Поход это место на ней
-    { id: 'pohod', door: true, when: s => Array.isArray(s.scout?.done) && s.scout.done.includes('trail') }, // отряд нашёл следы. Открывает та же правка, что забирает находку
     { id: 'fridge', late: true, with: 'daily', when: s => heat(s) >= 4 && past(s, 'camp') }, // конец первой главы: самовар отодвинул туман, а там холодильник. Это бортовой журнал, log.js
+    { id: 'scout', door: true, with: 'pohod', when: s => homes(s) >= 3 && past(s, 'camp') }, /* журнал первым: зуб карты ждёт нажатия и заслонял его */           // карта в тумане, scout.js. Поход это место на ней
+    { id: 'pohod', door: true, when: s => Array.isArray(s.scout?.done) && s.scout.done.includes('trail') }, // отряд нашёл следы. Открывает та же правка, что забирает находку
     { id: 'daily', door: true, when: s => folk(s) > 0 && open(s, 'divan') && open(s, 'pohod') && open(s, 'fridge') }, // подарки и задания: им нужны три разных места
     { id: 'ship', is: s => s.ship?.found === true, when: () => false }, // приносит разведка своей сценой, find.js
     { id: 'fire', late: true, with: 'orkestr', when: s => homes(s) >= 6 && past(s, 'find') }, // вечер у костра: одна игра в день, по желанию. На дорогу она не выходит

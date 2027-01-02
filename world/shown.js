@@ -14,6 +14,7 @@ const Shown = (() => {
     'city.divan': [1, s => flights(s) > 0], 'city.scout': [1, () => false], 'city.send': [1, () => false], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0], 'city.more': [1, s => rounds(s, 'institut') > 0], 'city.lint': [1, s => rounds(s, 'katyshki') > 0], 'city.trio': [1, s => rounds(s, 'troyka') > 0], 'city.case': [1, s => rounds(s, 'chemodan') > 0],
     'city.open': [1, s => built(s) > 1], 'city.site': [1, s => built(s) > 2], 'city.ask': [1, s => built(s) > 2], 'city.cut': [1, s => built(s) > 3], 'city.boot': [2, s => built(s) > 4], 'city.rubble': [2, s => total(s, 'rubble') > 2 || built(s) > 5], 'city.dig': [1, s => total(s, 'rubble') > 0], 'city.log': [2, () => false], 'city.logo': [2, () => false],
     'city.sam': [1, () => false], 'city.samup': [1, () => false], // самовар: открыть и согреть
+    'dawn.junk': [2, () => false], 'dawn.couch': [1, () => false], 'dawn.socks': [2, () => false], 'dawn.radar': [2, () => false], // первое утро: hub/dawn.js
     'city.till': [1, () => false], 'city.goal': [1, () => false], 'city.meal': [1, () => false], 'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],
     'city.army': [1, s => s.monster?.st === 'friend'], 'city.tickle': [1, s => s.monster?.st === 'friend'],
     'city.mob': [1, () => false], 'city.treat': [1, () => false], // новые местные: нажать на него и угостить

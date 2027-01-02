@@ -17,7 +17,7 @@ module.exports = {
   },
   // На 2-м и 6-м островах полоска была пустой: у вида «more» не было картинки, и вид падал
   'цель: картинка есть у каждого вида дела'() {
-    const src = fs.readFileSync(path.join(__dirname, '../quest-view.js'), 'utf8'), body = src.slice(src.indexOf('function pic('), src.indexOf('const sum =')), table = body.slice(body.indexOf('return { part:'), body.indexOf('}[kind]()')), has = new Set([...table.matchAll(/(\w+): (?:\(|c\.)/g)].map(m => m[1])); for (const k of ['home', 'haul', 'rubble', 'log']) { assert(body.includes(`kind === '${k}'`)); has.add(k); }
+    const src = fs.readFileSync(path.join(__dirname, '../quest-view.js'), 'utf8'), body = src.slice(src.indexOf('function pic('), src.indexOf('const sum =')), table = body.slice(body.indexOf('return { part:'), body.indexOf('}[kind]()')), has = new Set([...table.matchAll(/(\w+): (?:\(|c\.)/g)].map(m => m[1])); for (const k of ['home', 'haul', 'rubble', 'log', 'dawn']) { assert(body.includes(`kind === '${k}'`)); has.add(k); }
     const rows = [...Q.FIRST, ...Q.AGAIN, ...Q.PEACE].flatMap(c => c.rows); assert(rows.length > 30 && has.size > 12); for (const r of rows) assert(has.has(r.act[0]), `${r.id}: нет картинки у «${r.act[0]}»`);
     for (let n = 1; n < 12; n++) { const r = Q.row('new' + n); if (r) assert(has.has(r.act[0]), 'new' + n + ': ' + r.act[0]); }
   },
