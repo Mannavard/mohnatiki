@@ -9,7 +9,7 @@ const LogView = (() => {
   function html(s, id, c) {
     const n = Log.note(id), done = n.find && Log.met(s, n.find), live = Log.list(s).at(-1) === n && !done, who = n.find && Log.WHO[n.find];
     const go = !live ? '' : n.find ? `<button type="button" class="go" data-logfly>Искать!</button>` : n.go === 'rubble' && Rubble.next(s) != null ? `<button type="button" class="go" data-logrub>К завалу!</button>` : n.go === 'ship' && !Ship.found(s) && c.scout ? `<button type="button" class="go" data-logship>Искать корабль</button>` : '';
-    return `<h2 id="st">Бортовой журнал</h2><article class="leaf ${n.id === 'n3' ? 'torn' : ''} ${n.id === 'n6' ? 'guest' : ''}"><small>${n.from}</small><p>${n.text.map(whole).join('</p><p>')}</p></article><div class="clue"><img src="${done && /^\d{4}$/.test(s.log.met[n.find]) ? c.face(s.log.met[n.find]) : n.find ? c.lamp : n.go === 'rubble' ? RubbleArt.icon() : n.go === 'ship' ? c.ship : c.face('glaz')}" alt=""><p>${done ? `${who} уже с нами.` : n.tip}</p></div><div class="acts">${go}${c.daily ? `<button type="button" data-gifts>Подарки</button>` : ''}</div>${tabs(s, id)}`;
+    return `<h2 id="st">Бортовой журнал</h2><article class="leaf ${n.id === 'n3' ? 'torn' : ''} ${n.id === 'n6' ? 'guest' : ''}"><small>${n.from}</small><p>${n.text.map(whole).join('</p><p>')}</p></article><div class="clue"><img src="${done && /^\d{4}$/.test(s.log.met[n.find]) ? c.face(s.log.met[n.find]) : n.find ? c.lamp : n.go === 'rubble' ? RubbleArt.icon(0) : n.go === 'ship' ? c.ship : c.face('glaz')}" alt=""><p>${done ? `${who} уже с нами.` : n.tip}</p></div><div class="acts">${go}${c.daily ? `<button type="button" data-gifts>Подарки</button>` : ''}</div>${tabs(s, id)}`;
   }
   return { icon, html };
 })();

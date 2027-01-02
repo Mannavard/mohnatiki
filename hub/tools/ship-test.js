@@ -39,8 +39,8 @@ module.exports = {
   },
   'редкий предмет: за деталь, за Ужасия и за отлёт, по одному разу, тратятся с толком'() {
     const s = town(10), have = () => K.space(s).rare; K.tick(s, T0); assert.equal(have(), 0); s.monster = { st: 'friend' }; assert.equal(K.tick(s, T0)[0].n, S.RARE.FRIEND); assert.deepEqual(K.tick(s, T0), []); let n = S.RARE.FRIEND; assert.equal(have(), n);
-    K.start(s, 'motor', T0); const was = K.look(s, T0).left, r = K.spark(s, T0); assert(Math.abs(was - K.look(s, T0).left - r.saved) < 2); assert.equal(r.saved, S.RARE.SPARK_MS); assert.equal(have(), n -= S.RARE.SPARK); assert.equal(K.spark(s, T0), null, 'не хватает'); assert.equal(have(), n);
-    K.tick(s, T0 + 9 * DAY); K.open(s, 'motor'); K.open(s, 'motor'); assert.equal(have(), n += S.RARE.PART); assert.equal(K.spark(s, T0 + 9 * DAY), null, 'толкать нечего');
+    K.start(s, 'glass', T0); const was = K.look(s, T0).left, r = K.spark(s, T0); assert(Math.abs(was - K.look(s, T0).left - r.saved) < 2); assert.equal(r.saved, S.RARE.SPARK_MS); assert.equal(have(), n -= S.RARE.SPARK); assert.equal(K.spark(s, T0), null, 'не хватает'); assert.equal(have(), n);
+    K.tick(s, T0 + 9 * DAY); K.open(s, 'glass'); K.open(s, 'glass'); assert.equal(have(), n += S.RARE.PART); assert.equal(K.spark(s, T0 + 9 * DAY), null, 'толкать нечего');
     assert(!K.cot(s), 'кроватей и так хватает'); assert.equal(have(), n); s.town.built = built(1); const free = K.beds(s).free; assert(K.cot(s)); assert.equal(K.beds(s).free, free + 1); assert.equal(have(), n -= S.RARE.COT); fix(s); K.depart(s, T0, 1); assert.equal(have(), n + S.RARE.FLY, 'летят с игроком'); assert.equal(K.shelf(s).cots, 0);
   },
   'редкий предмет: седьмой подарок и один поход из десяти, за старое не платят, перезагрузка не переигрывает'() {

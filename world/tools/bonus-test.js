@@ -12,9 +12,10 @@ module.exports = {
     assert.equal(db.s.total.socks, undefined, 'записки бонусных носков не считают');
   },
   'бонус: второй раз ту же партию не удвоить: ни подряд, ни после перезагрузки, ни в соседней вкладке'() {
+    const each = B.CFG.EACH.flight; B.CFG.EACH.flight = 2; /* потолок дня не должен прятать главное: партия уже удвоена */ try {
     const b = box(), one = W.open(b), two = W.open(b); paid(one, 'a', 50); two.reload(); const o1 = B.offer(one.s, 'flight', 'a', D(0)), o2 = B.offer(two.s, 'flight', 'a', D(0)); assert(o1 && o2, 'ролик идёт в обеих вкладках');
     assert(B.take(one, o1, null, D(0)).ok); assert.deepEqual(B.take(two, o2, null, D(0)), { ok: false, why: 'gone' }); assert(!B.take(one, o1, null, D(0)).ok); const three = W.open(b); assert.equal(B.offer(three.s, 'flight', 'a', D(0)), null); assert(!B.take(three, o1, null, D(0)).ok);
-    assert.equal(three.s.socks, 100); assert.equal(B.left(three.s, 'flight', D(0)), B.CFG.EACH.flight - 1, 'лишние попытки не потрачены'); three.change(s => B.slip(s, 'flight', 'чужая', 0, D(0))); assert.equal(B.offer(three.s, 'flight', 'чужая', D(0)), null, 'нечего удваивать');
+    assert.equal(three.s.socks, 100); assert.equal(B.left(three.s, 'flight', D(0)), B.CFG.EACH.flight - 1, 'лишние попытки не потрачены'); three.change(s => B.slip(s, 'flight', 'чужая', 0, D(0))); assert.equal(B.offer(three.s, 'flight', 'чужая', D(0)), null, 'нечего удваивать'); } finally { B.CFG.EACH.flight = each; }
   },
   'бонус: закрыли посреди ролика: ничего не дали и ничего не потратили'() {
     const b = box(), db = W.open(b); paid(db, 'a', 50); const was = b.m.get(W.KEY); assert(B.offer(db.s, 'flight', 'a', D(0))); assert.equal(b.m.get(W.KEY), was, 'предложение ничего не пишет'); const again = W.open(b); assert.equal(again.s.socks, 50); assert.equal(B.left(again.s, '', D(0)), B.CFG.DAY);

@@ -11,6 +11,10 @@ module.exports = {
     const s = town(W.fresh(), 2); s.space = { n: 2, worlds: [{ n: 1, built: [] }] }; land(s); assert(!B.on(s)); assert.equal(R.free(s).length, R.lands(s) ? T.PLOTS.filter(p => R.landOpen(s, p.land)).length - 2 : 0);
   },
   'завал: пока мир только заводят, цель «разбери завал» не закрывается сама'() { const s = W.fresh(); K.land(s, T0); U.land(s); Q.land(s); Q.sweep(s); B.land(s); assert(!s.quest.done.rub1); },
+  'завал: под четвёртым мотор корабля: нашли, и носков за него не просят, а на новом острове всё как раньше'() {
+    const s = town(fresh(), 7); s.rubble = { v: 1, left: [6], n: 3, fresh: null }; const p = S.part('motor'); assert.equal(K.cost(s, p), p.cost); assert.equal(B.clear(s, 6).part, 'motor'); assert.equal(K.cost(s, p), 0); B.land(s); assert.equal(B.found(s), 'motor'); assert.equal(K.cost(s, S.part('bell')), S.part('bell').cost);
+    s.rubble.part = 'нос'; B.land(s); assert.equal(B.found(s), null); s.rubble.part = 'motor'; s.space.worlds = [{ n: 1, built: [] }]; B.land(s); assert.equal(K.cost(s, p), p.cost);
+  },
   'завал: битая полка чинится'() { for (const bad of [null, 5, [], {}, { left: 'x' }, { left: [2, 99, 'x', 2], n: -3, fresh: 7 }]) { const s = fresh(); s.rubble = bad; B.land(s); assert(s.rubble.left.every(p => B.row(p)) && s.rubble.n >= 0 && s.rubble.fresh === null); assert.equal(new Set(s.rubble.left).size, s.rubble.left.length); } },
   'завал: каждый участок есть, носков всё больше, куча только растёт'() { const h = B.LIST.map(r => r.heap.reduce((a, b) => a + b, 0)); assert(B.LIST.every((r, i) => T.PLOTS[r.plot] && r.heap.length === X.W && Math.max(...r.heap) <= 4 && (!i || h[i] > h[i - 1] && r.socks > B.LIST[i - 1].socks))); assert(h[0] <= 8, 'первая на минуту'); },
   'завал: разобрать можно всегда, даже наугад, и первая куча быстрая'() {

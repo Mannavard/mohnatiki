@@ -10,7 +10,7 @@ const YardView = (() => {
   // Черта картинкой и сколько таких есть. Хватает: спокойная, мало: красный бок
   const hand = c => `<span class="hand${c.have < c.want ? ' few' : ''}">${Trait.pic(c.t, c.v)}<em>${Math.min(c.have, c.want)}/${c.want}</em>${sr(`${c.who} ${c.many}: ${c.have} из ${c.want}`)}</span>`;
   const halves = (s, p, now) => `<div class="halves">${['sci', 'eng'].map((r, i) => `<div class="${now === i ? 'now' : now > i ? 'past' : ''}"><span class="cap1"><img src="${YardArt.icon(r)}" alt="">${SHIP.ROLE[r].stage}</span>${Ship.team(s, p, i).map(hand).join('')}</div>`).join('')}</div>`;
-  const price = (s, p) => `<span class="cost"><i class="${Ship.cost(s, p) > s.socks ? 'few' : ''}"><img src="${sock()}" alt="Носки:">${Ship.cost(s, p).toLocaleString('ru')}</i><i><img src="${svgURL(SIGN.clock)}" alt="Время:">${Span.full(Ship.time(s, p))}</i></span>`;
+  const price = (s, p) => `<span class="cost"><i class="${Ship.cost(s, p) > s.socks ? 'few' : ''}"><img src="${sock()}" alt="Носки:">${Ship.cost(s, p).toLocaleString('ru').replace(/^0$/, 'даром')}</i><i><img src="${svgURL(SIGN.clock)}" alt="Время:">${Span.full(Ship.time(s, p))}</i></span>`;
   function card(s, id, main) {
     const p = SHIP.part(id), st = state(s, id), b = TOWN.build(p.house), top = (text, pic = PartsArt.icon(id)) => `<div class="pt"><img src="${pic}" alt=""><div><b>${p.name}</b>${text}</div></div>`;
     if (st === 'have') return top(`<small>${p.what}</small>`) + TICK; if (st === 'wait') return top('<small>Готово! Осталось поставить</small>');

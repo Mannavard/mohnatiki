@@ -56,6 +56,7 @@ const SHIP = (() => {
   ];
   const ROLE = { sci: { one: 'учёный', many: 'учёные', stage: 'Придумать' }, eng: { one: 'инженер', many: 'инженеры', stage: 'Собрать' } };
   // Детали в том порядке, в каком их открывают дома. Делают по одной. house: какой дом даёт материал и рабочее место, last: ставится, когда готовы все остальные.
+  // most: не дольше восьми часов, то есть одной ночи, как и всё в игре
   // cost, min, most, team: как у домов. sci, eng: какие дела нужны, по два на каждую половину работы
   // Корабль едет в лагерь по кускам, в этом порядке, правила в haul.js. min: минут на ходку туда и обратно вдвоём-втроём, у толпы быстрее, как стройка.
   // Спальня первая и близко: в ней все спят, разбуженные тоже берутся за верёвку. Вместе 42 минуты работы, с толпой в тридцать человек четверть часа: за это время строится Клубок и греется самовар, ждать корабль отдельно не приходится
@@ -67,12 +68,12 @@ const SHIP = (() => {
     { id: 'tail',  name: 'Хвост',   min: 18, x: [-430, -133] },
   ];
   const PARTS = [
-    { id: 'patch',  name: 'Заплатка',               what: 'Дырка была круглая. Заплатка с этим не согласна', house: 'yarn',   cost: 80,   min: 400,  most: 6,  team: 4,  sci: ['listen', 'read'],  eng: ['glue', 'crawl'] },
-    { id: 'pilot',  name: 'Штурман Огурцов',        what: 'Сидит в банке, смотрит вперёд. Ни разу не ошибся', house: 'jar',   cost: 200,  min: 1400, most: 14, team: 6,  sci: ['signal', 'count'], eng: ['cool', 'haul'] },
-    { id: 'bell',   name: 'Бортовой будильник',     what: 'Чтобы проснуться до посадки, а не после',         house: 'clock',  cost: 400,  min: 3000, most: 22, team: 8,  sci: ['listen', 'aim'],   eng: ['glow', 'kick'] },
-    { id: 'motor',  name: 'Мотор с отжимом',        what: 'Тысяча оборотов. Бельё просьба вынуть',           house: 'washer', cost: 800,  min: 5000, most: 30, team: 10, sci: ['erase', 'read'],   eng: ['cool', 'kick'] },
-    { id: 'glass',  name: 'Лобовой телевизор',      what: 'Видно, куда летим. Кроме рекламы',                house: 'tv',     cost: 1400, min: 7000, most: 36, team: 12, sci: ['signal', 'aim'],   eng: ['glue', 'haul'] },
-    { id: 'button', name: 'Пуговица «Не падать»',   what: 'Та самая. Закатилась под диван, нашли с лампой',    house: 'lamp',   cost: 2000, min: 9000, most: 42, team: 14, last: true, sci: ['erase', 'count'], eng: ['glow', 'crawl'] },
+    { id: 'patch',  name: 'Заплатка',               what: 'Дырка была круглая. Заплатка с этим не согласна', house: 'yarn',   cost: 80,   min: 200,  most: 2,  team: 4,  sci: ['listen', 'read'],  eng: ['glue', 'crawl'] },
+    { id: 'pilot',  name: 'Штурман Огурцов',        what: 'Сидит в банке, смотрит вперёд. Ни разу не ошибся', house: 'jar',   cost: 200,  min: 400,  most: 3, team: 6,  sci: ['signal', 'count'], eng: ['cool', 'haul'] },
+    { id: 'bell',   name: 'Бортовой будильник',     what: 'Чтобы проснуться до посадки, а не после',         house: 'clock',  cost: 400,  min: 700,  most: 4, team: 8,  sci: ['listen', 'aim'],   eng: ['glow', 'kick'] },
+    { id: 'motor',  name: 'Мотор с отжимом',        what: 'Тысяча оборотов. Бельё просьба вынуть',           house: 'washer', cost: 800,  min: 1100, most: 6, team: 10, sci: ['erase', 'read'],   eng: ['cool', 'kick'] },
+    { id: 'glass',  name: 'Лобовой телевизор',      what: 'Видно, куда летим. Кроме рекламы',                house: 'tv',     cost: 1400, min: 1500, most: 8, team: 12, sci: ['signal', 'aim'],   eng: ['glue', 'haul'] },
+    { id: 'button', name: 'Главная пуговица',       what: 'Корабль застёгнут, пока она на месте',    house: 'lamp',   cost: 2000, min: 1900, most: 8, team: 14, last: true, sci: ['erase', 'count'], eng: ['glow', 'crawl'] },
   ];
   // Улучшения: по одному за неудачный старт, в порядке STARTS. hint: что видно до открытия, рядом тень. Смысл и цена в коде: STORY.md
   const FEATS = [

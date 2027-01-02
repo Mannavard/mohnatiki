@@ -7,7 +7,7 @@ const Bonus = (() => {
   const W = typeof World !== 'undefined' ? World : require('./world.js');
   const CFG = {
     DAY: 3,                                             // бонусов в день на всё вместе
-    EACH: { flight: 2, round: 2, again: 1, site: 2 },   // и на каждый повод
+    EACH: { flight: 1, round: 1, again: 1, site: 2 },   // и на каждый повод
     SITE: 2 * 36e5,                                     // на столько бонус двигает стройку вперёд
     SITE_MIN: 10 * 60000,                               // если до конца меньше, не предлагаем: само достроится
     REPLAY: 60,                                         // часы сбились: новый потолок после стольких партий

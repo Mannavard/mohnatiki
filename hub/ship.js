@@ -30,6 +30,7 @@ const Ship = (() => {
     if (!o.feats.includes('choice') || !W.DOORS.some(d => d.id === o.order)) delete o.order; if (Array.isArray(o.stripes)) o.stripes = [...new Set(o.stripes)].filter(i => Number.isInteger(i) && o.worlds[i]); else delete o.stripes; if (isObj(o.end)) o.end = { at: num(o.end.at), ...(o.end.seen === true && { seen: true }) }; else delete o.end; if (!isObj(o.album)) o.album = {}; if (o.hello !== o.n) delete o.hello; return o;
   }
   const slick = () => typeof Slick !== 'undefined' ? Slick : require('./slick.js'); // Гладкие: остаются ('stay') или летят ('fly')
+  const dug = () => typeof Rubble !== 'undefined' ? Rubble : require('./rubble.js');
   const scout = () => typeof Scout !== 'undefined' ? Scout : require('./scout.js'); // спрашиваем только при отлёте: разведка сама стоит на корабле
   const island = n => { const i = n - 1, lap = Math.floor(i / ISLES.length); return ISLES[i % ISLES.length] + (lap ? '-' + (lap + 1) : ''); };
   const boost = bumps => 1 + CFG.BOOST * num(bumps) / (num(bumps) + CFG.HALF); // во сколько раз быстрее с такими шишками
@@ -44,7 +45,7 @@ const Ship = (() => {
   const befriend = s => ({ st: 'friend', need: 1, band: [], shown: true, told: 0, ...(s.monster?.mute === true && { mute: true }) });
   // Пассажиры расписаны по капсулам, даже если корабль ещё не найден. Корабль лёг рядом с городом, каким бы тот ни был. Спят только те, кого в городе ещё нет. Второй раз вернёт false
   function land(s, now) {
-    const h = shelf(s), o = space(s), t = R.shelf(s); if (o.feats.includes('rider') && s.monster?.st !== 'friend') { s.monster = { ...befriend(s), post: 'town' }; h.friend = true; } /* летает с нами: злиться и собирать ополчение больше незачем */ if (o.bumps && !t.swift) t.swift = boost(o.bumps); h.found = found(s); if (h.asleep) return false; o.paid ??= { week: weeks(s), trip: trips(s) }; // за походы и недели до корабля не платим
+    trim(s); const h = shelf(s), o = space(s), t = R.shelf(s); if (o.feats.includes('rider') && s.monster?.st !== 'friend') { s.monster = { ...befriend(s), post: 'town' }; h.friend = true; } /* летает с нами: злиться и собирать ополчение больше незачем */ if (o.bumps && !t.swift) t.swift = boost(o.bumps); h.found = found(s); if (h.asleep) return false; o.paid ??= { week: weeks(s), trip: trips(s) }; // за походы и недели до корабля не платим
     h.asleep = W.queue(W.VILLAGE.SEED + 97 * o.n).filter(k => !W.has(s, k)).slice(0, CFG.SLEEP); h.at = Math.min(now, ...t.built.map(x => num(x.at) || now)); return true;
   }
   // ---- спящие ----
@@ -90,9 +91,11 @@ const Ship = (() => {
   const power = (folk, p, i, of) => T.CFG.ALONE + (1 - T.CFG.ALONE) * crewFor(folk, p, i, of).reduce((n, c) => n + Math.min(1, c.have / c.want), 0) / 2;
   const speeds = (folk, p, help = 1, of) => CUTS.map((_, i) => help * (1 + Math.max(0, folk.length - T.CFG.CREW) * T.CFG.PER) * power(folk, p, i, of));
   const team = (s, p, i) => crewFor(keys(s), p, i, of(s)), lack = (s, p, i) => team(s, p, i).filter(c => c.have < c.want).sort((a, b) => a.have / a.want - b.have / b.want);
+  // Ничего дольше ночи: деталь, начатую по прежним долгим часам, при входе в город укорачиваем до её нынешнего most
+  function trim(s) { const q = shelf(s).work; if (!q) return; const p = S.part(q.p), t = R.rest(q, speeds(keys(s), p, 1, of(s)), CUTS), top = p.most * 60 * MIN; if (t <= top + 1) return; const k = top / t; q.need *= k; q.done *= k; }
   const has = (s, id) => shelf(s).parts.some(x => x.p === id);
   const work = (s, p) => { const need = p.min * MIN, t = R.rest({ need, done: 0 }, speeds(keys(s), p, 1, of(s)), CUTS), top = p.most * 60 * MIN; return t > top ? need * top / t : need; }; // как у домов: мало жителей, значит работы меньше
-  const time = (s, p) => R.rest({ need: work(s, p), done: 0 }, speeds(keys(s), p, R.aid(s, 'ship'), of(s)), CUTS), cost = (s, p) => Math.round(p.cost * W.rule(s, 'part'));
+  const time = (s, p) => R.rest({ need: work(s, p), done: 0 }, speeds(keys(s), p, R.aid(s, 'ship'), of(s)), CUTS), cost = (s, p) => dug().found(s) === p.id ? 0 /* нашли под завалом */ : Math.round(p.cost * W.rule(s, 'part'));
   // Почему нельзя: null значит можно. lost: корабль не найден, house: нет нужного дома, apart: корабль ещё не весь привезли, last: сначала все остальные детали
   function why(s, id) {
     const p = S.part(id), h = shelf(s); if (!p) return 'nothing'; if (!found(s)) return 'lost';

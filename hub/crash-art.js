@@ -144,7 +144,7 @@ const CrashArt = (() => {
   // Капсула со спящим
   function pod(ctx, x, y, a, k, i) { start(ctx); put(x, y, () => { rect(-36, -23, 72, 46, 23, ['#fffaf0', '#dff2fe', '#fff0c8'][i % 3], 4); line([[-20, -21], [-20, 21]], 3, '#a9b8d8'); sleeper(6, 0, 17, i); }, k, a); }
 
-  // ---- кнопка «Не падать»: палец вниз, корабль вверх. up: насколько отжата ----
+  // ---- главная пуговица корабля: палец вниз, корабль вверх. up: насколько отжата ----
   function button(ctx, x, y, up, k = 1, ped = true) {
     start(ctx); put(x, y, () => {
       const lift = up * 26; if (ped) { shape('M-42 0L-34 -62H34L42 0Z', '#a9b8d8', 4.5); line([[-36, -30], [36, -30]], 4, '#dbe5f8'); oval(0, -62, 52, 15, '#ffc531', 4.5); g.save(); g.beginPath(); g.ellipse(0, -62, 51, 14, 0, 0, TAU); g.clip(); for (let i = -4; i < 5; i++) line([[i * 22 - 10, -40], [i * 22 + 10, -84]], 8, INK); g.restore(); oval(0, -62, 52, 15, null, 4.5); oval(0, -65, 39, 11, '#57506e', 4); }
