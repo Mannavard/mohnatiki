@@ -11,7 +11,7 @@ const Shown = (() => {
     'city.plot': [1, s => built(s) > 0 || !!s.town?.site], 'city.build': [1, s => built(s) > 0 || !!s.town?.site],
     'city.ship': [1, s => num(s.ship?.woke) > 0], 'city.pod': [1, s => num(s.ship?.woke) > 0], 'city.beds': [1, s => num(s.ship?.woke) > 4],
     'city.part': [1, mended], 'city.mend': [1, mended], 'city.fit': [1, s => list(s.ship?.parts) > 0],
-    'city.divan': [1, s => flights(s) > 0], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0], 'city.more': [1, s => rounds(s, 'institut') > 0],
+    'city.divan': [1, s => flights(s) > 0], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0], 'city.more': [1, s => rounds(s, 'institut') > 0], 'city.lint': [1, s => rounds(s, 'katyshki') > 0],
     'city.open': [1, s => built(s) > 1], 'city.site': [1, s => built(s) > 2], 'city.ask': [1, s => built(s) > 2], 'city.cut': [1, s => built(s) > 3],
     'city.till': [1, () => false], 'city.meal': [1, () => false], 'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],
     'city.army': [1, s => s.monster?.st === 'friend'], 'city.tickle': [1, s => s.monster?.st === 'friend'],
@@ -23,6 +23,7 @@ const Shown = (() => {
     'orkestr.begin': [1, s => rounds(s, 'orkestr') > 0], 'orkestr.k': [1, s => rounds(s, 'orkestr') > 1], 'orkestr.v': [1, s => rounds(s, 'orkestr') > 1], 'orkestr.g': [1, s => rounds(s, 'orkestr') > 1],
     'institut.begin': [1, s => rounds(s, 'institut') > 0], 'institut.pull': [2, s => rounds(s, 'institut') > 0], 'institut.pick': [1, s => rounds(s, 'institut') > 1],
     'institut.skill0': [1, s => rounds(s, 'institut') > 1], 'institut.skill1': [1, s => rounds(s, 'institut') > 1], 'institut.skill2': [1, s => rounds(s, 'institut') > 1],
+    'katyshki.begin': [1, s => rounds(s, 'katyshki') > 0], 'katyshki.drop': [3, s => rounds(s, 'katyshki') > 0], 'katyshki.skill0': [1, s => rounds(s, 'katyshki') > 2], 'katyshki.skill1': [1, s => rounds(s, 'katyshki') > 2], 'katyshki.skill2': [1, s => rounds(s, 'katyshki') > 2],
   };
   const need = key => KEYS[key] ? KEYS[key][0] : 1;
   // Полка. Первый раз отмечает то, что игрок давно умеет, дальше считает только настоящие успехи. Битое чинит

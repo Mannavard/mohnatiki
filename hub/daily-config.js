@@ -31,6 +31,7 @@ const DAILY = (() => {
     { id: 'home',     at: 'pohod', key: 'home',     n: step(3, 4, 5), short: 'Доведи отряд', text: () => 'Доведи мохнатиков', joke: 'Пересчитай по ушам и раздели' },
     { id: 'orkestr',  at: 'games', key: 'play:orkestr',  n: () => 1, ok: c => c.games.includes('orkestr'), short: 'Дунь в трубу', text: () => 'Сыграй в Оркестр', joke: 'Соседи уже легли. Пора' },
     { id: 'institut', at: 'games', key: 'play:institut', n: () => 1, ok: c => c.games.includes('institut'), short: 'Сходи в Институт', text: () => 'Сыграй в Институт', joke: 'Банан защитил диплом и поскользнулся' },
+    { id: 'katyshki', at: 'games', key: 'play:katyshki', n: () => 1, ok: c => c.games.includes('katyshki'), short: 'Скатай катышек', text: () => 'Сыграй в Катышки', joke: 'Машинка сыта. Носки не вернёт' },
     { id: 'games',    at: 'games', key: 'games',    n: step(1, 2), ok: c => c.games.length > 0, short: 'Сыграй в игры', text: () => 'Сыграй в мини-игры', joke: 'В любые. Носы не возвращаем' },
     { id: 'pokes',    at: 'town',  key: 'pokes',    n: step(3, 4, 5), short: 'Поболтай', text: () => 'Поболтай с жителями', joke: 'Нажми на любого. Продают вчерашний ветер' },
     { id: 'visits',   at: 'town',  key: 'visits',   n: c => Math.min(3, c.built), ok: c => c.built > 0, short: 'Загляни в дома', text: n => n === 1 ? 'Загляни в дом' : 'Загляни в дома', joke: 'Нажми на дом. Разуваться поздно' },

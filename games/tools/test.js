@@ -1,10 +1,11 @@
-// node games/tools/test.js: правила обеих игр, список, кошелёк
+// node games/tools/test.js: правила игр, список, кошелёк
 const assert = require('assert'), fs = require('fs'), path = require('path'), W = require('../../world/world.js'), P = require('../purse.js'), O = require('../orkestr/js/rules.js'), I = require('../institut/js/sim.js');
 const { orkestr, institut } = require('./bots.js'), root = path.join(__dirname, '../..'), near = (a, b, e = 1e-9) => assert(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 const store = (o = {}) => ({ o, getItem: k => k in o ? o[k] : null, setItem(k, v) { o[k] = String(v); } });
 const tests = {
+  ...require('./katyshki-test.js'),
   'список: формат ждёт город, страницы на месте'() {
-    const window = {}; new Function('window', fs.readFileSync(path.join(root, 'games/list.js'), 'utf8'))(window); assert.equal(window.GAMES.length, 2);
+    const window = {}; new Function('window', fs.readFileSync(path.join(root, 'games/list.js'), 'utf8'))(window); assert.equal(window.GAMES.length, 3);
     for (const g of window.GAMES) { assert.deepEqual(Object.keys(g), ['id', 'title', 'path', 'icon']); assert(/^games\/[a-z]+\/$/.test(g.path)); assert(g.icon.startsWith('<svg ') && g.icon.endsWith('</svg>')); const html = fs.readFileSync(path.join(root, g.path, 'index.html'), 'utf8'); for (const [, f] of html.matchAll(/(?:src|href)="(\.\.\/[^"]+|js\/[^"]+|style\.css)"/g)) assert(fs.existsSync(path.join(root, g.path, f)), f); }
   },
   'кошелёк: партия платит один раз, даже после перезагрузки и в двух вкладках'() {

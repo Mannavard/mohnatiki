@@ -65,8 +65,11 @@ header.bare::before{display:none} /* на верёвке пока ничего �
 @media(max-width:620px){#heroes{display:none}}
 @media(max-height:480px){footer{flex-direction:row;align-items:flex-end;justify-content:center;gap:26px}#slot{min-height:58px}#slot>img{width:40px;height:42px}#slot b{font-size:17px}#slot.go b{font-size:22px}.foot{padding-block:4px 10px}.foot button{min-height:48px}#folk{margin-left:8px}}
 @media(hover:hover) and (min-height:481px) and (min-width:700px){#zoom{display:flex}}
+/* Полка «Игры»: одна или две игры стоят рядами, дальше плитками по две, последняя нечётная во всю ширину. Рассчитана на пять без прокрутки */
 .arcade{display:grid;gap:14px;padding:12px 0 8px}#sheet .arcade .door{flex-direction:row;justify-content:flex-start;gap:14px;min-height:72px;padding:8px 16px;border-radius:22px}#sheet .arcade img{width:52px;height:52px}#sheet .arcade b{font-size:18px}#sheet .arcade small{display:block}
-@media(max-width:400px){#sheet .arcade .door{gap:9px;padding:8px 8px 12px}#sheet .arcade img{width:42px}#sheet .arcade b{font-size:16px}}
+#sheet .arcade:has(.door:nth-child(3)){grid-template-columns:1fr 1fr}#sheet .arcade:has(.door:nth-child(3)) .door:not(:last-child:nth-child(odd)){flex-direction:column;justify-content:center;gap:4px;text-align:center;padding:8px 6px 10px}#sheet .arcade .door:last-child:nth-child(odd):not(:first-child){grid-column:1/-1;justify-content:center}
+@media(max-width:400px){#sheet .arcade{gap:10px}#sheet .arcade .door{gap:9px;padding:8px 8px 12px}#sheet .arcade img{width:42px}#sheet .arcade b{font-size:16px}}
+@media(orientation:landscape) and (max-height:520px){#sheet .arcade:has(.door:nth-child(3)){grid-template-columns:repeat(3,1fr);gap:10px}#sheet .arcade:has(.door:nth-child(3)) .door:last-child:nth-child(odd){grid-column:auto;flex-direction:column;justify-content:center;gap:4px;text-align:center;padding:8px 6px 10px}#sheet .arcade:has(.door:nth-child(3)){padding:0;gap:8px}#sheet .arcade:has(.door:nth-child(3)) .door{min-height:60px;padding:4px 4px 8px!important;gap:2px!important}#sheet .arcade img{width:34px;height:34px}#sheet .arcade b{font-size:15px;line-height:1.05}}
 
 /* Каждый день: кнопка с холодильником и окно с записками */
 #games>#daily[hidden]{display:none!important}#daily{position:relative}#daily span{font:900 16px/1.15 var(--head)}

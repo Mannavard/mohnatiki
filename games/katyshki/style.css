@@ -1,0 +1,11 @@
+/* Кнопки героев. Всё остальное в games/frame.css */
+#team{position:fixed;z-index:1;display:flex;gap:10px;justify-content:center;left:var(--l);right:var(--r);bottom:calc(14px + var(--b));pointer-events:none}
+body:not([data-mode=play]) #team{visibility:hidden}
+#team button{pointer-events:auto;flex:0 1 128px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:2px 8px 6px;border-radius:20px}#team img{height:48px;width:auto;flex:0 1 auto}#team img+img{height:36px}
+#team button:disabled img{filter:grayscale(1)}#team button:disabled{box-shadow:none;translate:0 5px}
+/* Полоска: сколько осталось до рекорда. Побил, и она розовая. Рекорда ещё нет: нет и полоски */
+body.first #way{visibility:hidden}body.beat #way i{background:var(--pink)}
+#stat{min-width:64px;justify-content:center}
+.lump{display:flex;align-items:center;justify-content:center;gap:10px;height:88px}.lump img{height:88px}.lump .arrow+img{height:62px}.arrow{width:0;border:9px solid transparent;border-left:14px solid var(--ink);margin-right:-8px}
+#sheet.party .lump{justify-content:center}
+@media(orientation:landscape) and (max-height:520px){#team{left:auto;top:calc(58px + var(--t));bottom:calc(8px + var(--b));width:112px;flex-direction:column}#team button{flex:0 1 76px;min-height:54px}#team img{height:42px}#team img+img{height:30px}body #way{flex:0 1 110px!important}.lump{float:left;height:72px;margin-right:16px}.lump img{height:72px}.lump .arrow+img{height:50px}}

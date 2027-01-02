@@ -1,5 +1,5 @@
-// Боты разной ловкости для обеих игр. Ими пользуются balance.js и test.js
-const O = require('../orkestr/js/rules.js'), I = require('../institut/js/sim.js'), P = require('../purse.js');
+// Боты разной ловкости для всех игр. Ими пользуются balance.js и test.js
+const O = require('../orkestr/js/rules.js'), I = require('../institut/js/sim.js'), K = require('../katyshki/js/sim.js'), P = require('../purse.js');
 const gauss = r => Math.sqrt(-2 * Math.log(1 - r() * .999)) * Math.cos(6.283 * r());
 // Оркестр: рука дрожит на jitter секунд, часть нот бот прозевал
 function orkestr({ song, seed = 1, jitter = .05, skip = .05, levels = [1, 1, 1], mash = 0 }) {
@@ -26,6 +26,20 @@ function institut({ seed = 1, looks = 6, wobble = .06, tap = .3, levels = [1, 1,
   }
   const t = I.total(rooms, P.boost(levels)); return { ...t, sec, score: t.points, clears, best: Math.max(...rooms.map(q => q.best)), throws: rooms.reduce((a, q) => a + q.throws, 0), xp: I.xp(rooms) };
 }
+// Катышки: с вероятностью smart бот ищет сверху такой же комок, рука уводит на aim, думает pause секунд. help: зовёт героев, когда куча у черты, всех или из списка. wall: сыпет в одно место
+function katyshki({ seed = 1, smart = .8, aim = 3, pause = .9, help = true, wall = null, levels = [1, 1, 1], limit = 900 }) {
+  const d = new K.Drum(seed, levels), r = K.rng(seed * 7 + 1); let next = 0, most = 0;
+  while (!d.over && d.t < limit) {
+    if (d.can && d.t >= next) {
+      const rad = K.KINDS[d.now].r; let x = wall ?? rad + r() * (K.W - 2 * rad);
+      if (r() < smart) { let best = -1e9; for (let i = 0; i <= 24; i++) { const c = K.Drum.clampX(d.now, i / 24 * K.W); let y = K.H - rad, hit = null; for (const b of d.list) { const R = b.r + rad, dx = c - b.x; if (Math.abs(dx) < R) { const q = b.y - Math.sqrt(R * R - dx * dx); if (q < y) { y = q; hit = b; } } } const s = y / K.H * 1.2 + (hit ? hit.k === d.now ? 2 : -Math.abs(hit.k - d.now) * .12 : 0); if (s > best) { best = s; x = c; } } }
+      d.drop(x + (r() - .5) * 2 * aim); next = d.t + pause * (.7 + r() * .6);
+    }
+    if (help && d.danger > .35 && d.n % 30 === 0) { const w = [1, 2, 0].find(w => d.left[w] && (help === true || help.includes(w))); if (w !== undefined) d.use(w); }
+    d.step(); d.ev.length = 0; if (d.list.length > most) most = d.list.length;
+  }
+  return { ...K.total(d, P.boost(levels)), sec: d.t + 2, score: d.points, xp: K.xp(d), best: d.best, drops: d.drops, chain: d.top, most, over: d.over, d };
+}
 const LEVELS = { новичок: [1, 1, 1], середина: [5, 5, 5], взрослые: [9, 9, 9] };
-const HANDS = [['неловкий', { jitter: .1, skip: .3 }, { looks: 1, wobble: .14, tap: .1 }], ['обычный', { jitter: .055, skip: .08 }, { looks: 3, wobble: .06, tap: .4 }], ['ловкий', { jitter: .025, skip: .01 }, { looks: 14, wobble: .02, tap: .3 }]];
-module.exports = { orkestr, institut, LEVELS, HANDS };
+const HANDS = [['неловкий', { jitter: .1, skip: .3 }, { looks: 1, wobble: .14, tap: .1 }, { smart: .2, aim: 6, pause: 1.1 }], ['обычный', { jitter: .055, skip: .08 }, { looks: 3, wobble: .06, tap: .4 }, { smart: .7, aim: 3, pause: .8 }], ['ловкий', { jitter: .025, skip: .01 }, { looks: 14, wobble: .02, tap: .3 }, { smart: 1, aim: 1, pause: .5 }]];
+module.exports = { orkestr, institut, katyshki, LEVELS, HANDS };

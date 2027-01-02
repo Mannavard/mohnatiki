@@ -30,6 +30,7 @@ const Unlock = (() => {
     { id: 'energy', late: true, when: s => homes(s) >= 4 && open(s, 'orkestr') }, // каша, world/energy.js. К этому дню игрок знает диван, поход и первую мини-игру, до неё партии бесплатны
     { id: 'institut', door: true, when: s => fitted(s) >= 1 && open(s, 'orkestr') },
     { id: 'monster', when: s => fitted(s) >= 1 && open(s, 'institut') },            // сам приход в monster.js, показывает его herald() в hub.js
+    { id: 'katyshki', door: true, late: true, when: s => homes(s) >= 5 && open(s, 'institut') }, // с Институтом хватает новостей, поэтому ждёт пятый дом. Старое сохранение получит в свою очередь
     // экран дивана: своя очередь
     { id: 'shop', at: 'divan', door: true, when: (s, c) => flights(s) > 1 && !!c.rich }, // c.rich: хватает хотя бы на одну покупку
     { id: 'crew', at: 'divan', door: true, when: s => flights(s) > 2 && folk(s) > 0 },

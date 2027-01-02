@@ -31,7 +31,7 @@ function play({ visits, flights, trips, rounds, share, skill, seed, circles }) {
     const p = POST.look(s, need), t = p && (p.boxes.find(x => x.t === 'guest' && R.crew(s) < 50) || p.boxes.find(x => x.t === 'silly' && !s.town.built.find(h => h.b === x.b)?.pal) || p.boxes[0]); if (t && POST.take(s, t.t, p.key, now, need)) cur.posts++;
     cur.glad = Math.max(cur.glad, s.town.built.filter(x => x.pal).length);
   }
-  const daily = (now, date, end) => { const was = s.socks; TL.take(s, now); Y.visit(s, now, date, ['orkestr', 'institut']); Y.takeCal(s); if (!OFF) wonders(now); if (end && Y.active(s)) { for (const q of s.daily.set || []) W.count(s, DTASK(q.id).key, q.n, date); Y.openChest(s); } regot(was); };
+  const daily = (now, date, end) => { const was = s.socks; TL.take(s, now); Y.visit(s, now, date, ['orkestr', 'institut', 'katyshki']); Y.takeCal(s); if (!OFF) wonders(now); if (end && Y.active(s)) { for (const q of s.daily.set || []) W.count(s, DTASK(q.id).key, q.n, date); Y.openChest(s); } regot(was); };
   for (let d = 0; d < MAX_DAYS && out.length < circles; d++) {
     const date = W.today(new Date(2026, 0, 1 + d)); did = false; let now = 0;
     for (let v = 0; v < visits && out.length < circles; v++) {

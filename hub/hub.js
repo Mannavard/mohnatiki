@@ -321,7 +321,9 @@ $('sheet').addEventListener('click', e => {
   const b = e.target.closest('[data-wear]'); if (!b) return; const id = b.dataset.wear, w = db.change(s => Town.dress(s, id, +b.dataset.cost)), x = Town.shelf(db.s).built.find(x => x.b === id); if (!w) { draw(); return home(id, x.plot); }
   shut(); draw(); const p = TOWN.PLOTS[x.plot], h = TOWN.build(id).h; view.fly(p.x, p.y - h * .6, Math.max(view.cam.z, .9), .5); view.born[x.plot] = view.time; view.confetti(p.x, p.y - h); tell(`${TOWN.build(id).name}: обновка!`, `Дом надел ${w.on}`, svgURL(WEAR[w.id].svg), 7, () => home(id, x.plot));
 });
-const arcade = () => show(`${head('Во что играем?')}<div class="arcade">${MORE.filter(g => isOpen(g.id)).map(g => door(g, db.s)).join('')}</div>`, $('more') || $('slot'));
+// Длинному слову даём место для переноса, иначе в узкой плитке «поскальзывания» рвётся где попало
+const soft = t => t.replace(/([а-яё]{8,}[аеёиоуыэюя])(?=[бвгджзклмнпрстфхцчшщ][аеёиоуыэюя][а-яё]{2})/gi, '$1\u00AD');
+const arcade = () => show(`${head('Во что играем?')}<div class="arcade">${MORE.filter(g => isOpen(g.id)).map(g => door({ ...g, name: soft(g.name) }, db.s)).join('')}</div>`, $('more') || $('slot'));
 // Карточка участка: выбрать постройку, увидеть цену и время
 function shop(plot, keep, want) {
   if (want && Town.buildOpen(db.s, TOWN.build(want))) picked = want; const s = db.s, list = TOWN.BUILDS.filter(b => !Town.has(s, b.id) && (Town.built(s) || Ship.space(s).worlds.length || Town.buildOpen(s, b))) /* самый первый дом: только то, что можно построить */, open = list.filter(b => Town.buildOpen(s, b)); if (!open.some(b => b.id === picked)) picked = (open.find(b => s.socks >= Town.price(s, b)) || open[0])?.id; const top = keep ? $('sheet').scrollTop : 0;
@@ -434,7 +436,7 @@ function route() {
   unplace(); WonderView.close(); if (!g) { cameFromHub = false; if (ready && due()) { view.start(); story(false); } else if (ready && landing()) { view.start(); arrive(); } else if (ready) { back(); view.start(); } else { db.reload(); draw(); } return; }
   view?.stop(); $('veil').hidden = true; $('playname').textContent = g.name; const f = document.createElement('iframe'); f.title = g.name; f.allow = 'autoplay'; f.src = g.frame; $('play').append(f); f.focus();
 }
-for (const id of ['games', 'sheet']) $(id).addEventListener('click', e => { const to = e.target.closest('a')?.getAttribute('href'); if (to) hints?.did(to === '#pohod' ? e.target.closest('.ask') ? 'city.ask' : 'city.pohod' : to.startsWith('divan') ? 'city.divan' : to.includes('institut') ? 'city.more' : 'city.games'); if (e.target.closest('a[href^="#"]')) cameFromHub = true; if (e.target.closest('#more')) arcade(); });
+for (const id of ['games', 'sheet']) $(id).addEventListener('click', e => { const to = e.target.closest('a')?.getAttribute('href'); if (to) hints?.did(to === '#pohod' ? e.target.closest('.ask') ? 'city.ask' : 'city.pohod' : to.startsWith('divan') ? 'city.divan' : to.includes('institut') ? 'city.more' : to.includes('katyshki') ? 'city.lint' : 'city.games'); if (e.target.closest('a[href^="#"]')) cameFromHub = true; if (e.target.closest('#more')) arcade(); });
 $('back').onclick = () => { if (leaving) return; leaving = true; if (cameFromHub) history.back(); else location.replace('#'); };
 addEventListener('hashchange', route);
 addEventListener('message', e => { if (e.data === 'mohnatiki:home' && e.source === $('play').querySelector('iframe')?.contentWindow) $('back').click(); }); // кнопка «В город» внутри игры
