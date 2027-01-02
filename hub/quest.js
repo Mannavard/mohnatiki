@@ -134,7 +134,7 @@ const Quest = (() => {
   const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat', 'mob', 'slick', 'samovar'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
   const save = (s, cost, pic) => ({ do: 'save', cost, have: s.socks, pic });
   function raise(s, b) { // дом b, а если его пока нельзя или он не назван, то следующий по цене
-    const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site && !R.idle(s)) return { do: 'site', b: t.site.b }; const want = b && !R.taken(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (!want) return t.site ? { do: 'site', b: t.site.b } : { do: 'soon' };
+    const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site && !R.idle(s)) return { do: 'site', b: t.site.b }; const want = b && !R.taken(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (want && !R.free(s).length) return t.site ? { do: 'site', b: t.site.b } : DO.samovar(s, true); /* строить негде: самовар отодвинет туман */ if (!want) return t.site ? { do: 'site', b: t.site.b } : { do: 'soon' };
     return s.socks >= R.price(s, want) ? { do: 'build', b: want.id } : save(s, R.price(s, want), 'house:' + want.id);
   }
   function repair(s, id) {
@@ -142,7 +142,7 @@ const Quest = (() => {
     if (why === 'house') return raise(s, p.house); if (why === 'poor') return save(s, K.cost(s, p), 'part:' + id); if (why === 'apart') return DO.haul(s); if (why === 'last') return repair(s, K.missing(s).find(x => x !== id)); return { do: 'soon' };
   }
   const DO = {
-    samovar: s => { const a = V.ask(s), why = V.why(s); return why === 'busy' ? { do: 'heat' } : why === 'homes' ? raise(s) : why === 'folk' ? U.open(s, 'pohod') ? { do: 'go', to: 'pohod' } : { do: 'soon' } : why === 'poor' ? save(s, a.socks, 'samovar') : why ? { do: 'soon' } : { do: 'samovar' }; },
+    samovar: (s, full) => { const a = V.ask(s), why = V.why(s); return why === 'busy' ? { do: 'heat' } : why === 'homes' ? full ? { do: 'soon' } : raise(s) : why === 'folk' ? U.open(s, 'divan') ? { do: 'go', to: 'divan' } : U.open(s, 'pohod') ? { do: 'go', to: 'pohod' } : { do: 'soon' } : why === 'poor' ? save(s, a.socks, 'samovar') : why ? { do: 'soon' } : { do: 'samovar' }; },
     home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: M.friend(s) ? 'seat' : 'army' }), stars: () => ({ do: 'stars' }), post: () => ({ do: 'post' }), ears: () => ({ do: 'ears' }), pair: s => DO.more(s), more: s => { const a = raise(s); return a.do === 'soon' ? DO.parts(s) : a; }, /* строить пока нечего: чиним, глава не стоит */ fly: s => ({ do: 'fly' }), haul: s => ({ do: H.waiting(s).length ? 'haul' : 'tow' }),
     mob: (s, id) => { const a = M.ask(s, id, 0); return !a ? { do: 'soon' } : a.ok ? { do: 'mob', id } : a.what === 'socks' ? save(s, a.n, 'mob:' + id) : { do: 'soon', id }; },
     slick: s => { const a = G.look(s, 0); return !a || a.rest ? { do: 'soon' } : a.poor ? save(s, a.cost, 'slick:bush') : { do: 'slick' }; },

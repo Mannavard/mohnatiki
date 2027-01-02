@@ -25,7 +25,7 @@ const Folk = (() => {
 
   class Life {
     constructor(rng = Math.random) { this.rng = rng; this.list = []; this.pool = []; this.town = { built: [], site: null, open: 0 }; this.ring = Array(SEATS).fill(null); this.said = []; this.talkT = 1; this.time = 0; this.canSay = () => true; this.calm = false; this.beast = null; this.drill = false; this.out = []; /* out: кто вот-вот выйдет из корабля */ this.home = null; /* home(a): разбуженный вошёл в дом */ /* beast: Ужасий, beast.js. drill: идёт сбор ополчения, герои у подушек */ this.top = 1; /* докуда доросли леса, доля дома */ }
-    ok = k => NODES[k] && k !== GATE && LANDS.find(l => l.id === NODES[k][2]).open <= (this.town.open ?? this.town.built.length); // open: счёт домов из isles.js, по неоткрытому не ходят
+    ok = k => NODES[k] && k !== GATE && LANDS.find(l => l.id === NODES[k][2]).open <= (this.town.open ?? this.town.built.length); // open: reach из isles.js, по неоткрытому не ходят
     pick(a) { return a[Math.floor(this.rng() * a.length)]; }
     // town: { built: [{ b, plot }], site: { b, plot, stage }, open }; folk: ключи жителей в порядке прихода; fresh: сколько последних новенькие
     sync(town, folk, fresh = 0) {

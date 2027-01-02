@@ -33,7 +33,7 @@ function ready() {
 function sprout() {
   const sv = mine(), rich = UPS.some(u => sv.up[u.id] < UP_MAX && upCost(u, sv.up[u.id]) <= world().socks), id = Unlock.next(world(), { at: 'divan', rich }); if (id) db.change(s => Unlock.grow(s, id));
   for (const k of ['shop', 'crew']) $('b' + k).hidden = !Unlock.open(world(), k); const face = document.querySelector('#home .kface'), mum = $('bshop').hidden && $('bcrew').hidden; face.classList.toggle('mum', mum); if (!id) return;
-  const e = $('b' + id); e.classList.add('born'); face.classList.add('grow'); setTimeout(() => { e.classList.remove('born'); face.classList.remove('grow'); }, 1300);
+  const e = $('b' + id); e.classList.add('born'); setTimeout(() => { e.classList.remove('born'); face.classList.remove('grow'); }, 1300);
 }
 // К кому летим: лицо под инеем и сколько метров. Нажал: следующий огонёк, если их несколько
 const faces = {}; function face(k, px = 150) { const c = faces[k] ||= document.createElement('canvas'); if (!c.width || c.dataset.k !== k) { c.width = c.height = px; c.dataset.k = k; Frost.glass(c.getContext('2d'), People.of(k), px, { frost: .85, seed: +k }); } return c; }

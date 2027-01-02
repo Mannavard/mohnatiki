@@ -97,8 +97,8 @@ function effects(dt) {
   for (const p of parts) { p.t += dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y < 0) { p.y = 0; p.vy *= -.4; p.vx *= .7; }
     g.globalAlpha = clamp((p.life - p.t) * 3, 0, 1); const x = X(p.x), y = Y(p.y), r = p.r * cam.s; if (p.img) draw(p.img, x, y, r * 4, r * 4, p.rot + p.t * 4); else { g.fillStyle = p.c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
   parts = parts.filter(p => p.t < p.life); g.globalAlpha = 1; g.textAlign = 'center'; g.lineJoin = 'round';
-  for (const p of pops) { p.t += dt; const k = p.t < .14 ? p.t / .14 * 1.25 : p.t < .22 ? 1.25 - (p.t - .14) * 3 : 1, z = clamp(W * .075, 27, 50) * p.size, room = Math.min(W - 28, 760);
-    g.save(); g.globalAlpha = clamp((1.15 - p.t) * 4, 0, 1); const half = Math.min(room, p.text.length * z * .9) / 2 + 12; g.translate(clamp(X(p.x), half, Math.max(half, W - half)), clamp(Y(p.y) - p.t * 46, W < H ? 225 : Math.min(150, H * .42), H - 130)); g.rotate(p.a); g.scale(k, k);
+  for (const p of pops) { p.t += dt; const k = p.t < .14 ? p.t / .14 * 1.25 : p.t < .22 ? 1.25 - (p.t - .14) * 3 : 1, z = clamp(W * .075, 27, 50) * p.size, room = Math.min((W - 24) / 1.25, 760);
+    g.save(); g.globalAlpha = clamp((1.15 - p.t) * 4, 0, 1); const half = Math.min(room, p.text.length * z * 1.02) * .5 * Math.max(1, k) + z * .3 + 8; /* слово целиком, с качком и наклоном */ g.translate(clamp(X(p.x), half, Math.max(half, W - half)), clamp(Y(p.y) - p.t * 46, W < H ? 225 : Math.min(150, H * .42), H - 130)); g.rotate(p.a); g.scale(k, k);
     FurText.shout(g, p.text, 0, 0, z, room); g.restore(); }
   pops = pops.filter(p => p.t < 1.15);
 }

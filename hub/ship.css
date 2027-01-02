@@ -42,7 +42,7 @@
 @media(max-height:480px){.yard{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;align-items:start}.yard:not(:has(.pcard)){display:block}.yard .dock{height:88px}.berths{position:static}.halves{grid-template-columns:1fr}#sheet .bunks button{min-height:46px!important;padding-block:2px 6px}#sheet .bunks [data-cot]{flex:0 0 112px;flex-direction:row}.pcard{align-self:start}#sheet .from button{min-height:50px}.from .hs{height:31px}.pcard{margin-top:6px}.pt>img{width:48px;height:48px}}
 
 /* Счётчик находок: бирка под кошельком. Пока ни разу не находили, его нет */
-#rare{position:absolute;right:max(6px,var(--r));top:100%;display:flex;align-items:center;gap:3px;min-width:58px;min-height:44px;margin-top:5px;padding:2px 9px 3px 5px;border:3px solid var(--ink);border-radius:14px 14px 18px 18px;background:#e9dcff;box-shadow:0 3px 0 var(--ink);font:900 20px/1 var(--head);font-variant-numeric:tabular-nums}#rare[hidden]{display:none}#rare img{width:32px;height:32px}
+#rare{position:absolute;right:max(6px,var(--r));top:100%;display:flex;align-items:center;gap:3px;min-width:58px;min-height:44px;margin-top:5px;padding:2px 9px 3px 5px;border:3px solid var(--ink);border-radius:14px;background:#e9dcff;box-shadow:0 3px 0 var(--ink);font:900 20px/1 var(--head);font-variant-numeric:tabular-nums}#rare[hidden]{display:none}#rare img{width:32px;height:32px}
 #rare.pop{animation:rarepop .5s cubic-bezier(.3,1.7,.5,1)}@keyframes rarepop{40%{transform:scale(1.35)}}
 /* Праздник находки */
 #found{position:fixed;inset:0;z-index:9;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 36%,#6d4fa6,#2c1c47 72%);cursor:pointer;touch-action:manipulation;animation:hullin .45s both;outline:0;color:#fff}

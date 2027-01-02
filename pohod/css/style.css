@@ -2,7 +2,7 @@
 :root{--sky:#cdeeff;--hill:#8fc07a;--water:#72b4cf;--yes:#7fe0c8;--no:#ff9f8a;padding:var(--t) 0 var(--b)}
 body{min-height:100vh;display:flex;flex-direction:column;background:var(--wallpaper) var(--wall);text-align:center;overflow-x:clip}
 main{width:100%;max-width:680px;margin:0 auto;padding:10px 14px 28px}
-.tools{order:-1;display:flex;justify-content:space-between;gap:10px;width:100%;max-width:680px;margin:0 auto;padding:10px 14px 0}.tools button{font-size:18px;font-weight:700;padding:4px 14px;min-height:46px;box-shadow:none}.tools .snd{width:46px;padding:0;border-radius:50%}
+.tools{order:-1;display:flex;justify-content:space-between;gap:10px;width:100%;max-width:680px;margin:0 auto;padding:10px 14px 0}.tools button{font-size:18px;min-height:48px;padding:0 14px;box-shadow:0 4px 0 #33253f66}.tools .snd{width:48px;padding:0}
 h1{margin:0 0 6px;--max:52px}h1.plain{font-size:2rem;margin:10px 0}
 h2{margin:8px 0 6px;font-size:1.65rem;line-height:1.2}
 .on{border-color:var(--ink);background:var(--soft);box-shadow:0 0 0 3px var(--ink)}
@@ -25,11 +25,11 @@ button:has(>.m){background:none;border-color:transparent;box-shadow:none;padding
 /* Плашки: любой текст лежит на бумаге, а не на обоях */
 .map{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:32px;margin:2px 4px 0}.steps{display:flex;gap:7px}.steps i{width:18px;height:18px;border:3px solid var(--ink);border-radius:50%;background:var(--paper)}.steps i.on{background:var(--ink)}
 .rule{margin:0 auto 10px;max-width:520px;text-wrap:balance}
-.rules{background:var(--paper);border:3px solid var(--ink);border-radius:26px;padding:8px 18px;text-align:left}.rules p{margin:6px 0}
+.rules{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:8px 18px;text-align:left}.rules p{margin:6px 0}
 .note{display:inline-block;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:6px 14px;margin:8px 0}
-.now,.msg{background:var(--paper);border-radius:18px;padding:5px 18px;margin:8px auto;width:fit-content;max-width:100%;font-size:1.25rem;line-height:1.35;font-weight:700}.msg{font-size:1.06rem;font-weight:400}.msg{border:2px dashed var(--ink)}.now .m{width:44px;height:56px;vertical-align:middle}
+.now,.msg{background:var(--paper);border-radius:18px;padding:5px 18px;margin:8px auto;width:fit-content;max-width:100%;font-size:1.25rem;line-height:1.35;font-weight:700}.msg{font-size:1.06rem;font-weight:400}.now .m{width:44px;height:56px;vertical-align:middle}
 .lamps{font-size:22px;letter-spacing:1px;line-height:1}
-.scene{position:relative;border:4px solid var(--ink);border-radius:34px;box-shadow:0 8px 0 var(--rug),0 12px 0 var(--ink)}
+.scene{position:relative;border:3.5px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 #33253f55}
 .scene{overflow:hidden;min-height:220px;padding:12px 8px;margin:10px 0 24px}
 .scene>*{position:relative}.scene>.land{position:absolute;inset:0;width:100%;height:100%}
 .scene p{display:inline-block;background:var(--paper);border-radius:14px;padding:2px 14px}
@@ -49,10 +49,10 @@ button:has(>.m){background:none;border-color:transparent;box-shadow:none;padding
 /* Испытания */
 .who{display:inline-block}
 .holes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start}
-.den{display:flex;flex-direction:column;align-items:center}.den>button{width:100%;border-radius:26px;padding:6px}.den>button:disabled{background:var(--paper);color:var(--ink);border-color:var(--ink)}
+.den{display:flex;flex-direction:column;align-items:center}.den>button{width:100%;border-radius:18px;padding:6px}.den>button:disabled{background:var(--paper);color:var(--ink);border-color:var(--ink)}
 .den .art{width:100%!important;height:auto!important;max-width:140px}.ready .den>button{animation:pulse 1s ease-in-out infinite;background:var(--soft)}.den.yes>button{outline:5px solid var(--gold)}
 .home{display:flex;flex-wrap:wrap;justify-content:center;min-height:52px;margin-top:8px}.home .m{width:38px;height:48px}
-.meadow{display:grid;grid-template-columns:repeat(6,1fr);gap:6px 4px;background:#fff8;border:3px dashed #fff;border-radius:28px;padding:10px 6px;margin-top:12px}
+.meadow{display:grid;grid-template-columns:repeat(6,1fr);gap:6px 4px;background:#fff8;border:3px solid #fffc;border-radius:20px;padding:10px 6px;margin-top:12px}
 .slot{position:relative;display:flex;align-items:flex-end;justify-content:center;aspect-ratio:60/78;background:radial-gradient(50% 10% at 50% 94%,#0003 90%,transparent)}
 .slot>button{width:100%;padding:0;background:none;border-color:transparent;box-shadow:none;border-radius:20px;transition:transform .15s}.slot>button:hover:enabled{transform:translateY(-5px)}
 .slot>button.on{background:#fffaf0e6;border-color:var(--ink);box-shadow:0 5px 0 var(--ink);transform:translateY(-7px) scale(1.1)}
@@ -66,7 +66,7 @@ button:has(>.m){background:none;border-color:transparent;box-shadow:none;padding
 .slot.yes>button,.slot.near>button{background:#fffaf0cc;border-color:var(--ink)}.slot.no .who{opacity:.5}
 
 /* Карта: бабушкина квартира. Места узлов и ниток считает js/map.js */
-.trail{position:relative;overflow:hidden;max-width:660px;margin:0 auto 10px;border:4px solid var(--ink);border-radius:34px;contain:content}
+.trail{position:relative;overflow:hidden;max-width:660px;margin:0 auto 10px;border:3.5px solid var(--ink);border-radius:24px;contain:content}
 .trail>svg{position:absolute;left:0;top:0;display:block}
 .road{position:sticky;top:calc(6px + var(--t));z-index:3;width:fit-content;max-width:100%;margin:0 auto 10px;background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:4px 20px 6px;line-height:1.25}
 .road h2{display:block;border:0;background:none;padding:0;margin:0;font-size:1.2rem}.road p{margin:0;font-size:15px}
@@ -75,7 +75,7 @@ button:has(>.m){background:none;border-color:transparent;box-shadow:none;padding
 .badge{position:absolute;right:-9px;top:-9px;width:25px;height:25px;border:3px solid var(--ink);border-radius:50%;background:var(--paper);fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 /* Торшер-маяк: сколько носков внутри */
 .loot{position:absolute;left:-10px;top:-11px;min-width:30px;padding:0 5px;height:25px;display:grid;place-items:center;background:#fff3a0;border:3px solid var(--ink);border-radius:99px;font-size:15px;line-height:1;font-weight:700;box-shadow:0 0 0 6px #fff07a88}
-.spot.can{border-color:var(--ink);outline:5px solid var(--gold);box-shadow:0 0 0 8px var(--ink);animation:pulse 1.1s ease-in-out infinite;z-index:1}.can .badge{background:var(--gold);right:-14px;top:-14px}
+.spot.can{border-color:var(--ink);outline:5px solid var(--gold);box-shadow:0 0 22px 8px #ffe27a;animation:pulse 1.1s ease-in-out infinite;z-index:1}.can .badge{background:var(--gold);right:-14px;top:-14px}
 .spot.was .badge{background:var(--yes)}.spot.was,.spot.here{border-color:#12806a}.spot.here .scn{visibility:hidden}.spot.here{background:var(--soft);outline:4px solid var(--ink)}
 .spot.shut{border-style:dashed;border-color:var(--offtext);box-shadow:none;background:var(--off)}.spot.shut .scn{filter:grayscale(1) contrast(.6) brightness(1.25)}
 .trail .spot:focus-visible{outline:5px solid #fff;box-shadow:0 0 0 9px var(--ink)}
@@ -99,7 +99,7 @@ button:has(>.m){background:none;border-color:transparent;box-shadow:none;padding
 /* Старая деревня */
 .vil{position:fixed;inset:0;z-index:16;overflow:auto;background:var(--wallpaper) var(--wall);padding:calc(12px + var(--t)) 12px 90px}
 .vil>p:not(.now){max-width:640px;margin:10px auto;background:var(--paper);border-radius:18px;padding:8px 14px}
-.yard{position:relative;max-width:640px;height:320px;margin:auto;overflow:hidden;border:4px solid var(--ink);border-radius:34px;background:linear-gradient(#cdeaf2 28%,#b5dba0 28%)}
+.yard{position:relative;max-width:640px;height:320px;margin:auto;overflow:hidden;border:4px solid var(--ink);border-radius:24px;background:linear-gradient(#cdeaf2 28%,#b5dba0 28%)}
 .dweller{position:absolute;cursor:pointer;animation:wander 5s ease-in-out infinite alternate}@keyframes wander{to{transform:translateX(70px)}}
 .say{display:block;background:#fff;border-radius:10px;padding:0 7px;font-size:15px;white-space:nowrap}.dweller:nth-child(n+9) .say{display:none}
 .builds{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.b{width:130px;background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:8px;font-size:15px;line-height:1.25}.b .ic{width:56px;height:56px;animation:bob 1.5s ease-in-out infinite}

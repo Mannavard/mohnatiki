@@ -1,7 +1,7 @@
 /* Разговор: одна ровная панель внизу на всю игру. Крупное лицо, одна мысль. Пушистого тут нет, пушистый только тот, кто говорит */
 .chat,.chat *{box-sizing:border-box}
 .chat{position:fixed;inset:auto 0 0;z-index:70;width:100%;max-width:620px;margin:0 auto;padding:0 12px calc(16px + env(safe-area-inset-bottom));color:#33253f;cursor:pointer;animation:chatin .22s ease-out;user-select:none;-webkit-user-select:none}
-.chat[hidden]{display:none}@keyframes chatin{from{transform:translateY(40px);opacity:0}}
+.chat[hidden]{display:none}@keyframes chatin{from{transform:translateY(40px)}}
 .chat canvas.face{display:block;width:min(50vw,27vh,220px);height:auto;aspect-ratio:1;margin:0 0 -6px 2px;filter:drop-shadow(0 6px 12px #0006);pointer-events:none}.chat.right canvas.face{margin-left:auto;margin-right:2px}.chat.bare canvas.face{display:none}
 .chat .box{position:relative;background:#fffaf0;border:3.5px solid #33253f;border-radius:22px;padding:25px 20px 18px;min-height:108px;box-shadow:0 5px 0 #33253f66}
 .chat h2{position:absolute;top:-19px;left:16px;margin:0;padding:4px 14px 5px;border:3px solid #33253f;border-radius:12px;color:#fff;background:var(--who,#33253f);font:700 17px/1.2 Rubik,system-ui,sans-serif;letter-spacing:0}.chat h2:empty{display:none}.chat.right h2{left:auto;right:16px}

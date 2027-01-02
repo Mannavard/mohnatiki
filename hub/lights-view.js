@@ -1,15 +1,19 @@
 // Огоньки на экране. Правила в lights.js, здесь только вид.
-// glimmer(view): поверх города у дальнего края всегда висит дымка, а в ней светят те, кого ещё искать. hit(view, x, y): нажали на них.
+// glimmer(view): у кромки тумана светят те, кого ещё искать. hit(view, x, y): нажали на них.
 // open(o): остров с высоты, вокруг туман и огоньки. Игрок выбирает, за кем лететь. o: { list: Lights.fill(s), aim, first, skin, calm, go(id), shut() }. scenes(): куда зовёт палец (teach.js).
 // Ferry: диван вернулся. Летит над морем к берегу, спасённые спрыгивают по одному. Кого он везёт, город до посадки не рисует: has(k).
 const LightsView = (() => {
   const TAU = Math.PI * 2, $ = q => S?.el.querySelector(q), clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let S = null;
-  // ---- дымка и огоньки над городом ----
-  const spots = v => Array.from({ length: Math.min(3, v.lights || 0) }, (_, i) => { const u = v.w < 700 ? [.52, .7, .87][i] : [.44, .55, .66][i], sway = clamp((TOWN.FIRE.x - v.cam.x) * .05, -40, 40); return [v.w * u + sway, v.h < 480 ? 74 + i % 2 * 12 : 104 + [0, 20, 6][i], 1 - i * .12]; });
+  // ---- огоньки у кромки тумана. Место своё, на карте, но из виду не пропадают: уехали от костра, огонёк прижмётся к краю экрана ----
+  const WAYS = [-1.36, -.62, -2.2];
+  function spots(v) {
+    const n = Math.min(3, v.lights || 0), S = v.safe(), out = [], top = S.top + (v.h < 480 ? 26 : 44), low = Math.max(top + 10, Math.min(v.h * .55, v.h - S.bottom - 60));
+    for (let i = 0; i < n; i++) { const [x, y] = FogView.edge(v, WAYS[i]), k = 1 - i * .12; let X = clamp(v.sx(x), 44, v.w - 44), Y = X !== v.sx(x) ? top : clamp(v.sy(y) - 8, top, low); for (const [a, b] of out) if (Math.hypot(a - X, b - Y) < 58) X = a + 62 < v.w - 30 ? a + 62 : a - 62; out.push([X, Y, k, Math.hypot(X - v.sx(x), Y - v.sy(y) + 8) < 30]); /* последнее: стоит на своём месте, в тумане */ } return out;
+  }
   function glimmer(v, still) {
-    if (!v.lights || v.mine || v.place) return; const g = v.g, t = still ? 1 : v.time, H = Math.min(190, v.h * .27), f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, 'rgba(232,238,255,.92)'); f.addColorStop(.45, 'rgba(226,234,255,.55)'); f.addColorStop(1, 'rgba(226,234,255,0)'); g.fillStyle = f; g.fillRect(0, 0, v.w, H);
-    for (const [x, y, k] of spots(v)) { const b = .6 + .4 * Math.sin(t * 2.4 + x), r = (9 + b * 2) * k, c = g.createLinearGradient(0, 0, 0, y); c.addColorStop(0, 'rgba(90,205,255,0)'); c.addColorStop(1, 'rgba(90,205,255,.6)'); g.fillStyle = c; g.beginPath(); g.moveTo(x - r * 1.4, 0); g.lineTo(x + r * 1.4, 0); g.lineTo(x + r * .6, y); g.lineTo(x - r * .6, y); g.fill(); g.fillStyle = Space.rad(g, x, y, r * 3.4, 'rgba(255,255,255,1)', `rgba(110,216,255,${.55 + b * .3})`, 'rgba(110,216,255,0)'); g.fillRect(x - r * 3.4, y - r * 3.4, r * 6.8, r * 6.8); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r * .8, 0, TAU); g.fill(); }
-    const N = v.w < 700 ? 4 : 7; for (let i = 0; i < N; i++) { const w = v.w < 700 ? 190 : Math.min(300, v.h * .36), x = ((i * 1.24 / N + (still ? 0 : t * .006)) % 1.3 - .15) * (v.w + w) - w / 2; g.globalAlpha = .5; g.drawImage(Land.cloud(3), x, H * .5 + i % 2 * 24 - w * .3, w, w * .577); } g.globalAlpha = 1;
+    if (!v.lights || v.mine || v.place) return; const g = v.g, t = still ? 1 : v.time;
+    const B = v.life.beast, big = B && B.st !== 'none' ? [v.sx(B.x), v.sy(B.y - 190), 230 * v.cam.z, 300 * v.cam.z] : null; /* Ужасию на живот огонёк не ставим */
+    for (const [x, y, q, here] of spots(v)) { if (big && Math.abs(x - big[0]) < big[2] && Math.abs(y - big[1]) < big[3]) continue; const k = here ? q : q * .74; const b = .6 + .4 * Math.sin(t * 2.4 + x * .01 + k * 9), r = (10 + b * 2) * k, up = 118 * k, c = g.createLinearGradient(0, y - up, 0, y); if (here) { g.globalAlpha = .95; FogView.puff(g, x, y + 15, 128 * k); g.globalAlpha = 1; } c.addColorStop(0, 'rgba(120,216,255,0)'); c.addColorStop(1, 'rgba(120,216,255,.75)'); g.fillStyle = c; g.beginPath(); g.moveTo(x - r * 1.5, y - up); g.lineTo(x + r * 1.5, y - up); g.lineTo(x + r * .6, y); g.lineTo(x - r * .6, y); g.fill(); g.fillStyle = Space.rad(g, x, y, r * 3.6, 'rgba(255,255,255,1)', `rgba(80,200,255,${.65 + b * .3})`, 'rgba(110,216,255,0)'); g.fillRect(x - r * 3.6, y - r * 3.6, r * 7.2, r * 7.2); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r * .8, 0, TAU); g.fill(); }
   }
   const hit = (v, x, y) => !v.mine && !v.place && spots(v).some(([a, b]) => Math.hypot(a - x, b - y) < 30);
 

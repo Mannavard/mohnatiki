@@ -6,7 +6,7 @@
 // swift: во сколько раз город строит быстрее благодаря шишкам прошлых миров (ship.js). Нет поля: обычная скорость.
 // last: часы при последнем подсчёте, owed: на сколько часы отмотали назад. folk: сколько жителей стройка уже посчитала, twins: сколько повторных встреч.
 const Town = (() => {
-  const T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), HELP = (typeof MONSTER !== 'undefined' ? MONSTER : require('./monster-config.js')).CFG.HELP, { CFG, BUILDS, PLOTS, LANDS } = T, MIN = 60000;
+  const T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), I = typeof Isles !== 'undefined' ? Isles : require('./isles.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), HELP = (typeof MONSTER !== 'undefined' ? MONSTER : require('./monster-config.js')).CFG.HELP, { CFG, BUILDS, PLOTS, LANDS } = T, MIN = 60000;
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0;
   function shelf(s) { // чинит битое, лишнего не выдумывает
     const o = isObj(s.town) ? s.town : {}, t = s.town = o, seen = new Set(), used = new Set();
@@ -15,7 +15,7 @@ const Town = (() => {
     else { q.need = num(q.need) || T.build(q.b).min * MIN; q.done = Math.min(num(q.done), q.need); q.owed = num(q.owed); q.last = Number.isFinite(q.last) ? q.last : null; }
     const m = t.more; if (m !== undefined) { if (!isObj(m) || !T.build(m.b) || !PLOTS[m.plot] || seen.has(m.b) || used.has(m.plot) || t.site && (t.site.b === m.b || t.site.plot === m.plot)) delete t.more; else { m.need = num(m.need) || T.build(m.b).min * MIN; m.done = Math.min(num(m.done), m.need); if (!t.site) { t.site = { ...m, last: null, owed: 0 }; delete t.more; } } }
     t.folk = Math.floor(num(t.folk)) || (t.site ? crew(s) : 0); // счёт пропал посреди стройки: старых жителей за новеньких не выдаём
-    if (!Number.isFinite(t.twins) || t.twins < 0) t.twins = twins(s); if ('swift' in t && !(t.swift >= 1 && t.swift <= 3)) delete t.swift; return t;
+    if (!Number.isFinite(t.twins) || t.twins < 0) t.twins = twins(s); if ('swift' in t && !(t.swift >= 1 && t.swift <= 3)) delete t.swift; if (t.built.length || t.site || t.lands) t.lands = lands(s, t); return t;
   }
   const crew = s => s.residents.length;
   const twins = s => s.residents.reduce((n, r) => n + r.n - 1, 0); // сколько раз приходили уже знакомые виды
@@ -38,7 +38,9 @@ const Town = (() => {
   function push(q, ms, v, cuts = CUTS) { let done = q.done; cuts.forEach((c, i) => { const end = c === 1 ? q.need : q.need * c; if (done >= end || ms <= 0) return; const t = (end - done) / v[i]; if (t <= ms) { done = end; ms -= t; } else { done += ms * v[i]; ms = 0; } }); return { done, spare: ms }; }
   const rest = (q, v, cuts = CUTS) => cuts.reduce((n, c, i) => n + Math.max(0, (c === 1 ? q.need : q.need * c) - Math.max(q.done, i ? q.need * cuts[i - 1] : 0)) / v[i], 0);
   const built = s => shelf(s).built.length, has = (s, b) => shelf(s).built.some(x => x.b === b);
-  const landOpen = (s, id) => built(s) >= LANDS.find(l => l.id === id).open;
+  // Сколько земель открыто: по порядку, домов не меньше open и самовар не холоднее heat. Открытое назад не закрывается
+  const lands = (s, t = shelf(s)) => { const lv = Math.floor(num(s.samovar?.lv)) || 1; let n = I.known(t); while (n < LANDS.length && t.built.length >= LANDS[n].open && lv >= LANDS[n].heat) n++; return n; };
+  const landOpen = (s, id) => LANDS.findIndex(l => l.id === id) < lands(s);
   const buildOpen = (s, b) => built(s) >= b.open;
   const free = s => { const t = shelf(s); return PLOTS.filter(p => landOpen(s, p.land) && !t.built.some(x => x.plot === p.id) && t.site?.plot !== p.id && t.more?.plot !== p.id); };
   const pair = s => Array.isArray(s.space?.feats) && s.space.feats.includes('twin'), idle = s => { const t = shelf(s); return !t.site || pair(s) && !t.more; }; // idle: есть кому начать дом
@@ -85,7 +87,7 @@ const Town = (() => {
   // Готовые, но ещё не открытые дома, старшие первыми
   const waiting = s => shelf(s).built.filter(x => x.wait);
   // Открыть готовый дом. Отметка снимается той же правкой, что кладёт подарок: второе нажатие, перезагрузка и соседняя вкладка получат null
-  // land: земля, которую открыл именно этот дом, если на ней ещё есть место
+  // land: земля, которую открыл именно этот дом (самовар уже согрел), если на ней ещё есть место
   function open(s, id) {
     const t = shelf(s), i = t.built.findIndex(x => x.b === id && x.wait); if (i < 0) return null; const x = t.built[i], gift = Math.max(CFG.GIFT_MIN, Math.round(T.build(id).cost * CFG.GIFT)), land = LANDS.find(l => l.open === i + 1)?.id;
     delete x.wait; s.socks += gift; return { b: id, plot: x.plot, gift, land: free(s).some(p => p.land === land) ? land : null };
@@ -109,6 +111,6 @@ const Town = (() => {
   }
   // Дом второй бригады для экрана: { b, plot, p, stage } или null
   function second(s, now, live = 0) { const t = shelf(s), m = t.more; if (!m || !t.site) return null; const { done } = push(m, clock(t.site, now, live).add, speeds(keys(s), T.build(m.b), aid(s) * CFG.PAIR, lent(s))), p = Math.min(.95, done / m.need); return { b: m.b, plot: m.plot, p, stage: Math.min(stageAt(p), CFG.STAGES.length - 1) }; }
-  return { pair, idle, taken, second, shelf, crew, count, ears, lent, speeds, team, lack, power, built, has, landOpen, buildOpen, free, price, time, why, start, tick, waiting, open, hurry, full, wearing, wearPrice, nextWear, dress, look, stageAt, aid, clock, push, rest };
+  return { pair, idle, taken, second, shelf, crew, count, ears, lent, speeds, team, lack, power, built, has, lands, landOpen, buildOpen, free, price, time, why, start, tick, waiting, open, hurry, full, wearing, wearPrice, nextWear, dress, look, stageAt, aid, clock, push, rest };
 })();
 if (typeof module !== 'undefined') module.exports = Town;

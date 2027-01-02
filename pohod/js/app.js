@@ -106,7 +106,7 @@ function guides(){
 }
 function arrival(){
   const s=db.s,fresh=came.filter(c=>c.isNew).length,late=came.filter(c=>c.boxed).length,box=late>0,n=came.length-late;
-  return `<h1 ${n?'data-fur data-legs':'class="plain"'}>${n?'Дома!':'Отряд не дошёл'}</h1><div class="scene hero">${land(4,Math.min(8,Math.ceil(Camp.shelf(s).home/6)),Camp.shelf(s).home>=36)}${row(World.HEROES.map(h=>h.m))}</div>
+  return `<h1 ${n?'data-fur':'class="plain"'}>${n?'Дома!':'Отряд не дошёл'}</h1><div class="scene hero">${land(4,Math.min(8,Math.ceil(Camp.shelf(s).home/6)),Camp.shelf(s).home>=36)}${row(World.HEROES.map(h=>h.m))}</div>
   <p class="note">${n?`Дошли ${n} из ${N}.${fresh?` Новых: ${fresh}.`:''}`:'Никто не дошёл сам.'}${box?late>1?' Двое приехали в коробке.':' Один приехал в коробке.':''}</p>
   ${db.saved?'':'<p class="note">Браузер не дал сохранить. Жители пропадут, когда закроешь страницу</p>'}
   <div class="row">${btn('home','В город','go big')}${btn('new','Ещё поход')}</div>
@@ -119,7 +119,7 @@ function render(){
   const {lvl,d,party,msg,pick}=game;
   let h=lvl&&lvl<6&&d.type!=null?`<div class="map"><span class="steps" role="img" aria-label="Шаг ${lvl} из ${STEPS}, в отряде ${party.length}">${Array.from({length:STEPS},(_,i)=>`<i class="${i<lvl?'on':''}"></i>`).join('')}</span><span class="lamps" role="img" aria-label="Фонарей: ${d.lives}">${'🏮'.repeat(d.lives)||'Погасли'}</span></div>`:'';
   if(!lvl){
-    h+=`<div class="scene hero start">${land(0)}<h1 data-fur data-legs>Мохнатики идут домой</h1>${row([...World.HEROES.map(q=>q.m),...game.camp.map(c=>c.m||c).filter(Array.isArray).slice(0,5)])}${btn('play','Пошли','go big')}</div>
+    h+=`<div class="scene hero start">${land(0)}<h1 data-fur>Мохнатики идут домой</h1>${row([...World.HEROES.map(q=>q.m),...game.camp.map(c=>c.m||c).filter(Array.isArray).slice(0,5)])}${btn('play','Пошли','go big')}</div>
     <p class="sr">Проведи ${N} зверьков через 5 испытаний. Кто дойдёт, станет жителем города. Герои идут рядом, каждый подскажет один раз за поход. Ошибка гасит фонарь, их 6.</p><div class="how">${Show.button('again')}</div>${help()}<div class="row">${btn('ed','🎨 Свой отряд',tab?'on':'')}${moved()&&!db.s.imported.crowd.folk.length?'':btn('vil','🏡 Старая деревня')}</div>${game.camp.length?`<p class="note">В лагере ждут: ${game.camp.length}. Они пойдут первыми.</p>`:''}`;
     if(tab)h+=`<div>${mon(pick)}</div><div class="row">${TR.map(([n,v],i)=>btn('cyc:'+i,n+': '+v[pick[i]]+' 🔄')).join('')}</div>
     <div class="row">${btn('add','➕ Взять в отряд','',party.length>=N||game.twin(pick))}</div><p class="note">В отряде ${party.length} из ${N}. Остальных добавим сами. Нажми на зверька, чтобы убрать.</p><div class="row">${party.map((m,i)=>btn('drop:'+i,mon(m))).join('')}</div>`;

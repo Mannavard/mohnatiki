@@ -29,7 +29,7 @@ const tests = {
   },
   'сохранение не меняется: ступени только считаются'() { const t = town(5, 1), was = JSON.stringify(t); I.look(t); I.box(I.look(t)); assert.equal(JSON.stringify(t), was); },
   'земли целиком перебирают только те, кто их не показывает'() {
-    const ok = ['config.js', 'isles.js', 'isles-view.js', 'rules.js', 'folk.js', 'ground.js', 'view.js', 'hub.js']; for (const f of fs.readdirSync(HUB).filter(f => f.endsWith('.js'))) if (/\bLANDS\b/.test(fs.readFileSync(path.join(HUB, f), 'utf8'))) assert(ok.includes(f), f + ': спроси ступени у Isles.look');
+    const ok = ['config.js', 'isles.js', 'isles-view.js', 'fog.js', 'rules.js', 'folk.js', 'ground.js', 'view.js', 'hub.js']; for (const f of fs.readdirSync(HUB).filter(f => f.endsWith('.js'))) if (/\bLANDS\b/.test(fs.readFileSync(path.join(HUB, f), 'utf8'))) assert(ok.includes(f), f + ': спроси ступени у Isles.look');
     for (const f of fs.readdirSync(HUB).filter(f => f.endsWith('.js') && f !== 'config.js')) for (const l of T.LANDS) assert(!fs.readFileSync(path.join(HUB, f), 'utf8').includes(l.name), `${f}: имя «${l.name}» лежит только в config.js`);
   },
 };

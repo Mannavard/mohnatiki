@@ -20,7 +20,7 @@ function burst(x,y,n,r){if(calm)return;const E=['⭐','✨','💖','🎉','🍬'
     s.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(1.3) rotate(${rnd(360)}deg)`,opacity:1,offset:.7},{transform:`translate(${dx}px,${dy+90}px)`,opacity:0}],{duration:700+rnd(600),easing:'ease-out'}).onfinish=()=>s.remove()}}
 function shout(t){const s=document.createElement('div');s.className='shout';
   // слова пушистые, значки остаются картинками рядом
-  const words=t.replace(/[^А-ЯЁа-яё0-9×!?.,:… +-]/g,'').trim();s.innerHTML=`<span data-fur data-shout>${words}</span>${iconize(t.replace(words,'').trim())}`;document.body.append(s);FurText.all(s,true);
+  const words=t.replace(/[^А-ЯЁа-яё0-9×!?.,:… +-]/g,'').trim();s.innerHTML=`<span data-fur>${words}</span>${iconize(t.replace(words,'').trim())}`;document.body.append(s);FurText.all(s,true);
   const c='translate(-50%,-50%) ';
   s.animate(calm?[{transform:c},{transform:c}]:[{transform:c+'scale(0) rotate(-15deg)'},{transform:c+'scale(1.25) rotate(5deg)',offset:.25},{transform:c+'scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-160%)',opacity:0}],{duration:1100}).onfinish=()=>s.remove()}
 function fx(css,frames,ms,delay=0,html=''){const e=document.createElement('div');e.className='fx';e.style.cssText=css;e.innerHTML=iconize(html);document.body.append(e);e.animate(frames,{duration:ms,delay,fill:'both',easing:'ease-out'}).onfinish=()=>e.remove()}
@@ -47,7 +47,7 @@ function siren(sec){if(mute||!ac)return;try{const o=ac.createOscillator(),g=ac.c
   g.gain.setValueAtTime(.1,t);g.gain.setValueAtTime(.1,t+sec-.4);g.gain.linearRampToValueAtTime(0,t+sec);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+sec)}catch(e){}}
 function victory(title,team,then){
   const w=document.createElement('div');w.className='win party';w.setAttribute('role','dialog');
-  w.innerHTML=`<div style="font-size:96px">🏆</div><div class="wt" data-fur data-shout>${title}</div><div class="row">${team.map(mon).join('')}</div><button class="go">Забрать +500 ⭐</button>`;
+  w.innerHTML=`<div style="font-size:96px">🏆</div><div class="wt" data-fur>${title}</div><div class="row">${team.map(mon).join('')}</div><button class="go">Забрать +500 ⭐</button>`;
   w.innerHTML=iconize(w.innerHTML);document.body.append(w);FurText.all(w,true);
   const close=()=>{if(!w.isConnected)return;stars+=500;score();w.remove();if(then)then();else{mega(innerWidth/2,innerHeight/2,7);tone([784,988,1175,1568])}};
   w.querySelector('button').onclick=close;if(then)setTimeout(close,4500);memes(14);

@@ -7,7 +7,4 @@
 @media(max-width:360px){.sam li button,.sam li span.ok{padding-inline:7px;font-size:17px}.sam li img{width:24px}.sam ul{gap:5px;flex-wrap:wrap}.sam li button,.sam li span.ok{min-height:48px}.sam li span.ok svg{display:none}}
 @media(max-height:620px) and (min-height:481px){.sam{gap:8px}.sam .pot img{height:112px}.sam .pot b{min-width:44px;height:44px;font-size:22px}}
 @media(max-height:480px){.sam{grid-template-columns:150px 1fr;gap:7px 14px}.sam .pot{grid-row:1/4;align-self:center}.sam .pot img{height:140px}.sam .pot b{right:-6px}.sam li button,.sam li span.ok{min-height:48px}.sam .go{min-height:52px}}@media(prefers-reduced-motion:reduce){.sam .pot img{animation:none!important}}
-/* «Спасено N» в шапке */
-#folk{width:auto;min-width:92px;padding:0 12px 4px;gap:7px;margin-top:0}#folk small{font:700 15px/1 var(--font);color:var(--ink)}
-#folk{flex:none}@media(max-width:360px){#folk{min-width:0;padding-inline:9px;gap:5px}#folk small{font-size:12.5px}#folk b{font-size:21px}}
 @media(max-width:360px){.sam{grid-template-columns:auto 1fr;gap:10px 18px}.sam .pot img{height:100px}.sam .gain{flex-wrap:wrap;justify-content:center}.sam ul,.sam .go,.sam .heat{grid-column:1/-1;width:100%}}

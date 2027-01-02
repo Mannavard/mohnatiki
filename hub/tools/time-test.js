@@ -31,13 +31,13 @@ module.exports = {
     assert.equal(R.open(two.s, 'нет'), null); assert.deepEqual(two.s.town.built, [{ b: 'boot', plot: 0, at: T0 + 6 * MIN }], 'в сохранении не осталось лишнего');
   },
   'дом ждёт, а город живёт: польза, следующая стройка, задания, земли и Ужасий'() {
-    const s = W.fresh(); s.socks = 1e6; let now = T0; for (const [i, b] of T.BUILDS.entries()) {
+    const s = W.fresh(); s.socks = 1e6; s.samovar = { lv: 10 }; let now = T0; for (const [i, b] of T.BUILDS.entries()) {
       const p = R.free(s)[0]; assert(p, 'место есть: ' + b.id); assert.equal(R.why(s, p.id, b.id), null, 'не заперто: ' + b.id); if (i) assert(Y.active(s) && Y.about(s).canBuild, 'задание «начни стройку» возможно'); assert(R.start(s, p.id, b.id, now)); const [e] = R.tick(s, now += 9 * DAY); assert.equal(e.t, 'done');
       assert.equal(W.perk(s, b.id), true, 'польза сразу'); assert.equal(R.built(s), i + 1); assert.equal(e.land, T.LANDS.find(l => l.open === i + 1)?.id || null); if (e.land) assert(R.landOpen(s, e.land)); assert.equal(Mo.arrive(s, now), i + 1 === 3, 'Ужасий по порогу'); }
     assert.equal(R.waiting(s).length, 10); assert(R.full(s)); const socks = s.socks, gifts = T.BUILDS.map(b => R.open(s, b.id).gift); assert.deepEqual(gifts, T.BUILDS.map(b => Math.max(T.CFG.GIFT_MIN, Math.round(b.cost * T.CFG.GIFT)))); assert.equal(s.socks, socks + gifts.reduce((a, b) => a + b)); assert.equal(R.waiting(s).length, 0);
   },
   'землю называет тот дом, который её открыл, и только пока там есть место'() {
-    const s = town(1); assert(R.start(s, 1, 'boot', T0)); R.tick(s, T0 + DAY); assert.equal(R.open(s, 'boot').land, 'west'); assert.equal(R.open(s, 'box'), null); const q = town(4); q.town.built[1].wait = true; q.town.built[2].plot = 3; q.town.built[3].plot = 4; assert.equal(R.open(q, 'boot').land, null);
+    const s = town(1); s.samovar = { lv: 4 }; assert(R.start(s, 1, 'boot', T0)); R.tick(s, T0 + DAY); assert.equal(R.open(s, 'boot').land, 'west'); assert.equal(R.open(s, 'box'), null); const q = town(4); q.town.built[1].wait = true; q.town.built[2].plot = 3; q.town.built[3].plot = 4; assert.equal(R.open(q, 'boot').land, null);
   },
   'старое сохранение: стоявшие дома открыты, начатая стройка доходит и ждёт'() {
     const s = W.fresh(); s.town = { built: [{ b: 'box', plot: 0, at: 1 }, { b: 'teapot', plot: 1, at: 2, wait: 'да' }], site: { b: 'boot', plot: 2, need: 6 * MIN, done: 5 * MIN, last: T0, owed: 0 }, folk: 3, twins: 0 }; assert.deepEqual(R.waiting(s), []); assert.equal(s.town.built[1].wait, undefined);

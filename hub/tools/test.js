@@ -4,7 +4,8 @@ const box = (o = {}) => { const m = new Map(Object.entries(o).map(([k, v]) => [k
 const folk = (s, n) => { for (let i = 0; s.residents.length < n; i++) W.meet(s, i.toString(3).padStart(4, '0')); return s; };
 const world = (n = 3, socks = 0) => { const s = folk(W.fresh(), n); s.socks = socks; return s; };
 const raise = (s, id, plot, now) => { assert(R.start(s, plot, id, now), R.why(s, plot, id)); const end = now + R.look(s, now).left + 1; return [end, R.tick(s, end)]; };
-const all = s => { let now = T0; s.socks = 1e6; for (const b of T.BUILDS) [now] = raise(s, b.id, R.free(s)[0].id, now); return now; };
+const hot = s => { s.samovar = { lv: 10 }; return s; }; // горячий самовар: земли открывают только дома, как на новых островах
+const all = s => { let now = T0; hot(s); s.socks = 1e6; for (const b of T.BUILDS) [now] = raise(s, b.id, R.free(s)[0].id, now); return now; };
 const tests = {
   'новая игра: пустырь, первая постройка бесплатная и быстрая'() {
     const s = W.open(box()).s; assert.deepEqual(s.town, { built: [], site: null, folk: 0 }); assert.equal(R.free(s).length, 3);

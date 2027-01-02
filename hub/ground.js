@@ -35,8 +35,8 @@ const Ground = (() => {
       } }
     return out.filter(o => Math.hypot((o.x - 1290) / 260, (o.y - 1140) / 90) > 1 /* у костра, самовара и дивана чисто */ && (Math.abs(o.x - FRIDGE.x) > 88 || o.y < FRIDGE.y - 40 || o.y > FRIDGE.y + 46)); // у холодильника чисто
   })();
-  // Что стоит на каждом месте сейчас. isles: ступени из isles.js, на невидимых землях пусто
-  const seen = isles => new Set([...isles.open, isles.next?.id]);
+  // Что стоит на каждом месте сейчас. isles: ступени из isles.js, в тумане пусто
+  const seen = isles => new Set(isles.open);
   const props = (built, isles) => SPOTS.map(s => { if (!seen(isles).has(s.land)) return { ...s, kind: null }; const n = built.length, neat = built.some(b => b.plot === s.plot) || n >= s.rank && PLOTS.some(p => p.land === s.land && built.some(b => b.plot === p.id)); return { ...s, kind: neat ? s.city : s.wild }; });
 
   // ---- лес: рощи в низине и по кромкам полян. Стоит там, где никто не ходит, поэтому нарисован прямо на земле ----
@@ -50,9 +50,11 @@ const Ground = (() => {
     return forest = out.sort((a, b) => a[0][1] - b[0][1]);
   }
 
+  // Какие тропинки рисовать: только те, что куда-то ведут. doors: участки с домом, стройкой или место для следующего дома
+  function trails(isles, doors) { const open = new Set(isles.open), keep = k => ['a', 'b', 'c', 'd'].includes(k) || /^d\d/.test(k) && doors.includes(+k.slice(1)); let list = EDGES.filter(e => e.every(k => k !== GATE && k !== 'in1' && open.has(NODES[k][2]) && (!/^d\d/.test(k) || doors.includes(+k.slice(1))))); for (;;) { const n = {}; for (const e of list) for (const k of e) n[k] = (n[k] || 0) + 1; const next = list.filter(e => e.every(k => n[k] > 1 || keep(k))); if (next.length === list.length) return list; list = next; } }
   // skin: окраска острова из planet.js. trees: false, когда деревья поставят потом стоймя (вид с неба, tilt)
-  function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1), isles = Isles.look({ built }), trees = true) {
-    canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), here = LANDS.filter(l => seen(isles).has(l.id)).sort((a, b) => a.y - b.y), isOpen = id => isles.open.includes(id); // here: открытые и следующая. Облака рисует isles-view.js, об остальных холст не знает
+  function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1), isles = Isles.look({ built }), trees = true, { doors = built.map(b => b.plot), ship = true } = {}) {
+    canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), here = LANDS.filter(l => seen(isles).has(l.id)).sort((a, b) => a.y - b.y), isOpen = id => isles.open.includes(id), lanes = trails(isles, doors); // here: открытые. Об остальных холст не знает: они в тумане
     g.scale(scale, scale); g.lineJoin = g.lineCap = 'round'; const fade = (x0, y0, x1, y1, c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); return q; };
     // море и мель
     const { sea, sand, low } = skin; g.fillStyle = sea[0]; g.fillRect(0, 0, W, H); g.lineWidth = 5; for (let i = 0; i < 150; i++) { const x = rnd(i) * W, y = rnd(i + 99) * H; g.strokeStyle = sea[3] + '55'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 18, y - 8, x + 36, y); g.stroke(); }
@@ -64,7 +66,7 @@ const Ground = (() => {
     // протоптанное. Рисуется в сплющенной плоскости, как всё, что лежит на земле
     const flat = f => { g.save(); g.scale(1, SQ); f(); g.restore(); }, segs = keys => { const p = new Path2D(); for (const e of keys) { const [a, b] = e.split(' ').map(k => NODES[k]), bend = (rnd(a[0] + b[1]) - .5) * 34; p.moveTo(a[0], a[1] / SQ); p.quadraticCurveTo((a[0] + b[0]) / 2 + bend * .4, (a[1] + b[1]) / 2 / SQ + bend, b[0], b[1] / SQ); } return p; };
     const road = (p, wide, c, a = 1) => flat(() => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = wide; g.lineCap = 'round'; g.stroke(p); g.globalAlpha = 1; });
-    { const p = segs(['in0 in1']); road(p, 74, sand[1], .6); road(p, 48, sand[0]); const q = new Path2D(); WAY.forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](x, y / SQ)); road(q, 54, sand[1], .55); road(q, 34, sand[0], .9); }
+    if (ship) { const p = segs(['in0 in1']); road(p, 74, sand[1], .6); road(p, 48, sand[0]); const q = new Path2D(); WAY.forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](x, y / SQ)); road(q, 54, sand[1], .55); road(q, 34, sand[0], .9); }
 
     for (const l of here) {
       const on = isOpen(l.id), t = on ? tidy(l.id, built) : 0, a = RING[l.id], P = BLOB[l.id], col = i => on ? mix(skin.worn[i], skin.top[i], .35 + t * .65) : ['#d3cad9', '#bdb3c6', '#a79bb2'][i];
@@ -81,7 +83,7 @@ const Ground = (() => {
         a.forEach((p, i) => { const q = a[(i + 1) % a.length]; for (let j = 0; j < 7; j++) { const u = j / 7, x = p[0] + (q[0] - p[0]) * u, y = p[1] + (q[1] - p[1]) * u; Land.lock(g, x + (rnd(i * 4 + j) - .5) * 10, y - 3, Math.PI / 2 + (rnd(i + j) - .5) * .8, 15 + rnd(i * 3 + j) * 13, 12, j % 3 ? col(1) : col(2), .3); } });
         for (let i = 0; i < l.rx * l.ry / 1500; i++) { const u = r() * 7, k = Math.sqrt(r()) * .93, x = l.x + Math.cos(u) * l.rx * k, y = l.y + Math.sin(u) * l.ry * k; if (Math.hypot((x - FIRE.x) / 150, (y - FIRE.y) / 82) < 1) continue; const c = r() < .3 + t ? skin.tuft : [skin.worn[2], skin.worn[0]]; for (const s of [-.5, 0, .5]) Land.lock(g, x + s * 6, y, -Math.PI / 2 + s, 10 + rnd(i) * 7, 5, c[i % 2], s); if (i % 9 === 0 && t > .1) for (let j = 0; j < 4; j++) { g.fillStyle = ['#fff6e0', '#ffd76a', '#f79cbd'][i % 27 / 9]; g.beginPath(); g.arc(x + 10 + rnd(i + j) * 26, y - rnd(i + j * 5) * 14, 3, 0, TAU); g.fill(); } }
       }
-      const inside = EDGES.filter(([p, q]) => NODES[p][2] === l.id && NODES[q][2] === l.id && p !== GATE).map(e => [...e]); if (!on || !inside.length) continue;
+      const inside = lanes.filter(([p, q]) => NODES[p][2] === l.id && NODES[q][2] === l.id).map(e => [...e]); if (!on || !inside.length) continue;
       const keys = inside.map(e => e.join(' ')), worn = inside.filter(e => pave.has([...e].sort().join(' '))).map(e => e.join(' ')); road(segs(keys), 50, skin.worn[2], .34); road(segs(keys), 30, sand[1], .75); if (worn.length) { road(segs(worn), 58, sand[1], .9); road(segs(worn), 42, sand[0]); }
       if (worn.length) for (const e of worn) { const [p, q] = e.split(' ').map(k => NODES[k]), L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let i = 0; i < L / 15; i++) { const u = rnd(i + p[0]), s = i % 2 ? 1 : -1, d = 16 + rnd(i + q[0]) * 7, nx = -(q[1] - p[1]) / L, ny = (q[0] - p[0]) / L; g.fillStyle = i % 3 ? sand[2] : '#fff6df'; g.beginPath(); g.ellipse(p[0] + (q[0] - p[0]) * u + nx * d * s, p[1] + (q[1] - p[1]) * u + ny * d * s * .7, 4.5, 3, 0, 0, TAU); g.fill(); } }
       if (l.id === 'mid') { Land.patch(g, FIRE.x, FIRE.y + 4, 176, 92, sand[1], 300); Land.patch(g, FIRE.x, FIRE.y, 156, 80, sand[0], 300); Land.patch(g, FIRE.x - 8, FIRE.y - 6, 104, 52, mix(sand[0], '#ffffff', .35), 340); for (let i = 0; i < 46; i++) { const u = rnd(i) * TAU, d = .35 + rnd(i + 60) * .7; g.fillStyle = i % 3 ? sand[2] : '#f6e8c4'; g.fillRect(FIRE.x + Math.cos(u) * d * 138, FIRE.y + Math.sin(u) * d * 72, 4 + rnd(i) * 4, 3); } }

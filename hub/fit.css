@@ -5,7 +5,7 @@
 #sheet .ask{flex-wrap:wrap;gap:9px 12px}#sheet .ask p{flex:1 1 210px;min-width:0}#sheet .ask>:is(.btn,button){flex:1 1 auto}
 #wonder .act{margin-top:10px}
 /* Мало плиток: стоят посередине, а не жмутся влево */
-.films{grid-template-columns:repeat(auto-fit,minmax(118px,160px));justify-content:center}.sky{grid-template-columns:repeat(auto-fit,minmax(118px,150px));justify-content:center}
+.sky{grid-template-columns:repeat(auto-fit,minmax(118px,150px));justify-content:center}
 /* Ярлычок главы стоит над кнопкой, а не под её краем */
 #chap{top:-31px}
 #warn{text-wrap:balance}
@@ -16,7 +16,6 @@
   .yard{padding-inline:1px}.from{gap:1px}#sheet .from button{min-width:44px}
   .gates{padding-inline:4px}.gates>div{gap:3px}#sheet .gates button{padding-inline:0}.gates b{font-size:14px;letter-spacing:-.3px}.gates img{width:46px;height:46px}
   .big1 img{width:88px;height:100px}
-  .films{grid-template-columns:repeat(2,minmax(0,1fr))}
   #sheet .treat .go{font-size:19px;gap:6px;padding-inline:12px}.treat .go img{width:30px;height:30px}
 }
 @media(max-height:480px) and (orientation:landscape){

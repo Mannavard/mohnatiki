@@ -36,7 +36,7 @@ module.exports = {
     Y.visit(s, T0 - DAY, date(-1), []); assert(!P.rested(s), 'вчера по часам не новый день'); visit(s, 1); assert(P.rested(s)); R.shelf(s); assert.equal(new Set(s.town.built.map(x => x.plot)).size, 4);
   },
   'советчик: ставит рядом с другом, а перестановка никого не ссорит зря'() {
-    const s = world(1, { box: 0 }); s.town.built.push({ b: 'samovar', plot: 1, at: 1 }); assert.equal(P.best(s, 'yarn'), P.best(s, 'yarn', R.free(s).map(p => p.id))); assert(P.near(0).includes(P.best(s, 'yarn'))); const m = world(1, { box: 0, teapot: 1, boot: 2 }), b = P.bestMove(m); assert(b); P.move(m, b.b, b.plot); P.tick(m, T0); assert(m.town.built.filter(x => x.pal).length >= 2);
+    const s = world(1, { box: 0 }); s.samovar = { lv: 10 }; s.town.built.push({ b: 'samovar', plot: 1, at: 1 }); assert.equal(P.best(s, 'yarn'), P.best(s, 'yarn', R.free(s).map(p => p.id))); assert(P.near(0).includes(P.best(s, 'yarn'))); const m = world(1, { box: 0, teapot: 1, boot: 2 }), b = P.bestMove(m); assert(b); P.move(m, b.b, b.plot); P.tick(m, T0); assert(m.town.built.filter(x => x.pal).length >= 2);
   },
   'дружба меняет пользу: вдвое у конторы, стройка посчитана той же мерой'() {
     const run = near => { const s = world(1, { box: 5, jar: 0, clock: near ? 1 : 6 }); P.tick(s, T0); s.socks = 9999; R.start(s, 3, 'yarn', T0); W.meet(s, '0000'); W.meet(s, '0000'); R.tick(s, T0); return s.town.site.done / s.town.site.need; }; assert(Math.abs(run(true) / run(false) - 2) < 1e-6);
