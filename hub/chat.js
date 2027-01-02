@@ -8,7 +8,7 @@ const Chat = (() => {
     beast: ['', 'Ужасий', '#0f766a'], moth: ['', 'Великая Моль', '#7a4a9c'], draft: ['', 'Сквозняк', '#2c6d8f'], hill: ['', 'Голодный Холм', '#4b6f1e'], slick: ['', 'Гладкие', '#8a4b2c'], cloud: ['', 'Туман', '#56608f'],
   }, pics = {};
   const pic = (key, src) => pics[key] ||= Object.assign(new Image(), { src: src() }), isKey = w => /^\d{4}$/.test(w), E = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
-  const color = who => NAME[who]?.[2] || (isKey(who) ? ['#c2255f', '#1668ad', '#a85400'][+who[2]] || '#7a5200' : '#7a5200');
+  const color = who => NAME[who]?.[2] || (isKey(who) ? ['#c2255f', '#1668ad', '#a85400'][+who[0]] || '#7a5200' : '#7a5200');
   function title(row) { const n = NAME[row.who]; return row.name ?? (n ? n[+!row.human] || n[1] : who2(row.who)); }
   const who2 = who => who.startsWith('house:') ? TOWN.build(who.slice(6)).name : isKey(who) && typeof Talk !== 'undefined' ? 'Сосед' : '';
   // Лицо по пояс. t: время, talk: рот открыт, red: тревога
@@ -36,7 +36,7 @@ const Chat = (() => {
     function tap() { if (!now) return false; now.typing ? full() : now.row.pick || end(0); return true; }
     function shut() { if (!now) return; clearInterval(timer); clearTimeout(auto); cancelAnimationFrame(raf); const ok = now.free && now.ok; now = null; P.el.hidden = true; if (ok) ok(-1); }
     function open(row, free) { return new Promise(ok => {
-      shut(); now = { row, free, typing: true, ok }; P.nav.replaceChildren(); P.name(row); P.kind(row, 'typing'); P.el.hidden = false; show(0); P.sr.textContent = `${title(row)}: ${row.text}`; let n = 0; if (calm()) full(); else timer = setInterval(() => { if (++n >= row.text.length) full(); else show(n); }, ms);
+      shut(); CrashArt.load(); /* лица героев: без этого после обычного входа панель говорила без лица */ now = { row, free, typing: true, ok }; P.nav.replaceChildren(); P.name(row); P.kind(row, 'typing'); P.el.hidden = false; show(0); P.sr.textContent = `${title(row)}: ${row.text}`; let n = 0; if (calm()) full(); else timer = setInterval(() => { if (++n >= row.text.length) full(); else show(n); }, ms);
       const t0 = performance.now() - C.t * 1000; (function frame() { if (!now) return; C.t = (performance.now() - t0) / 1000; if (!row.bare) face(P.port, row, { t: C.t, talk: now.typing && Math.sin(C.t * 16) > 0, calm: calm(), red: C.red }); raf = requestAnimationFrame(frame); })();
     }); }
     function say(row) { return open(row, false); }

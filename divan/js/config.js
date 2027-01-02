@@ -3,7 +3,8 @@ const CFG = {
   G: 24, DIVE: 3.4,            // гравитация и во сколько раз тяжелее диван в режиме ПЛЮХ
   DRAG: 0.085,                 // сопротивление воздуха
   VX_MAX: 125, VY_MAX: 92,
-  START_Y: 9, HOME: 8000, HOME_STEP: 4000,
+  START_Y: 9, HOME: 8000,      // HOME: самая длинная дорога, по ней считают боты
+  LAND: 1600,                  // столько метров тянется одна земля, потом другая
   PULL_MIN: 0.12, ANG_MIN: 8, ANG_MAX: 80,
   CHUNK: 46,
   // Помощь города (World.perks): без домов ничего из этого не случается
@@ -51,32 +52,26 @@ const OBJ = {
   cheese:  { icon: '🧀', size: 11, r: 8.5, air: true, word: ['СЫРНЫЙ ЛИФТ!', 'НИКУДА!', 'ЭТАЖ: ДА!'] },
   ufo:     { icon: '🛸', size: 16, r: 10,  air: true, word: ['ВНУЧОК!', 'ПОКУШАЙ!', 'ШАПКУ НАДЕНЬ!'] },
 };
-// Комнаты квартиры. w: веса предметов на полу; ufo/cheese: шанс на участок.
+// Земли, над которыми летим. sky: верх, середина, у горизонта. grass: свет, основной, тень. hill: дальний лес, trees: [порода из hub/land.js, шерсть]. w: что стоит на земле, ufo и cheese: шанс на участок
 const ROOMS = [
-  { name: 'Прихожая', wall: '#a6d9cd', tone: '#99cfc2', trim: '#fffaf0', floor: '#b9a4dc', knot: '#d8c8f0', deep: '#a48fcb', w: { slipper: 5, banana: 4, bath: 1, trumpet: 1, cactus: 1 }, ufo: .10, cheese: .10 },
-  { name: 'Кухня',    wall: '#f3d596', tone: '#ecca83', trim: '#fff8e6', floor: '#86bab5', knot: '#f0e4bd', deep: '#6ea39e', w: { volcano: 4, banana: 4, slipper: 1, bath: 1, cactus: 2 }, ufo: .06, cheese: .30 },
-  { name: 'Ванная',   wall: '#b3dbef', tone: '#a4d0e7', trim: '#ffffff', floor: '#93a9d8', knot: '#dbe8f8', deep: '#7b92c4', w: { bath: 6, banana: 2, slipper: 2, cactus: 2 }, ufo: .10, cheese: .10 },
-  { name: 'Спальня',  wall: '#efbfce', tone: '#e7b1c2', trim: '#fff4f7', floor: '#a98fc6', knot: '#ecd6ea', deep: '#9179af', w: { trumpet: 5, slipper: 3, bath: 1, cactus: 2 }, ufo: .12, cheese: .12 },
-  { name: 'Балкон',   wall: '#c5dfa8', tone: '#b8d599', trim: '#fbf8e2', floor: '#c79d7e', knot: '#f0ddb8', deep: '#ad8364', w: { cactus: 4, volcano: 2, trumpet: 2, banana: 3, bath: 1 }, ufo: .30, cheese: .08 },
+  { name: 'Берег',         sky: ['#5b3fa6', '#d874b4', '#ffd3a0'], grass: ['#a8dd7c', '#68bd6c', '#35886a'], hill: 'pine',  trees: [[0, 'pine'], [1, 'moss'], [0, 'moss'], [3, 'rose']], w: { slipper: 5, banana: 4, bath: 1, trumpet: 1, cactus: 1 }, ufo: .10, cheese: .10 },
+  { name: 'Рыжий лес',     sky: ['#6a3a96', '#e4728f', '#ffd694'], grass: ['#ecd483', '#cda552', '#8d6a3e'], hill: 'amber', trees: [[0, 'amber'], [1, 'amber'], [1, 'moss'], [3, 'amber']], w: { volcano: 4, banana: 4, slipper: 1, bath: 1, cactus: 2 }, ufo: .06, cheese: .30 },
+  { name: 'Розовый лес',   sky: ['#3d44a4', '#a070d2', '#ffc0cf'], grass: ['#a5dcb8', '#5db096', '#357a74'], hill: 'rose',  trees: [[0, 'rose'], [1, 'rose'], [2, 'moss'], [3, 'rose']], w: { bath: 6, banana: 2, slipper: 2, cactus: 2 }, ufo: .10, cheese: .10 },
+  { name: 'Сиреневый лес', sky: ['#2f3583', '#7f63cc', '#f8b4d6'], grass: ['#d3c6f6', '#a58fdc', '#6d5bac'], hill: 'dusk',  trees: [[0, 'dusk'], [1, 'dusk'], [1, 'rose'], [3, 'pine']], w: { trumpet: 5, slipper: 3, bath: 1, cactus: 2 }, ufo: .12, cheese: .12 },
+  { name: 'Синий берег',   sky: ['#232f72', '#4a78c0', '#ffc2a6'], grass: ['#93d9d0', '#489fa8', '#296377'], hill: 'pine',  trees: [[0, 'pine'], [2, 'pine'], [0, 'dusk'], [3, 'amber']], w: { cactus: 4, volcano: 2, trumpet: 2, banana: 3, bath: 1 }, ufo: .30, cheese: .08 },
 ];
 // s и i: задание картинкой и парой слов на старте. t: полностью, для итога и чтения с экрана
 const QUESTS = [
-  { k: 'dist', n: 300, s: '300 м', i: '🏡', t: 'Улети на 300 м', pay: 30 },
+  { k: 'dist', n: 300, s: '300 м', i: '🎯', t: 'Улети на 300 м', pay: 30 },
   { k: 'banana', n: 2, s: '×2', i: '🍌', t: 'Поскользнись на 2 бананах за полёт', pay: 40 },
   { k: 'found', n: 2, s: '×2', i: 'mon', t: 'Подбери 2 мохнатиков за полёт', pay: 50 },
   { k: 'slam', n: 3, s: '3 плюха', i: '🎯', t: 'Сделай 3 точных ПЛЮХА за полёт', pay: 60 },
   { k: 'high', n: 120, s: '120 м вверх', i: '🎯', t: 'Поднимись на 120 м', pay: 70 },
   { k: 'ufo', n: 2, s: '×2', i: '🛸', t: 'Навести 2 инопланетных бабушек', pay: 90 },
-  { k: 'combo', n: 5, s: 'Комбо ×5', i: '🔥', t: 'Комбо ×5, не касаясь пола', pay: 110 },
+  { k: 'combo', n: 5, s: 'Комбо ×5', i: '🔥', t: 'Комбо ×5, не касаясь земли', pay: 110 },
   { k: 'socks', n: 80, s: '80', i: '🧦', t: 'Собери 80 носков за полёт', pay: 130 },
   { k: 'volcano', n: 3, s: '×3', i: '🌋', t: 'Наступи в 3 вулкана жижи', pay: 150 },
-  { k: 'high', n: 260, s: '260 м вверх', i: '🎯', t: 'Долети до космоса: 260 м', pay: 200 },
-  { k: 'combo', n: 9, s: 'Комбо ×9', i: '🔥', t: 'Комбо ×9, не касаясь пола', pay: 260 },
-  { k: 'dist', n: 3000, s: '3000 м', i: '🏡', t: 'Улети на 3000 м', pay: 400 },
+  { k: 'high', n: 260, s: '260 м вверх', i: '🎯', t: 'Поднимись к звёздам: 260 м', pay: 200 },
+  { k: 'combo', n: 9, s: 'Комбо ×9', i: '🔥', t: 'Комбо ×9, не касаясь земли', pay: 260 },
+  { k: 'dist', n: 3000, s: '3000 м', i: '🎯', t: 'Улети на 3000 м', pay: 400 },
 ];
-const NEWS = {
-  short: ['Диван устал ещё до старта', 'Учёные: диван всё же был мебелью', 'Полёт отменён из-за полёта', 'Диван вышел за хлебом и передумал'],
-  mid: ['Диван замечен над супом', 'Соседи снизу подали жалобу наверх', 'Кот отказался комментировать диван', 'Пылесос признал поражение'],
-  long: ['Диван объявлен погодным явлением', 'Инопланетные бабушки связали дивану шапку', 'Физику временно закрыли на обед', 'Диван получил права категории «Ы»'],
-};
-const UNITS = [[1.9, ['диван', 'дивана', 'диванов']], [.25, ['батон', 'батона', 'батонов']], [.3, ['тапок', 'тапка', 'тапок']], [.17, ['сосиска', 'сосиски', 'сосисок']], [1.1, ['ковёр', 'ковра', 'ковров']]];

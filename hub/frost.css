@@ -1,0 +1,3 @@
+/* Криокамера крупно: стекло в раме. Рисует frost.js */
+.ice{position:absolute;inset:0;display:grid;box-sizing:border-box;place-items:center;align-content:center;gap:18px;background:#0e1030d9;z-index:1}.ice canvas{width:min(80vw,46vh,360px);aspect-ratio:1;border-radius:72px 72px 48px 48px;border:14px solid #7d90a4;outline:5px solid #26364a;box-shadow:0 0 70px #7fe3ff88,inset 0 0 0 4px #1b2434;cursor:pointer;touch-action:none}.ice p{margin:0;color:#fff;font:900 26px Bitter,Georgia,serif}
+.ice.warm canvas{border-color:#e9c46a;box-shadow:0 0 90px #ffd98acc;transition:border-color .4s,box-shadow .4s}

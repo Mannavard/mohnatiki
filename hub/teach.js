@@ -15,7 +15,7 @@ const Teach = (() => {
   // Место на карте, но только если оно сейчас на экране и не под кнопками
   const seen = (v, [x, y, w, h]) => { const k = v.on.keep(); return x > 0 && y > k.top && x + w < v.w && y + h < v.h - k.floor ? [x, y, w, h] : null; };
   function scenes(c) {
-    const { db, view } = c, s = db.s;
+    const { db, view } = c, s = db.s; if (LightsView.on) return LightsView.scenes(); if (view.ferry) return [];
     if (view.place) { const t = c.place(); return [t && tap('city.pals', () => t.go ? $('place').querySelector('.go') : [view.sx(t.x) - 30, view.sy(t.y) - 30, 60, 60], { tag: t.go ? 'go' : 'spot', wait: .8 })]; }
     if (!$('veil').hidden) {
       if (sheet('[data-doswap]:not(:disabled)')) return [tap('city.ears', () => sheet('[data-doswap]'), { tag: 'go', wait: 1.6 })]; if (sheet('[data-ears]') && WonderView.can(s)) return [tap('city.ears', () => sheet('[data-ears]'), { tag: 'in', wait: .8 })];

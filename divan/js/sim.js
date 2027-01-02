@@ -33,8 +33,9 @@ function launchVel(st, angleDeg, power) {
 
 class Flight {
   // perks: чем помогает город, { boot, washer, samovar }: true дом стоит, 2 ещё и дружит. Каждый срабатывает за полёт один раз, баня с другом два
-  constructor({ team, up, home, seed, known, perks = {} }) {
-    this.st = stats(team, up); this.home = home; this.known = known; this.rand = rng(seed);
+  // goal: сколько метров до огонька, там полёт кончается удачей. land: над какой землёй начинаем. sure: самый первый полёт, диван толкают, пока не долетит
+  constructor({ team, up, home, goal = 0, land = 0, sure = false, seed, known, perks = {} }) {
+    this.st = stats(team, up); this.home = goal || home; this.goal = goal; this.land = land; this.sure = sure; this.known = known; this.rand = rng(seed);
     this.x = 0; this.y = CFG.START_Y; this.vx = this.vy = 0; this.t = 0;
     this.kasha = this.st.kasha; this.paws = this.st.paws; this.boots = this.st.boots;
     this.dive = false; this.combo = 0; this.done = false; this.won = false;
@@ -45,7 +46,7 @@ class Flight {
     this.s = { dist: 0, high: 0, socks: 0, combo: 0, slam: 0, found: 0, boosts: 0, kicks: 0, pushes: 0, picked: 0 };
     this.fill();
   }
-  room(x = this.x) { return clamp(Math.floor(x / (this.home / ROOMS.length)), 0, ROOMS.length - 1); }
+  room(x = this.x) { if (this.goal) return (this.land + Math.floor(Math.max(0, x) / CFG.LAND)) % ROOMS.length; return clamp(Math.floor(x / (this.home / ROOMS.length)), 0, ROOMS.length - 1); }
   emit(t, o = {}) { this.ev.push({ t, x: this.x, y: this.y, ...o }); }
   launch(angle, power) { [this.vx, this.vy] = launchVel(this.st, angle, power); this.emit('launch', { power });
     if (this.push) { const v = Math.hypot(this.vx, this.vy) || 1, k = 1 + CFG.PUSH * clamp(power, 0, 1) / v; this.vx *= k; this.vy *= k; } // толкнул Ужасий
@@ -54,7 +55,7 @@ class Flight {
   // ---- мир достраивается впереди дивана ----
   fill() {
     const R = this.rand, pickW = w => { let s = 0, r; for (const k in w) s += w[k]; r = R() * s; for (const k in w) if ((r -= w[k]) < 0) return k; };
-    while (this.genX < this.x + 420 && this.genX < this.home - 40) {
+    while (this.genX < this.x + 420 && this.genX < this.home - (this.goal ? 85 : 40)) {
       const x = this.genX, room = ROOMS[this.room(x)], easy = x < 400;
       if (R() < .62) { let k = pickW(room.w); if (easy && k === 'cactus') k = 'banana'; this.objs.push({ k, x: x + R() * 22, y: 0 }); }
       if (R() < room.cheese) this.objs.push({ k: 'cheese', x: x + 20 + R() * 20, y: 16 + R() * 26, air: true });
@@ -64,7 +65,7 @@ class Flight {
         for (let i = 0; i < n; i++) this.socks.push({ x: x + i * 5, y: Math.max(4, y + Math.sin(i / (n - 1) * Math.PI) * a) });
       }
       if (R() < .3) { const y = 95 + R() * 190; for (let i = 0; i < 9; i++) this.socks.push({ x: x + i % 3 * 5, y: y + Math.floor(i / 3) * 5 }); }
-      if (++this.sinceStray > 2 && R() < .34) {
+      if (++this.sinceStray > 2 && R() < .34 && !this.sure) {
         this.sinceStray = 0; let m, tries = 0;
         do m = [0, 0, 0, 0].map(() => Math.floor(R() * 3)); while (this.known.has(m.join('')) && ++tries < 3);
         this.strays.push({ m, x: x + R() * 30, y: 10 + R() * 38 });
@@ -162,7 +163,7 @@ class Flight {
       else if (this.vy < -7) { this.emit('bump', { v: -this.vy }); this.vy *= -st.bounce * (this.dive ? .75 : 1) * (this.needles ? .35 : 1); this.needles = false; this.vx *= this.slick > 0 ? .98 : st.keep; this.combo = 0; }
       else if (this.vy <= 0) { this.vy = 0; this.combo = 0; if (!(this.slick > 0)) this.vx -= Math.min(this.vx, (16 - 60 * (st.keep - .62)) * DT); }
       if (this.vy === 0 && this.vx < 2.5) {
-        if (this.paws > 0) { this.paws--; this.s.pushes++; this.ride('paws', 1.4); this.emit('paws'); }
+        if (this.paws > 0 || this.sure) { if (!this.sure) this.paws--; this.s.pushes++; this.ride('paws', 1.4); this.emit('paws'); }
         else if (this.steam) { const t = CFG.STEAM.t * this.steam; this.steam = 0; this.y = .5; this.ride('samovar', t); this.emit('steam'); }
         else this.done = true;
       }

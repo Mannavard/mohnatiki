@@ -11,11 +11,12 @@ const MODES = [ // visits заходов в день, за день flights по
   { name: 'раз в день, одни мини-игры', visits: 1, flights: 0, trips: 0, rounds: 2, share: 1, skill: .2 } ]; // жителей почти нет, прокачивать нечего
 const KINDS = [{ kind: 'голый', help: false, gifts: false, reels: false }, { kind: 'без роликов', help: true, gifts: true, reels: false }, { kind: 'с роликами', help: true, gifts: true, reels: true }];
 
-function fly(up, team, seed, skill, known, perks) { // тот же бот, что в divan/tools/balance.js
-  const f = new Flight({ team, up, home: CFG.HOME, seed, known, perks }), r = rng(seed + 9); f.launch(30 + r() * 20, .85 + r() * .15); let next = 0;
+const L = require('../lights.js');
+function fly(up, team, seed, skill, known, perks, s) { // тот же бот, что в divan/tools/balance.js. s: мир, тогда летим к огоньку, как в игре, и записываем, что вышло
+  const list = s ? L.fill(s) : [], l = list[seed % list.length], f = new Flight({ team, up, home: CFG.HOME, seed, known, perks, ...(l && { goal: l.left, land: l.land, sure: L.sure(s) }) }), r = rng(seed + 9); f.launch(30 + r() * 20, .85 + r() * .15); let next = 0;
   while (!f.done && f.t < 600) { if (f.t >= next) { next = f.t + .1; f.dive = false;
     if (r() < skill && f.vy < 5) { const g = CFG.G * CFG.DIVE, t = (f.vy + Math.sqrt(f.vy ** 2 + 2 * g * f.y)) / g, x = f.x + f.vx * t; f.dive = f.objs.some(o => !o.used && !OBJ[o.k].air && !OBJ[o.k].bad && Math.abs(o.x - x) < OBJ[o.k].r * .7); }
-    if (f.kasha && f.vy < 0 && f.y < 8 && r() < .5 * skill + .05) f.boost(); } f.step(); f.ev.length = 0; } return f;
+    if (f.kasha && f.vy < 0 && f.y < 8 && r() < .5 * skill + .05) f.boost(); } f.step(); f.ev.length = 0; } if (l) { if (f.won) { f.s.pay += L.pay(l); L.win(s, l.id); L.meet(s); } else L.miss(s, l.id, f.s.dist); } return f;
 }
 const neighbour = met => { const k = Object.keys(met).sort((a, b) => met[b] - met[a])[0]; return k ? { m: [...k].map(Number), l: guestLevel(met[k]) } : null; };
 function play({ visits, flights, trips, rounds, share, skill, seed, help, gifts, reels, stop }) { // stop: закончить, как только город готов
@@ -39,7 +40,7 @@ function play({ visits, flights, trips, rounds, share, skill, seed, help, gifts,
     for (let v = 0; v < visits; v++) { now = d * DAY + (9 + v * 12 / visits) * HOUR; B.see(s, date); build(now); daily(now); const part = k => Math.round(k * (v + 1) / visits) - Math.round(k * v / visits);
       const sofas = part(flights) + (U.open(s, 'orkestr') ? 0 : part(rounds)) + (U.open(s, 'pohod') || v >= trips ? 0 : 1); // игры или похода ещё нет: вместо них летаем
       if (U.open(s, 'divan')) for (let k = sofas; k-- && eat(now);) {
-        const f = fly(up, { heroes: xp.map(x => heroLevel(x).l), guest: null, guest2: W.perk(s, 'yarn') ? neighbour(met) : null }, seed * 1000 + n++, skill, new Set(s.residents.map(q => q.k)), { boot: W.perk(s, 'boot'), washer: W.perk(s, 'washer'), samovar: W.perk(s, 'samovar') }); W.count(s, 'flights', 1, date); { const d = s.games.divan ??= {}; d.flights = (d.flights || 0) + 1; if (U.open(s, 'shop')) d.up = { bot: 1 }; } pay('flight', f.s.pay); heroXP(f.s).forEach((x, i) => xp[i] += x); f.found.forEach(m => { W.meet(s, m); const k = m.join(''); met[k] = (met[k] || 0) + 1; }); now += 9e4; build(now);
+        const f = fly(up, { heroes: xp.map(x => heroLevel(x).l), guest: null, guest2: W.perk(s, 'yarn') ? neighbour(met) : null }, seed * 1000 + n++, skill, new Set(s.residents.map(q => q.k)), { boot: W.perk(s, 'boot'), washer: W.perk(s, 'washer'), samovar: W.perk(s, 'samovar') }, s); W.count(s, 'flights', 1, date); { const d = s.games.divan ??= {}; d.flights = (d.flights || 0) + 1; if (U.open(s, 'shop')) d.up = { bot: 1 }; } pay('flight', f.s.pay); heroXP(f.s).forEach((x, i) => xp[i] += x); f.found.forEach(m => { W.meet(s, m); const k = m.join(''); met[k] = (met[k] || 0) + 1; }); now += 9e4; build(now);
         for (;;) { const u = UPS.filter(u => up[u.id] < UP_MAX).sort((a, b) => upCost(a, up[a.id]) - upCost(b, up[b.id]))[0]; if (!u || upCost(u, up[u.id]) > sofa) break; sofa -= upCost(u, up[u.id]); up[u.id]++; } }
       if (U.open(s, 'orkestr')) for (let k = part(rounds); k-- && eat(now);) { const bell = P.toBell(db, 'orkestr') === 0 ? P.BELL_MUL : 1, q = orkestr({ song: SONGS[1], seed: seed * 100 + n, jitter: .1 - skill * .08, skip: .3 - skill * .3, levels: xp.map(x => heroLevel(x).l) }), own = q.socks * bell; P.shelf(db, 'orkestr').rounds++; W.count(s, 'games', 1, date); pay('round', own + P.fans(s, own)); q.xp.forEach((x, i) => xp[i] += x); now += 9e4; }
       if (v < trips && U.open(s, 'pohod') && eat(now)) { now += 8 * 60000; got(W.perk(s, 'lamp') ? 84 : 28, 'play'); W.count(s, 'trips', 1, date); for (let i = 0; i < (W.perk(s, 'box') ? 8 : 7); i++) W.meet(s, [0, 0, 0, 0].map(() => r() * 3 | 0)); } // на пути 4 лёгких узла, доходит чуть больше половины отряда

@@ -3,26 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Диван летит домой</title>
-<meta name="claude:search" content="Абсурдная аркада на дальность полёта: диван с мохнатыми зверьками запускают из рогатки через огромную бабушкину квартиру. Игрок тянет рогатку, точно плюхается на бананы, ванны и вулканы жижи, собирает носки, прокачивает диван и подбирает мохнатиков. Похоже на Learn to Fly и Burrito Bison.">
+<title>Полёт к огоньку</title>
+<meta name="claude:search" content="Полёт дивана к криокамере: игрок тянет рогатку, точно плюхается на бананы, ванны и вулканы жижи, собирает носки и летит к огоньку, где спит человек. Долетел: стёр иней, разбудил, привёз домой.">
 <link rel="stylesheet" href="../style/look.css">
 <link rel="stylesheet" href="../style/kit.css">
 <link rel="stylesheet" href="../world/energy.css">
+<link rel="stylesheet" href="../hub/chat.css">
+<link rel="stylesheet" href="../hub/frost.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-mode="home">
 <canvas id="cv" aria-label="Игровое поле. Стрелки меняют прицел, пробел запускает диван."></canvas>
 <a id="tohub" class="btn back" href="../index.html" aria-label="В город"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></a>
 <header id="hud" class="roped">
-  <div id="dist"><b id="m">0</b><span>м</span></div>
-  <div id="way" aria-hidden="true"><i id="fill"></i><i id="best"></i></div>
+  <div id="dist"><b id="m">0</b><span>метров до огонька</span></div>
+  <div id="way" aria-hidden="true"><i id="fill"></i><i id="pod"></i></div>
   <div id="socks" data-sock><img id="sockimg" alt="Носки"><b id="sk">0</b></div>
   <button id="again" class="sh-again" type="button" aria-label="Как играть: показать ещё раз"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9Q7 4 12 4Q17 4 17 9Q17 12 12 14M12 20V20.1"/></svg></button>
   <button id="mute" class="chip" type="button" aria-label="Звук"></button>
 </header>
 <div id="fxbar" hidden><b id="fxname"></b><span><i id="fxfill"></i></span></div>
 <section id="home">
-  <h1 class="sr">Диван летит домой</h1>
+  <h1 class="sr">Полёт к огоньку</h1>
+  <button id="toward" type="button"></button>
   <div id="top"><button id="meal" type="button" hidden></button><p id="quest"></p></div>
   <p id="help" hidden></p>
   <p class="sr">Оттяни диван назад и отпусти</p>
@@ -50,7 +53,22 @@
 <script src="js/icons.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/art.js"></script>
+<script src="../hub/config.js"></script>
+<script src="../hub/monster-config.js"></script>
+<script src="../hub/slick-config.js"></script>
+<script src="../hub/isles.js"></script>
+<script src="../hub/land.js"></script>
+<script src="../hub/planet.js"></script>
+<script src="../hub/ground.js"></script>
+<script src="../hub/crash-art.js"></script>
+<script src="../hub/people.js"></script>
+<script src="../hub/space.js"></script>
+<script src="../hub/frost.js"></script>
+<script src="../hub/chat.js"></script>
+<script src="../hub/lights.js"></script>
+<script src="js/land.js"></script>
 <script src="js/render.js"></script>
+<script src="js/wake.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>
 </body>
