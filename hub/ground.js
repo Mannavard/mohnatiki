@@ -95,9 +95,11 @@ const Ground = (() => {
   }
   // Остров сверху под углом: земля ложится, деревья стоят. base: холст от paint(..., false) в масштабе s
   function tilt(g, base, x, y, k, f, skin) { g.drawImage(base, x, y, W * k, H * k * f); for (const [p] of wood()) Land.plant(g, [x + p[0] * k, y + p[1] * k * f, p[2] * k * 1.5, p[3], p[4], p[5]], 1, skin); }
+  // То же одной картинкой для полёта: 200 деревьев за кадр телефону тяжело. Края моря растворены, иначе видна прямоугольная заплатка. up: запас над землёй под макушки
+  function aerial(skin, k = .6, f = .5) { const up = 130 * k, c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k * f + up); const g = c.getContext('2d'), base = paint([], k * .75, undefined, skin, undefined, false); g.drawImage(base, 0, up, W * k, H * k * f); g.globalCompositeOperation = 'destination-in'; for (const [x1, y1, a, b] of [[c.width, 0, .07, 0], [0, c.height, (up + 46 * k) / c.height, up / c.height]]) { const q = g.createLinearGradient(0, 0, x1, y1); for (const [p, v] of [[0, 0], [b, 0], [a, 1], [.93, 1], [1, 0]]) q.addColorStop(p, `rgba(0,0,0,${v})`); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); } g.globalCompositeOperation = 'source-over'; for (const [p] of wood()) Land.plant(g, [p[0] * k, up + p[1] * k * f, p[2] * k * 1.5, p[3], p[4], p[5]], 1, skin); return { canvas: c, k, up }; }
   // Край того, что видно: туман вместо пустоты. Едет вместе с краем карты, поэтому рисуется каждый кадр, а не в холст
   function hem(g, skin, [y0, y1]) { const D = 110, T = skin.fog; for (const [y, d] of [[y0, 1], [y1, -1]]) { if (d > 0 && y <= 0 || d < 0 && y >= H) continue; const q = g.createLinearGradient(0, y, 0, y + d * D); q.addColorStop(0, T); q.addColorStop(1, T + '00'); g.fillStyle = q; g.fillRect(0, d > 0 ? y : y - D, W, D); } }
   // Шерстяной предмет стоит на карте сам: за ним можно пройти
   function wool(g, p, k, skin) { const [kind, pal, s] = WOOL[p.kind]; for (const q of [0, 1]) Land.plant(g, [0, 0, k * s, kind, pal, p.plot % 3], q, skin); }
-  return { paint, hem, props, tidy, tilt, wood, wool, WOOL, BLOB, DEEP };
+  return { paint, hem, props, tidy, tilt, aerial, wood, wool, WOOL, BLOB, DEEP };
 })();

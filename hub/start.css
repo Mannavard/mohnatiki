@@ -1,7 +1,7 @@
 /* Начало игры. Формы ровные, пушистое только живое. Панель разговоров лежит в chat.css */
 #start,#start *{box-sizing:border-box}
 #start{position:fixed;inset:0;z-index:60;overflow:hidden;background:#120d24;color:#33253f;font:500 18px/1.35 Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;outline:0}
-#start [hidden]{display:none!important}#start .sky{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#start [hidden]{display:none!important}#start .sky{position:absolute;inset:0;margin:0;display:block;width:100%;height:100%;touch-action:none}
 #start .top{position:absolute;inset:calc(12px + env(safe-area-inset-top)) 12px auto;display:grid;gap:8px;justify-items:center;pointer-events:none}
 #start .saved,#start .goal{display:flex;align-items:center;gap:8px;background:#fffaf0;border:3px solid #33253f;border-radius:16px;box-shadow:0 4px 0 #33253f40}
 #start .saved{padding:5px 14px 5px 8px;font-size:16px}#start .saved b{font:900 24px/1 Bitter,Georgia,serif;color:#c81e62}#start .saved i{width:26px;height:26px;border-radius:50%;border:3px solid #33253f;background:radial-gradient(circle at 35% 30%,#fff,#7fe3ff 60%,#39a9e0)}
