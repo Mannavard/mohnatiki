@@ -57,7 +57,7 @@ const Battle = (() => {
     const run = t > T.run ? (t - T.run) * 110 : 0, x = B.hero(t) + run, bob = o.calm ? 0 : Math.sin(t * 9) * (run ? 6 : 2.5), up = B.ease(B.at(t, 13.7, 15.4)); g.save(); g.translate(X(x), Y(74 + bob * .4)); g.scale(z, z); g.lineJoin = g.lineCap = 'round'; g.fillStyle = '#33253f3d'; g.beginPath(); g.ellipse(0, 2, 62, 13, 0, 0, TAU); g.fill();
     const hose = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(44, -26); g.quadraticCurveTo(86, -86 + bob * 2, 96, -34); g.lineTo(104, -12); g.stroke(); }; hose(INK, 18); hose('#ffd15c', 10); g.fillStyle = '#e8472b'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.roundRect(84, -14, 42, 14, 6); g.fill(); g.stroke();
     g.beginPath(); g.roundRect(-52, -46 + bob * .3, 102, 38, 19); g.fillStyle = '#ff5a5f'; g.fill(); g.stroke(); g.fillStyle = '#fff'; for (const e of [26, 40]) { g.beginPath(); g.arc(e, -30, 7, 0, TAU); g.fill(); g.lineWidth = 3; g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(e + 2, -29, 3, 0, TAU); g.fill(); g.fillStyle = '#fff'; }
-    g.fillStyle = '#2b2233'; for (const e of [-34, 30]) { g.beginPath(); g.arc(e, -7, 10, 0, TAU); g.fill(); } const s = 1.05; g.save(); g.translate(-10, -34 + bob); g.rotate((run ? .16 : Math.sin(t * 3) * .03 * !o.calm) - up * .1 * (run ? 0 : 1)); g.scale(s, s * (1 + up * .1 * (run ? 0 : 1))); g.drawImage(sprite('1121', 0), -36, -95, 72, 100);
+    g.fillStyle = '#2b2233'; for (const e of [-34, 30]) { g.beginPath(); g.arc(e, -7, 10, 0, TAU); g.fill(); } const s = 1.05; g.save(); g.translate(-10, -34 + bob); g.rotate((run ? .16 : Math.sin(t * 3) * .03 * !o.calm) - up * .1 * (run ? 0 : 1)); g.scale(s, s * (1 + up * .1 * (run ? 0 : 1))); CrashArt.mon(g, World.HEROES[1], { x: 0, y: 0 }); /* Валенок яркий, как везде, а не рядовой его вида */
     g.save(); g.translate(30, -46); g.rotate(-.5 - up * .9 + (o.calm ? 0 : Math.sin(t * 7) * .12)); g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(38, 0); g.stroke(); g.strokeStyle = '#c98a4b'; g.lineWidth = 4; g.stroke(); g.fillStyle = '#fffaf0'; g.strokeStyle = INK; g.lineWidth = 3; g.fill(PLUME); g.stroke(PLUME); g.restore(); // перо вместо меча
     g.restore(); g.restore();
   }
@@ -94,8 +94,11 @@ const Battle = (() => {
   }
 
   // ---- ход ----
-  let said = null;
-  function words(t) { const l = B.line(t); if (l === said) return; said = l; const p = el.querySelector('.say p'); p.className = l ? '' : 'none'; p.innerHTML = l ? `<b>${l[0]}</b>${l[1]}` : ''; }
+  let said = null, drawn = -1;
+  const WHO = { 'Валенок': 'valenok', 'Ужасий': 'beast' };
+  // Лицо у подписи: говорит тот, кого видно. За всех отвечает первый ополченец
+  function face(t) { if (!said || Math.abs(t - drawn) < .05) return; drawn = t; const c = el.querySelector('.say canvas'), who = WHO[said[0]] || crew[0]; Chat.face(c.getContext('2d'), { who, mood: who === 'beast' ? B.face(t).to : undefined }, { t, talk: !o.calm && t < said[3] - .6 && Math.floor(t * 7) % 2 === 0, calm: o.calm }); }
+  function words(t) { const l = B.line(t); if (l === said) return face(t); said = l; drawn = -1; const p = el.querySelector('.say p'); p.className = l ? '' : 'none'; p.innerHTML = l ? `<b>${l[0]}</b>${l[1]}` : ''; el.querySelector('.say canvas').classList.toggle('none', !l); face(t); }
   function loop(now) {
     if (!S.on) return; raf = requestAnimationFrame(loop); const dt = Math.min(.1, (now - was) / 1000); was = now; if (document.hidden) return; const a = S.t, b = a + dt, t0 = performance.now();
     if (b >= T.end) return finish(false); snd.tick(a, b); draw(b); words(b); S.ms.push(performance.now() - t0); slow = dt > .027 ? slow + 1 : Math.max(0, slow - 2); if (slow > 45 && dpr > 1) { slow = 0; dpr = Math.max(1, dpr - .5); size(); } // телефон не тянет: чуть меньше чёткость
@@ -103,11 +106,11 @@ const Battle = (() => {
   function play(opts) {
     if (S.on) return; o = { calm: false, mute: false, ...opts }; S.on = true; S.t = 0; S.ms = []; said = null; slow = 0; crew = o.band.length ? o.band : ['0010']; dpr = Math.min(devicePixelRatio || 1, 2);
     el = document.createElement('section'); el.id = 'battle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Великая щекотка');
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="tools"><button type="button" data-snd></button><button type="button" data-skip>Пропустить</button></div><div class="say" role="status"><p class="none"></p></div>`; document.body.append(el); cv = el.querySelector('canvas'); g = cv.getContext('2d', { alpha: false }); clouds ||= cloud();
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="tools"><button type="button" data-snd></button><button type="button" data-skip>Пропустить</button></div><div class="say" role="status"><div><canvas class="none" width="440" height="440" aria-hidden="true"></canvas><p class="none"></p></div></div>`; CrashArt.load(); document.body.append(el); cv = el.querySelector(':scope > canvas'); g = cv.getContext('2d', { alpha: false }); clouds ||= cloud();
     const mute = () => { const b = el.querySelector('[data-snd]'); b.innerHTML = `<img src="${svgURL(ICON[o.mute ? '🔇' : '🔊'])}" alt="">`; b.setAttribute('aria-label', o.mute ? 'Включить звук' : 'Выключить звук'); }; snd = Sound(!o.mute); mute();
     el.onclick = e => { if (e.target.closest('[data-skip]')) finish(true); else if (e.target.closest('[data-snd]')) { o.mute = !o.mute; snd.set(!o.mute); mute(); o.onMute?.(o.mute); } };
     const G = (a, b, c) => { const q = g.createLinearGradient(0, 0, 0, innerHeight * .7); q.addColorStop(0, a); q.addColorStop(.6, b); q.addColorStop(1, c); return q; }; back = [G('#7f8fc4', '#b7c3e0', '#e6e2f0'), G('#74cdf0', '#bdeaf0', '#fff3cf')];
-    for (const k of new Set([...crew, '1121'])) for (const i of [0, 1, 2]) sprite(k, i); size(); addEventListener('resize', size); document.addEventListener('visibilitychange', hush); addEventListener('keydown', key, true); el.querySelector('[data-skip]').focus({ preventScroll: true }); draw(0); was = performance.now(); raf = requestAnimationFrame(loop);
+    for (const k of new Set(crew)) for (const i of [0, 1, 2]) sprite(k, i); size(); addEventListener('resize', size); document.addEventListener('visibilitychange', hush); addEventListener('keydown', key, true); el.querySelector('[data-skip]').focus({ preventScroll: true }); draw(0); was = performance.now(); raf = requestAnimationFrame(loop);
   }
   const hush = () => { was = performance.now(); snd?.hold(document.hidden); };
   function key(e) { if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(true); } else if (e.code === 'Tab') { e.preventDefault(); const b = [...el.querySelectorAll('button')]; b[(b.indexOf(document.activeElement) + 1) % b.length].focus(); } }

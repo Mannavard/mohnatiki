@@ -10,7 +10,7 @@ const Monster = (() => {
   function shelf(s, id = FIRST) { // чинит битое, лишнего не выдумывает
     if (id === FIRST) { const m = s.monster = isObj(s.monster) ? s.monster : {}; if (!['here', 'friend'].includes(m.st)) m.st = 'none'; if (m.st === 'none') { m.band = []; return m; }
       m.need = int(m.need) || CFG.NEED; m.band = (Array.isArray(m.band) ? m.band : []).filter(isKey).slice(0, m.need); m.shown = m.shown === true; m.told = Math.min(int(m.told), m.band.length); return m; }
-    const all = s.beasts = isObj(s.beasts) ? s.beasts : {}, q = all[id] = isObj(all[id]) ? all[id] : {}, { want } = of(id); if (!['here', 'friend'].includes(q.st)) q.st = 'none'; q.need = int(q.need) || want.n; q.fed = Math.min(int(q.fed), q.need); q.ate = int(q.ate); q.n = int(q.n); q.shown = q.shown === true;
+    const all = s.beasts = isObj(s.beasts) ? s.beasts : {}, q = all[id] = isObj(all[id]) ? all[id] : {}, { want } = of(id); if (!['here', 'friend'].includes(q.st)) q.st = 'none'; q.need = int(q.need) || want.n; q.fed = Math.min(int(q.fed), q.need); q.ate = int(q.ate); if (q.known !== true) delete q.known; q.n = int(q.n); q.shown = q.shown === true;
     if (q.st === 'here' && q.n !== isle(s)) { q.st = 'none'; q.shown = false; } /* улетели: остался голодным, догонит */ return q;
   }
   const is = (s, id, st) => id === FIRST || s.beasts?.[id] ? shelf(s, id).st === st : st === 'none'; // не встреченного в сохранение не пишем
@@ -27,6 +27,10 @@ const Monster = (() => {
   const seen = (s, id = FIRST) => { const m = shelf(s, id); if (m.st !== 'here' || m.shown) return false; m.shown = true; return true; }; // показали на карте
   // Сколько пополнения, о котором ещё не говорили
   function news(s) { const m = shelf(s), n = m.st === 'here' ? m.band.length - m.told : 0; if (n) m.told = m.band.length; return n; }
+  // ---- подход ----
+  // Нашли ли, как к нему подойти. Кого уже кормили с рук или с кем дружат, те давно знакомы. Сытости и сроков подход не меняет: это первое слово в окне
+  const known = (s, id = FIRST) => { const q = shelf(s, id); return q.known === true || q.st === 'friend' || id !== FIRST && q.fed > q.ate; };
+  function greet(s, id, way) { const w = of(id)?.ways.find(w => w[0] === way); if (!w || !w[3] || !here(s, id) || known(s, id)) return false; shelf(s, id).known = true; return true; }
   // ---- угощение ----
   const ship = () => typeof Ship !== 'undefined' ? Ship : require('./ship.js'); // спрашиваем в игре: ship.js грузится позже
   const purse = { socks: s => s.socks, rare: s => ship().space(s).rare, kasha: (s, now, live) => E.on(s) ? E.look(s, now, live).all : Infinity };
@@ -45,6 +49,6 @@ const Monster = (() => {
   const around = s => { const m = near(s); return [...pals(s, isle(s)), ...(m && shelf(s, m.id).shown ? [m] : [])]; }; // кто сейчас стоит на карте
   // Посадить Ужасия, когда он летает с нами. Сколько раз за день пересядет, столько и пересядет
   const seat = (s, id) => { if (W.post(s) === null || !W.POSTS.some(p => p.id === id)) return false; if (s.monster.post !== id) s.monster.post = id; W.count(s, 'seats'); return true; };
-  return { LIST, seat, shelf, here, friend, count, ready, arrive, news, win, isle, near, due, call, dens, seen, ask, give, bite, slow, pals, around };
+  return { LIST, known, greet, seat, shelf, here, friend, count, ready, arrive, news, win, isle, near, due, call, dens, seen, ask, give, bite, slow, pals, around };
 })();
 if (typeof module !== 'undefined') module.exports = Monster;

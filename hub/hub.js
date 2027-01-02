@@ -283,7 +283,7 @@ function moved(n) { if (home2 && home2 !== n) { treats.length = 0; ticked = []; 
 $('rare').onclick = () => { if (!ready) return; const s = db.s, n = Ship.space(s).rare, R = SHIP.RARE, row = (img, t, c) => `<li><img src="${img}" alt=""><span>${t}</span><i class="pay"><img src="${svgURL(Rare.svg)}" alt="">${c}</i></li>`; show(`${head(cap(Rare.count(n)))}<div class="who1"><img src="${svgURL(Rare.svg)}" alt=""><p>${Rare.what}</p></div>${!Ship.bunk(s) ? '' : `<ul class="spend">${row(Pods.cot, 'Раскладушка: ещё одна кровать', R.COT)}${isOpen('scout') ? row(ScoutView.icon(), 'Отряд в туман: что-нибудь найдёт', SCOUT.CFG.PRICE) : ''}${row(YardArt.icon('sci'), `Озарение: деталь ближе на ${span(R.SPARK_MS)}`, R.SPARK)}</ul><div class="acts1"><button type="button" data-ship>К кораблю</button></div>`}`, $('rare')); };
 
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
-const army = () => { hints?.did('city.army'); const s = db.s, fr = Monster.friend(s); show(head(fr ? MONSTER.NAME.who : 'Ополчение') + (fr ? Army.friend(s) : Army.muster(s)), $('army').hidden ? $('slot') : $('army')); };
+const army = () => { hints?.did('city.army'); const s = db.s, fr = Monster.friend(s); if (Monster.here(s) && !Monster.known(s)) return show(Army.greet(s), $('army').hidden ? $('slot') : $('army')); show(head(fr ? MONSTER.NAME.who : 'Ополчение') + (fr ? Army.friend(s) : Army.muster(s)), $('army').hidden ? $('slot') : $('army')); };
 $('army').onclick = army;
 function pokeBeast() { const t = hear(() => beast.tickle(), beast); if (t) town.brief({ who: 'beast', text: t, mood: Monster.friend(db.s) ? 'smile' : 'evil' }); view.poked = beast; const s = db.change(s => { World.count(s, 'pokes'); return s; }), fr = Monster.friend(s); tell(fr ? 'Ужасий хохочет' : 'Ужасий, очень злой', fr ? 'Пузо сдалось первым' : `Одним пальцем не взять. Нужно ополчение`, Army.face(s), 6, army); }
 const findBeast = (up = 1) => view.fly(beast.x, beast.y - 200 * beast.k * up, Math.min(1, innerWidth / 460, (innerHeight - safe().top - safe().bottom) / (560 * beast.k)), 1.2);
@@ -336,6 +336,11 @@ function mobCard(id) { const at = { now: now(), live: passed(), span, divan: isO
 function meetMob() {
   const m = Monster.near(db.s); if (!m || !db.change(s => Monster.seen(s, m.id))) return false; draw(); findMob(m.id); chime(m.id); setTimeout(() => { if (Battle.on || !$('play').hidden || !mobs.get(m.id)) return; view.shout(m.cry, m.x, m.y - mobs.get(m.id).tall - 20); life.party(null, m, TALK.scared); }, 900); tell(...m.meet, MobArt.img(m.id, 'want'), 7, () => mobCard(m.id)); return true;
 }
+// Подойти к местному. Промах ничего не стоит: он смешно отвечает, и можно пробовать дальше. Верный записан сразу, окно меняется само
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-way]'); if (!b || b.disabled) return; const { who: id, way } = b.dataset, root = b.closest('.greet'), ok = db.change(s => Monster.greet(s, id, way)), ms = GreetView.react(root, id, way, ok ? id === 'beast' ? Army.kind : MobArt.img(id, 'kind') : ''); chime(ok ? 'home' : id === 'beast' ? 'puff' : id); if (!ms) return root.querySelector('[data-way]:not(:disabled)')?.focus({ preventScroll: true });
+  draw(); setTimeout(() => { if (!root.isConnected || $('veil').hidden) return; id === 'beast' ? army() : mobCard(id); $('sheet').querySelector('.go,[data-camp]')?.focus({ preventScroll: true }); }, ms);
+});
 // Угостить. Записано сразу, дальше показ. Последняя порция это дружба: праздник на карте и сцена
 function treat(b) {
   const id = b.dataset.give, list = advance(), r = db.change(s => Monster.give(s, id, now(), passed(), +b.dataset.at)); events(list); if (!r) { draw(); return mobCard(id); } hints?.did('city.treat'); hints?.did('city.mob'); chime('eat'); mobs.feed(id); const root = $('sheet').querySelector('.mob1')?.parentNode, el = root?.querySelector('.him'); draw();

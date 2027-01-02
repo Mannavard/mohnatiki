@@ -8,6 +8,14 @@ const lair = (s, now = T0) => { const q = C.shelf(s); if (!q.done.includes('lair
 const meet = (s, id) => { for (const m of NEW) { if (m.id === id) break; (s.beasts ||= {})[m.id] = { st: 'friend', fed: m.want.n, need: m.want.n, n: 1 }; } assert.equal(lair(s), id); Mo.seen(s, id); return s; };
 const feast = (s, id, now = T0) => { let n = 0; for (let r; Mo.here(s, id); n++) { r = Mo.give(s, id, now); assert(r, id + ' порция ' + n); } return n; };
 module.exports = {
+  'подход: у каждого три способа, верный один, промах ничего не пишет, знакомство помнится и после отлёта'() {
+    const view = fs.readFileSync(path.join(__dirname, '../greet-view.js'), 'utf8');
+    for (const m of M.LIST) { assert.equal(m.ways.length, 3, m.id); assert.equal(m.ways.filter(w => w[3]).length, 1, m.id); assert(m.clue.length <= 38, m.clue); for (const [k, name, text] of m.ways) { assert(new RegExp(`\\b${k}: \``).test(view), 'нет картинки ' + k); assert(name.length <= 16 && text.length <= 38, text); } }
+    const s = meet(isle(3), 'moth'), was = JSON.stringify(s); assert(!Mo.known(s, 'moth')); assert(!Mo.greet(s, 'moth', 'net')); assert(!Mo.greet(s, 'moth', 'нет такого')); assert.equal(JSON.stringify(s), was);
+    Mo.shelf(s, 'moth').ate = Mo.shelf(s, 'moth').fed = 12; assert(!Mo.known(s, 'moth'), 'сама отъела от корзин: это ещё не знакомство'); assert(Mo.greet(s, 'moth', 'lamp')); assert(Mo.known(s, 'moth')); assert(!Mo.greet(s, 'moth', 'lamp'), 'второй раз знакомиться не с кем');
+    s.space.n = 4; s.space.worlds.push({ n: 3, name: 'о', built: [], folk: [], friend: true, bumps: 9 }); assert(!Mo.here(s, 'moth')); assert(Mo.known(s, 'moth'), 'догонит знакомая');
+    const old = meet(isle(3), 'moth'); Mo.shelf(old, 'moth').fed = 80; assert(Mo.known(old, 'moth'), 'старое сохранение: уже кормили с рук'); const b = isle(1); b.monster = { st: 'here', need: 100, band: ['0000'], at: 1, shown: true }; assert(!Mo.known(b)); assert(Mo.greet(b, 'beast', 'turn')); assert(Mo.known(b)); assert.equal(Mo.count(b), 1);
+  },
   'местные: таблица цельная, у каждого логово, желание, помощь, сцена и слова'() {
     assert.deepEqual(M.LIST.map(m => m.id), ['beast', 'moth', 'draft', 'hill']); const art = fs.readFileSync(path.join(__dirname, '../mob-art.js'), 'utf8'), wake = fs.readFileSync(path.join(__dirname, '../wake.js'), 'utf8');
     for (const [i, m] of NEW.entries()) {
