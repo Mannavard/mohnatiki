@@ -10,7 +10,7 @@ const Fog = (() => {
   // q: { lv, open: id земель, homes: участки домов и строек, spot, ship, nose, beast, mobs: id, slick: [x, y], all: свободные места на примерке }
   function holes(q) {
     const out = [], add = (id, x, y, rx, ry) => out.push({ id, x, y, rx, ry }), far = q.open.length > 1, mid = far || q.lv >= FULL, at = (id, pre) => { const p = PLOTS[id]; add(pre + id, p.x, p.y - 50, 215, 185); };
-    const [a, b] = mid ? [630, 430] : CAMP[Math.max(1, q.lv) - 1]; add('camp', mid ? 1215 : 1290, mid ? 975 : 1055, a, b);
+    const [a, b] = mid ? [630, 430] : CAMP[Math.max(1, q.lv) - 1]; add('camp', mid ? 1215 : 1290, mid ? 975 : 1055, a, b); if (!mid) add('sofa', T.HEARTH.sofa.x + 10, T.HEARTH.sofa.y - 40, 200, 150); // диван виден целиком
     for (const id of q.open) { if (id === 'mid') continue; const l = LANDS.find(l => l.id === id), [p, r] = (BRIDGES[id] || []).map(k => NODES[k]); add(id, l.x, l.y - 10, l.rx + 120, l.ry + 130); if (p) add('to-' + id, (p[0] + r[0]) / 2, (p[1] + r[1]) / 2, 190, 150); }
     for (const id of q.homes || []) at(id, 'p'); if (q.spot != null && !(q.homes || []).includes(q.spot)) at(q.spot, 'p'); for (const id of q.all || []) if (!out.some(h => h.id === 'p' + id)) at(id, 'p');
     if (q.nose) add('nose', NOSE.x, NOSE.y - 30, 190, 135); if (q.ship) { add('ship', WRECK.x - 50, WRECK.y - 90, 440, 265); add('way', 960, 1310, 210, 160); }
