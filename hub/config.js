@@ -64,6 +64,10 @@ const TOWN = (() => {
     { id: 'north', name: 'Верхняя подушка',   open: 6, x: 1200, y: 425,  rx: 450, ry: 180 },
     { id: 'south', name: 'Тапочный мыс',      open: 8, x: 1210, y: 1500, rx: 340, ry: 165 },
   ];
+  // Облако после последней земли: край мира, за ним пока ничего. Что и когда видно, решает isles.js
+  const MIST = { id: 'mist', x: 320, y: 360, rx: 250, ry: 145 };
+  // Ковёр не меньше, чем от top до bottom, и отступает от каждого видимого острова на up и down. Растёт вместе с картой
+  const RUG = { top: 130, bottom: 1600, up: 245, down: 135 };
   const PLOTS = [
     { land: 'mid', x: 905, y: 880 }, { land: 'mid', x: 1235, y: 800 }, { land: 'mid', x: 1500, y: 890 },
     { land: 'west', x: 255, y: 905 }, { land: 'west', x: 505, y: 965 }, { land: 'east', x: 1885, y: 975 }, { land: 'east', x: 2145, y: 900 },
@@ -91,6 +95,6 @@ const TOWN = (() => {
   const BRIDGES = { west: ['w1', 'w2'], east: ['e1', 'e2'], north: ['h', 'n1'], south: ['s1', 's2'] };
   // Носки, которые дома сушат сами: RATE в час, не больше чем за HOURS часов. FIRST: в самый первый раз корзины уже столько часов полные, чтобы было что забрать. За самое долгое отсутствие весь город даёт меньше, чем пара полётов
   const TILL = { HOURS: 8, FIRST: 4, RATE: { box: 2, boot: 2, teapot: 2, yarn: 3, jar: 4, clock: 5, washer: 6, tv: 8, lamp: 10, samovar: 12 } };
-  return { CFG, TILL, BUILDS, WEAR, WORK, workOf, LANDS, PLOTS, FOOT, YARD, BASE, FIRE, FRIDGE, WRECK, BOATS, WAY, AWAY, GATE, NODES, EDGES, BRIDGES, build: id => BUILDS.find(b => b.id === id) };
+  return { CFG, TILL, BUILDS, WEAR, WORK, workOf, LANDS, MIST, RUG, PLOTS, FOOT, YARD, BASE, FIRE, FRIDGE, WRECK, BOATS, WAY, AWAY, GATE, NODES, EDGES, BRIDGES, build: id => BUILDS.find(b => b.id === id) };
 })();
 if (typeof module !== 'undefined') module.exports = TOWN;

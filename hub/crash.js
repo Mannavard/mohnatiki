@@ -135,9 +135,9 @@ const Crash = (() => {
 
   // ---- 8, 9, 10. на карте города ----
   const mapX = x => (x - cam.x) * cam.z + w / 2, mapY = y => (y - cam.y) * cam.z + h / 2, toMap = () => { flat(); g.translate(w / 2, h / 2); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y); };
-  function aim(c, shake = 0, end = null, q = 0) { // камера города: держим в пределах карты
-    let z = Math.min(w / c.w, h / c.h), { x, y } = c; if (end) { const e = ease(q); z = z * (end.z / z) ** e; x = lerp(x, end.x, e); y = lerp(y, end.y, e); } z = Math.max(z, w / TOWN.CFG.W, h / TOWN.CFG.H); const a = w / 2 / z, b = h / 2 / z, k = o.calm ? 0 : shake;
-    cam = { x: clamp(x, a, TOWN.CFG.W - a) + Math.sin(S.t * 47) * k, y: clamp(y, b, Math.max(TOWN.CFG.H, end?.low ? lerp(TOWN.CFG.H, end.low, ease(q)) : 0) - b) + Math.cos(S.t * 41) * k, z }; Object.assign(o.view.cam, cam);
+  function aim(c, shake = 0, end = null, q = 0) { // камера города: держим в пределах ковра, он растёт вместе с островами
+    let z = Math.min(w / c.w, h / c.h), { x, y } = c; if (end) { const e = ease(q); z = z * (end.z / z) ** e; x = lerp(x, end.x, e); y = lerp(y, end.y, e); } const [top, low] = o.view.rug; z = Math.max(z, w / TOWN.CFG.W, h / (low - top)); const a = w / 2 / z, b = h / 2 / z, k = o.calm ? 0 : shake;
+    cam = { x: clamp(x, a, TOWN.CFG.W - a) + Math.sin(S.t * 47) * k, y: clamp(y, top + b, Math.max(low, end?.low ? lerp(low, end.low, ease(q)) : 0) - b) + Math.cos(S.t * 41) * k, z }; Object.assign(o.view.cam, cam);
   }
   // Последний кадр: шлюпка и место первого дома, а у кого город уже стоит, то и он
   function finale() { const s = o.view.safe(), B = o.home ? [330, 560, 1560, WY + 50] : [500, 740, 1022, WY + 50], W = B[2] - B[0], H = B[3] - B[1]; if (!o.home && h > w && h < 640) return { x: 1018 - w, y: WY, z: .5 }; /* низкий экран: ближе, иначе шлюпка уйдёт под кнопки */ const z = clamp(Math.min(w / W, (h - s.top - s.bottom) / H), Math.max(.42, o.view.min), 1.1); return { x: (B[0] + B[2]) / 2, y: (B[1] + B[3]) / 2 + (s.bottom - s.top) / 2 / z, z }; }

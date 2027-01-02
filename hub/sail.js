@@ -10,9 +10,8 @@ const Sail = (() => {
   // ---- колония: тот же город, те же жители, без героев и корабля ----
   const stay = c => (Array.isArray(c.folk) ? c.folk : []).filter(k => typeof k === 'string' && /^[0-2]{4}$/.test(k) && !HERO.includes(k));
   function guest(c, on) {
-    const built = (c.built || []).filter(x => TOWN.build(x.b) && TOWN.PLOTS[x.plot]), site = c.site && TOWN.build(c.site.b) && TOWN.PLOTS[c.site.plot] && !built.some(b => b.plot === c.site.plot) ? { ...c.site, p: .5, stage: 1 } : null, closed = {};
-    for (const l of TOWN.LANDS) if (l.open > built.length) closed[l.id] = l.name; let n = 7 + c.n; const life = new Folk.Life(() => (n = n * 16807 % 2147483647) / 2147483647), mob = new Beast.Mob(life); life.sync({ built, site }, stay(c)); if (c.friend) mob.set({ st: 'friend', band: [], old: 0 });
-    return { state: { planet: c.n, built, site, can: [], cool: null, closed, yard: null, wear: Object.fromEntries(built.map(x => [x.b, TOWN.WEAR[c.wear?.[x.b]]?.id])) }, life, on };
+    const built = (c.built || []).filter(x => TOWN.build(x.b) && TOWN.PLOTS[x.plot]), site = c.site && TOWN.build(c.site.b) && TOWN.PLOTS[c.site.plot] && !built.some(b => b.plot === c.site.plot) ? { ...c.site, p: .5, stage: 1 } : null, isles = Isles.look({ built, site }); let n = 7 + c.n; const life = new Folk.Life(() => (n = n * 16807 % 2147483647) / 2147483647), mob = new Beast.Mob(life); life.sync({ built, site, open: isles.n }, stay(c)); if (c.friend) mob.set({ st: 'friend', band: [], old: 0 });
+    return { state: { planet: c.n, built, site, can: [], cool: null, isles, yard: null, wear: Object.fromEntries(built.map(x => [x.b, TOWN.WEAR[c.wear?.[x.b]]?.id])) }, life, on };
   }
 
   // ---- кисти ----

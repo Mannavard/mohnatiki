@@ -34,27 +34,27 @@ const Ground = (() => {
       } }
     return out.filter(o => Math.abs(o.x - FRIDGE.x) > 88 || o.y < FRIDGE.y - 40 || o.y > FRIDGE.y + 46); // у холодильника чисто
   })();
-  // Что стоит на каждом месте сейчас
-  const props = built => SPOTS.map(s => { const n = built.length, neat = built.some(b => b.plot === s.plot) || n >= s.rank && PLOTS.some(p => p.land === s.land && built.some(b => b.plot === p.id)); return { ...s, kind: neat ? s.city : s.wild }; });
+  // Что стоит на каждом месте сейчас. isles: ступени из isles.js, на невидимых землях пусто
+  const seen = isles => new Set([...isles.open, isles.next?.id]);
+  const props = (built, isles) => SPOTS.map(s => { if (!seen(isles).has(s.land)) return { ...s, kind: null }; const n = built.length, neat = built.some(b => b.plot === s.plot) || n >= s.rank && PLOTS.some(p => p.land === s.land && built.some(b => b.plot === p.id)); return { ...s, kind: neat ? s.city : s.wild }; });
 
   // skin: окраска планеты из planet.js
-  function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1)) {
+  function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1), isles = Isles.look({ built })) {
     const { rug, dry, wet, lawn } = skin;
-    canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), open = LANDS.filter(l => l.open <= n), isOpen = id => open.some(l => l.id === id);
+    canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), here = LANDS.filter(l => seen(isles).has(l.id)), isOpen = id => isles.open.includes(id); // here: открытые и следующая. Облака рисует isles-view.js, об остальных холст не знает
     g.scale(scale, scale); g.lineJoin = g.lineCap = 'round';
     const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
     // бабушкин ковёр
     g.fillStyle = rug[0]; g.fillRect(0, 0, W, H); const dia = (x, y, q, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - q * .56); g.lineTo(x + q, y); g.lineTo(x, y + q * .56); g.lineTo(x - q, y); g.fill(); };
     for (let y = -40, j = 0; y < H + 90; y += 112, j++) for (let x = j % 2 ? 0 : 200; x < W + 200; x += 400) { [170, 120, 74, 30].forEach((q, i) => dia(x, y, q, rug[i + 1])); }
-    g.strokeStyle = skin.edge; g.lineWidth = 26; g.strokeRect(34, 34, W - 68, H - 68); g.strokeStyle = skin.trim; g.lineWidth = 7; g.setLineDash([22, 22]); g.strokeRect(34, 34, W - 68, H - 68); g.setLineDash([]);
     const segs = keys => { const p = new Path2D(); for (const e of keys) { const [a, b] = e.split(' ').map(k => NODES[k]); p.moveTo(a[0], a[1] / SQ); p.lineTo(b[0], b[1] / SQ); } return p; };
     const flat = f => { g.save(); g.scale(1, SQ); f(); g.restore(); };
     // половик: контур, полотно, цветные полоски поперёк
     const runner = p => flat(() => { const s = (c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(d || []); g.lineCap = d ? 'butt' : 'round'; g.stroke(p); }; s(INK, 58); s('#fff1d2', 50); s('#ff8f7a', 50, [11, 45]); g.lineDashOffset = -20; s('#5fc3b8', 50, [7, 49]); g.lineDashOffset = -36; s('#ffd15c', 50, [9, 47]); g.lineDashOffset = 0; s('#fff1d2', 7, [4, 10]); g.setLineDash([]); g.lineCap = 'round'; });
 
     // тени подушек на ковре
-    for (const l of LANDS) { g.save(); g.translate(16, DEEP + 26); g.fillStyle = skin.shade; g.fill(BLOB[l.id].flat); g.restore(); }
-    for (const l of [...LANDS].sort((a, b) => a.y - b.y)) {
+    for (const l of here) { g.save(); g.translate(16, DEEP + 26); g.fillStyle = skin.shade; g.fill(BLOB[l.id].flat); g.restore(); }
+    for (const l of [...here].sort((a, b) => a.y - b.y)) {
       const on = isOpen(l.id), t = on ? tidy(l.id, built) : 0, P = BLOB[l.id], top = on ? mix(dry[0], wet[0], t) : '#b7aebf', lit = on ? mix(dry[1], wet[1], t) : '#c6bdce', side = on ? mix(dry[2], wet[2], t) : '#8d809f';
       const layer = (c, w) => { for (let d = DEEP; d >= 0; d -= 4) { g.save(); g.translate(0, d); if (w) { g.strokeStyle = c; g.lineWidth = w; g.stroke(P.flat); } else { g.fillStyle = c; g.fill(P.flat); } g.restore(); } };
       layer(INK, 11); layer(side); g.lineWidth = 4; for (const [d, c] of [[17, mix(side, '#ffffff', .3)], [32, mix(side, '#33253f', .28)]]) { g.save(); g.translate(0, d); g.strokeStyle = c; g.setLineDash([13, 11]); g.stroke(P.flat); g.restore(); } g.setLineDash([]);
@@ -86,5 +86,7 @@ const Ground = (() => {
     oval(FIRE.x, FIRE.y + 2, 58, 30, '#57506e');
     return canvas;
   }
-  return { paint, props, tidy, BLOB, DEEP };
+  // Кайма ковра: едет вместе с краем карты, поэтому рисуется каждый кадр, а не в холст
+  function hem(g, skin, [y0, y1]) { const r = [34, y0 + 34, W - 68, y1 - y0 - 68]; g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = skin.edge; g.lineWidth = 26; g.strokeRect(...r); g.strokeStyle = skin.trim; g.lineWidth = 7; g.setLineDash([22, 22]); g.strokeRect(...r); g.setLineDash([]); }
+  return { paint, hem, props, tidy, BLOB, DEEP };
 })();
