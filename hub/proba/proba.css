@@ -1,0 +1,27 @@
+/* Проба нового начала. Правило: формы ровные, пушистое только живое (мохнатики и кромка их панели). */
+:root{--ink:#33253f;--paper:#fffaf0;--gold:#ffc93c;--pink:#ff5f9e;--font:Rubik,system-ui,sans-serif;--head:Bitter,Georgia,serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#120d24;color:var(--ink);font:500 18px/1.35 var(--font);user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#top{position:fixed;inset:calc(12px + env(safe-area-inset-top)) 12px auto;display:grid;gap:8px;justify-items:center;pointer-events:none}
+#folk,#goal{display:flex;align-items:center;gap:8px;background:var(--paper);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 #33253f40}
+#folk{padding:5px 14px 5px 8px;font-size:16px}#folk b{font:900 24px/1 var(--head);color:#c81e62}#folk small{font-size:16px}#folk i{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);background:radial-gradient(circle at 35% 30%,#fff,#7fe3ff 60%,#39a9e0)}
+#folk.up{animation:up .6s}@keyframes up{40%{transform:scale(1.18)}}
+#goal{width:min(100%,380px);min-height:54px;padding:8px 14px;position:relative;font-weight:700}#goal span{flex:1}#goal i{width:12px;height:12px;border-radius:50%;background:var(--gold);border:3px solid var(--ink)}#goal em{width:84px;height:14px;border:3px solid var(--ink);border-radius:9px;overflow:hidden;background:#e9e0ef}#goal u{display:block;height:100%;width:0;background:#35c46b;transition:width .35s}
+#cry{position:fixed;left:0;right:0;top:27%;text-align:center;font:900 42px/1.05 var(--head);color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;opacity:0;pointer-events:none;padding:0 16px}#cry.on{animation:cry 1.9s both}@keyframes cry{0%{opacity:0;transform:scale(.6)}14%{opacity:1;transform:scale(1.06)}22%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+#alt{position:fixed;left:0;right:0;top:calc(18px + env(safe-area-inset-top));text-align:center;color:#fff;font-size:16px;pointer-events:none;text-shadow:0 2px 6px #000a}#alt b{display:block;font:900 44px/1 var(--head)}
+#act{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:220px;min-height:64px;padding:10px 26px 14px;border:3.5px solid var(--ink);border-radius:20px;background:linear-gradient(#ffdf70,var(--gold));box-shadow:inset 0 -6px 0 #e59a1a,0 5px 0 #33253f55;font:900 22px/1.1 var(--head);color:var(--ink);cursor:pointer}#act:active{translate:0 4px}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+/* разговор: одна ровная панель внизу, крупное лицо, одна мысль */
+#talk{position:fixed;inset:auto 0 0;padding:0 12px calc(16px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;animation:in .25s;cursor:pointer}@keyframes in{from{transform:translateY(40px);opacity:0}}
+#talk canvas{display:block;width:min(56vw,230px);height:auto;aspect-ratio:1;margin:0 0 -6px 2px;filter:drop-shadow(0 6px 14px #0007)}#talk.right canvas{margin-left:auto;margin-right:2px}
+#talk .box{position:relative;background:var(--paper);border:3.5px solid var(--ink);border-radius:22px;padding:26px 20px 20px;min-height:112px;box-shadow:0 5px 0 #33253f66}
+#talk h2{position:absolute;top:-19px;left:16px;padding:4px 14px 5px;border:3px solid var(--ink);border-radius:12px;color:#fff;font:700 17px/1.2 var(--font)}#talk.right h2{left:auto;right:16px}
+#talk p{font-size:20px;line-height:1.35;text-wrap:pretty}#talk svg{position:absolute;right:16px;bottom:12px;width:18px;fill:var(--pink);animation:nod 1s infinite}@keyframes nod{50%{transform:translateY(4px)}}#talk.typing svg,#talk.pick svg{opacity:0}
+#talk nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#talk nav:empty{display:none}#talk nav button{min-height:58px;padding:8px 12px 12px;border:3px solid var(--ink);border-radius:16px;background:var(--paper);box-shadow:inset 0 -5px 0 #e6d8c4;font:700 18px/1.15 var(--font);color:var(--ink);cursor:pointer}
+#ice{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:18px;background:#0e1030d9}#ice canvas{width:min(80vw,46vh,360px);aspect-ratio:1;border-radius:72px 72px 48px 48px;border:14px solid #7d90a4;outline:5px solid #26364a;box-shadow:0 0 70px #7fe3ff88,inset 0 0 0 4px #1b2434;cursor:pointer}#ice p{color:#fff;font:900 26px var(--head)}
+#end{position:fixed;inset:0;display:grid;place-items:end center;padding:16px 16px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(#0000 40%,#120d24cc)}#end div{background:var(--paper);border:3.5px solid var(--ink);border-radius:24px;padding:22px;max-width:420px;text-align:center}#end h1{font:900 26px/1.15 var(--head);margin-bottom:8px}#end button{margin-top:16px;min-height:56px;padding:8px 22px 12px;border:3px solid var(--ink);border-radius:16px;background:var(--gold);font:900 18px var(--head);color:var(--ink);cursor:pointer}
+@media(orientation:landscape) and (max-height:520px){#top{grid-auto-flow:column;justify-content:start}#goal{width:330px;min-height:0}#talk canvas{width:150px}#talk .box{min-height:84px;padding-top:18px}#act{bottom:12px;min-height:54px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+
+#talk.bare canvas{display:none}
