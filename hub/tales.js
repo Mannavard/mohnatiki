@@ -17,6 +17,7 @@ const Tales = (() => {
     { id: 'monster', when: s => s.monster?.st === 'here' && s.monster.shown === true, gone: s => s.monster?.st === 'friend' },
     // новые местные: сцена сразу после дружбы, на любом острове. Закрыли игру раньше: дождётся тихой минуты
     ...NEW.map(({ id }) => ({ id, when: s => s.beasts?.[id]?.st === 'friend', gone: () => false })),
+    { id: 'slick', when: s => s.slick?.st === 'friend', gone: () => false }, // Гладкие вышли из куста
     { id: 'friend', when: s => s.monster?.st === 'friend', gone: () => false },
     { id: 'fly', own: true, when: s => lap(s) > 0, gone: s => lap(s) > 1 },
   ];

@@ -3,7 +3,7 @@
 // wild: насколько облачко лохматое, 0 ровное, как у людей, 1 мохнатое. Растёт вместе с подменой слов, поэтому превращение назад это [1, 0].
 // Шерсть на буквах не шрифт: контур берётся с готового слова, поэтому годится любой язык и любой алфавит.
 const Speech = (() => {
-  const TONE = { kisel: ['#ffe6f2', '#ff6fae', '#a3205f'], valenok: ['#e2f4ff', '#4fbcff', '#12598f'], glaz: ['#fff6dc', '#ffc93c', '#8a4b00'], beast: ['#dcfaf0', '#4fd6bb', '#0a6b74'], guest: ['#fffaf0', '#d9c6f5', '#57407a'], ...Object.fromEntries((typeof MONSTER !== 'undefined' ? MONSTER.LIST : []).filter(m => m.voice).map(m => [m.id, m.voice.slice(1)])) }, CLEAN = '#fffefa', INKY = '#33253f';
+  const TONE = { kisel: ['#ffe6f2', '#ff6fae', '#a3205f'], valenok: ['#e2f4ff', '#4fbcff', '#12598f'], glaz: ['#fff6dc', '#ffc93c', '#8a4b00'], beast: ['#dcfaf0', '#4fd6bb', '#0a6b74'], guest: ['#fffaf0', '#d9c6f5', '#57407a'], ...Object.fromEntries((typeof MONSTER !== 'undefined' ? MONSTER.LIST : []).filter(m => m.voice).map(m => [m.id, m.voice.slice(1)])), ...(typeof SLICK !== 'undefined' && { slick: SLICK.VOICE.slice(1) }) }, CLEAN = '#fffefa', INKY = '#33253f';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
   // ---- шерсть по контуру слова ----

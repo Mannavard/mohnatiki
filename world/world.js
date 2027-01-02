@@ -14,7 +14,7 @@ const World = (() => {
 
   // town: город. Что в нём лежит и как меняется, знает hub/rules.js. folk: 0, чтобы жители, пришедшие до города, не считались новенькими
   const freshTown = () => ({ built: [], site: null, folk: 0 });
-  // monster: Ужасий и ополчение. beasts: остальные местные, появляется с первой встречей. Что внутри, знает hub/monster.js
+  // monster: Ужасий и ополчение. beasts: остальные местные, появляется с первой встречей. slick: Гладкие (hub/slick.js), появляется с первым следом. Что внутри, знает hub/monster.js
   const freshMonster = () => ({ st: 'none', band: [] });
   // ship: корабль на этом острове, space: какой остров по счёту, шишки, редкий предмет и прошлые миры. Что внутри, знает hub/ship.js
   const freshSpace = () => ({ n: 1, bumps: 0, rare: 0, worlds: [], feats: [], album: {} });

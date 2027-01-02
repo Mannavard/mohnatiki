@@ -23,6 +23,7 @@ const Teach = (() => {
       if (sheet('.bunks [data-fit]')) return [tap('city.fit', () => sheet('.bunks [data-fit]'), { wait: .8 })]; if (sheet('.bunks [data-mend]')) return [tap('city.mend', () => sheet('.bunks [data-mend]'), { wait: 1.6 })];
       if (sheet('.pod.z') && sheet('[data-up]')) return [tap('city.pod', () => sheet('.pod.z'), { wait: .9 })]; if (sheet('.pods') && sheet('.bunks .go[data-house]')) return [tap('city.beds', () => sheet('.bunks .go'), { wait: 1.2 })];
       if (sheet('[data-give]')) return [tap('city.treat', () => sheet('[data-give]:not(:disabled)'), { wait: 1 })];
+      if (sheet('[data-trade]')) return [tap('city.trade', () => sheet('[data-trade]:not(:disabled)'), { wait: 1 })];
       if (sheet('[data-battle]')) return [tap('city.tickle', () => sheet('[data-battle]'), { wait: 1 })];
       if (sheet('[data-take]')) return [tap('city.take', () => sheet('[data-take]'), { wait: 1 })];
       if (sheet('.atlas')) return [c.want() ? tap(c.want().key, c.want().at, { tag: 'lead' }) : Unlock.pending(s) === 'pohod' && sheet('.trip') ? tap('city.pohod', () => sheet('.trip'), { tag: 'in', wait: 1.6 }) : sheet('[data-send]') && tap('city.send', () => sheet('[data-send]'), { wait: 1.2 })];
@@ -33,7 +34,7 @@ const Teach = (() => {
     // Только что выросло и ждёт: сначала это. Зуба два раза подряд не показываем, дальше он как все
     const NEW = { divan: ['city.divan', () => door('divan')], scout: ['city.scout', () => door('scout')], pohod: ['city.pohod', () => door('scout')], daily: ['city.fridge', () => $('daily')], orkestr: ['city.games', () => door('games')], institut: ['city.more', () => door('games')], katyshki: ['city.lint', () => door('games')], troyka: ['city.trio', () => door('games')], chemodan: ['city.case', () => door('games')] }[Unlock.pending(s)];
     const step = Next.step(s), poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army'), dream = !wait && !Shown.knows(s, 'city.pals') && Pals.bestMove(s);
-    const mob = Monster.near(s) && Monster.around(s).find(m => m.id === Monster.near(s).id && view.life.mobs?.get(m.id)), g = c.goal(), led = c.want(), KEY = { haul: 'city.haul', build: 'city.plot', mend: 'city.part', up: 'city.ship', till: 'city.till', gifts: 'city.fridge', army: 'city.army', mob: 'city.mob', scout: 'city.scout' }, now = g && !g.prize && (g.meanwhile || g.act), first = now && (now.do === 'go' ? { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio', chemodan: 'city.case' }[now.to] : KEY[now.do]); // палец и полоска зовут в одно место
+    const mob = Monster.near(s) && Monster.around(s).find(m => m.id === Monster.near(s).id && view.life.mobs?.get(m.id)), g = c.goal(), led = c.want(), KEY = { haul: 'city.haul', build: 'city.plot', mend: 'city.part', up: 'city.ship', till: 'city.till', gifts: 'city.fridge', army: 'city.army', mob: 'city.mob', slick: 'city.bush', scout: 'city.scout' }, now = g && !g.prize && (g.meanwhile || g.act), first = now && (now.do === 'go' ? { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio', chemodan: 'city.case' }[now.to] : KEY[now.do]); // палец и полоска зовут в одно место
     const list = [
       wait && tap('city.open', () => box(mark('ready')) || slot(c), { tag: wait.b }),
       !army.hidden && army.classList.contains('go') && tap('city.tickle', () => army, { tag: 'go' }),
@@ -47,6 +48,7 @@ const Teach = (() => {
       !$('daily').hidden && $('daily').classList.contains('wait') && tap('city.fridge', () => $('daily')),
       view.post && tap('city.parcel', () => { const z = view.cam.z, { x, y } = TOWN.FRIDGE; return seen(view, [view.sx(x - 150), view.sy(y - 82), 108 * z, 98 * z]); }, { tag: 'map' }),
       !Shown.knows(s, 'city.mob') && mob && tap('city.mob', () => seen(view, MobView.box(view, mob.id) || [-1, 0, 0, 0]) || (now?.do === 'mob' ? slot(c) : null), { tag: 'map' }),
+      !Shown.knows(s, 'city.bush') && Slick.around(s) === 'bush' && tap('city.bush', () => seen(view, SlickView.box(view) || [-1, 0, 0, 0]) || (now?.do === 'slick' ? slot(c) : null), { tag: 'map' }),
       dream && tap('city.pals', () => { const b = TOWN.build(dream.b), h = Town.shelf(s).built.find(q => q.b === dream.b), p = TOWN.PLOTS[h.plot], z = view.cam.z; return seen(view, [view.sx(p.x - b.w * .3), view.sy(p.y + TOWN.BASE - b.h * .7), b.w * .6 * z, b.h * .5 * z]); }, { tag: dream.b }),
       !Shown.knows(s, 'city.meal') && !$('meal').hidden && tap('city.meal', () => $('meal')),
       !Shown.knows(s, 'city.ears') && WonderView.can(s) && Ears.best(s, Ears.needs(s, Date.now()))?.worth > 0 && tap('city.ears', () => $('folk'), { tag: 'map' }),

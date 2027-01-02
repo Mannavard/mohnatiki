@@ -138,7 +138,7 @@ const Folk = (() => {
     move(a, to, dt) { const dx = to[0] - a.x, dy = (to[1] - a.y) / SQUASH, d = Math.hypot(dx, dy), v = a.sp * dt; a.moving = true; a.step += dt * a.sp / 9; if (Math.abs(dx) > 3) a.dir = dx < 0 ? -1 : 1; if (d <= v) { a.x = to[0]; a.y = to[1]; return true; } a.x += dx / d * v; a.y += dy / d * v * SQUASH; return false; }
     step(dt) {
       this.time += dt; this.hireT = (this.hireT || 0) - dt; if (this.town.site && this.hireT < 0) { this.hireT = 1.5; this.hire(false); } this.staffT = (this.staffT || 0) - dt; if (this.town.yard && this.staffT < 0) { this.staffT = 1.7; this.staff(false); }
-      this.beast?.step(dt); this.mobs?.step(dt); if (this.out.length) { for (const o of this.out) o.t -= dt; while (this.out[0]?.t <= 0) this.hatch(this.out.shift()); }
+      this.beast?.step(dt); this.mobs?.step(dt); this.slick?.step(dt); if (this.out.length) { for (const o of this.out) o.t -= dt; while (this.out[0]?.t <= 0) this.hatch(this.out.shift()); }
       for (const a of this.list) {
         a.moving = false; if (a.quiet > 0) a.quiet -= dt; if (a.hop > 0) a.hop = Math.max(0, a.hop - dt); if (a.fresh > 0) a.fresh = Math.max(0, a.fresh - dt); if (a.say && (a.say.t -= dt) <= 0) a.say = null;
         if (a.z > 0 && a.st !== 'work' && a.st !== 'ride') a.z = Math.max(0, a.z - 160 * dt);
@@ -155,7 +155,7 @@ const Folk = (() => {
       this.chatter(dt);
     }
     // ---- разговоры ----
-    talking() { const l = [...this.list, ...(this.mobs?.list || [])].filter(a => a.say); return this.beast?.say ? [...l, this.beast] : l; }
+    talking() { const l = [...this.list, ...(this.mobs?.list || []), ...(this.slick ? [this.slick] : [])].filter(a => a.say); return this.beast?.say ? [...l, this.beast] : l; }
     where(a) { const h = this.town.built.find(h => 'd' + h.plot === a.at); return { st: a.job === 'nap' && a.st === 'work' ? 'nap' : a.st, role: a.st === 'yard' ? ship().job(a.job)?.role || 'sci' : null, job: a.job, hero: a.hero, house: a.st === 'walk' ? null : h?.b, fresh: a.fresh > 0, wild: !this.town.built.length, scare: this.beast?.st === 'here' }; }
     speak(a, text) { a.say = { text, t: 2.4 + text.length * .06 }; a.quiet = 14; // потом помолчит и дойдёт, куда шёл
       this.said = [...this.said, text].slice(-24); }

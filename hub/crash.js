@@ -245,7 +245,7 @@ const Crash = (() => {
 
   // ---- реплики ----
   const cues = () => reel.plan.CUES || [];
-  const voice = row => snd.say(({ tone }) => { const f = { kisel: 300, valenok: 190, glaz: 430, guest: 360, beast: 90 }[row.who] || MONSTER.of(row.who)?.voice?.[0] || 300, mad = talk.wild > .5, n = Math.min(7, Math.ceil(Say.after(row.text).length / 7)); for (let i = 0; i < n; i++) { const q = f * (1 + .22 * rnd(i, row.key.length)); tone(q, q * (mad ? .7 + rnd(i, 9) * .9 : 1.05), mad ? .11 : .09, .09, mad ? 'triangle' : 'sine', i * .12); } }); // голос это несколько ровных нот, у мохнатика они кувыркаются
+  const voice = row => snd.say(({ tone }) => { const f = { kisel: 300, valenok: 190, glaz: 430, guest: 360, beast: 90, slick: SLICK.VOICE[0] }[row.who] || MONSTER.of(row.who)?.voice?.[0] || 300, mad = talk.wild > .5, n = Math.min(7, Math.ceil(Say.after(row.text).length / 7)); for (let i = 0; i < n; i++) { const q = f * (1 + .22 * rnd(i, row.key.length)); tone(q, q * (mad ? .7 + rnd(i, 9) * .9 : 1.05), mad ? .11 : .09, .09, mad ? 'triangle' : 'sine', i * .12); } }); // голос это несколько ровных нот, у мохнатика они кувыркаются
   function speak(c) { cue = c; rush = 0; const row = reel.say(c.key); talk.open(row, { wild: c.wild, name: LINES.names[row.who] }); voice(row); }
   function hush1() { if (!cue) return; talk.shut(); rush = (talk.turned || !cue.stay ? cue.stay || cue.hold : cue.hold); cue = null; S.say = null; }
   const skipTo = t => { talk.shut(); cue = null; S.say = null; rush = 0; li = cues().findIndex(c => c.at >= t - .001); if (li < 0) li = 1e9; }; // прыгнули по времени: какая реплика следующая

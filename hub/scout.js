@@ -3,7 +3,7 @@
 // trip: { id, need, done, last, owed, paid }: отряд в пути, часы как у стройки (World.clock): идут и при закрытой игре, назад переведённые ничего не дарят. Дошёл: done = need, и отряд стоит у лагеря, пока находку не заберут.
 // Что видно, решает Isles.steps: найденное, одно следующее место под туманом и одно облако за ним. Сколько мест всего, не отдаёт никто.
 const Scout = (() => {
-  const C = typeof SCOUT !== 'undefined' ? SCOUT : require('./scout-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), I = typeof Isles !== 'undefined' ? Isles : require('./isles.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js');
+  const C = typeof SCOUT !== 'undefined' ? SCOUT : require('./scout-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), I = typeof Isles !== 'undefined' ? Isles : require('./isles.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js'), G = typeof Slick !== 'undefined' ? Slick : require('./slick.js');
   const { CFG } = C, MIN = 60000, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0;
   const lap = s => K.space(s).worlds.length;
   // Лишние логова встают перед чужим следом: за него платят. Если к нему уже идут или сходили, то после
@@ -41,11 +41,11 @@ const Scout = (() => {
   // Мелочь решает случай, но честный: число зависит только от острова и места, перезагрузка его не меняет
   const luck = (n, i) => { const x = Math.sin(n * 127.1 + i * 311.7) * 43758.5453; return 1 + (x - Math.floor(x) - .5) * 2 * CFG.LUCK; };
   const stray = s => { const bunk = new Set(K.shelf(s).asleep || []); return W.queue(W.VILLAGE.SEED + 97 * K.space(s).n).filter(k => !W.has(s, k) && !bunk.has(k)); }; // кого раскидало: ещё не в городе и не спит на корабле
-  // Забрать находку: один раз, одним нажатием. Ответ: { id, kind, socks, who, mob } или null. mob: кого из местных нашли в логове. Корабль и поход открываются этой же правкой
+  // Забрать находку: один раз, одним нажатием. Ответ: { id, kind, socks, who, mob, slick } или null. mob: кого из местных нашли в логове. slick: чем кончился гладкий след, slick.js. Корабль и поход открываются этой же правкой
   function take(s, now, live = 0) {
     tick(s, now, live); const q = shelf(s), t = q.trip; if (!t || t.done < t.need) return null; const p = spot(s, t.id), i = (lap(s) ? C.AGAIN : C.FIRST).indexOf(p), who = stray(s).slice(0, p.folk || 0), lone = (p.folk || 0) - who.length;
     const socks = (p.socks ? Math.round(p.socks * luck(q.n, i) / 5) * 5 : 0) + lone * CFG.LONE; q.trip = null; q.done.push(p.id); for (const k of who) W.meet(s, k); if (socks) W.earn(s, socks);
-    if (p.kind === 'ship' && K.find(s)) H.begin(s, now); /* остаётся лежать там, где нашли, и едет по кускам: haul.js */ if (p.kind === 'trail') U.grow(s, 'pohod'); const mob = p.kind === 'lair' ? M.call(s, now) : null; return { id: p.id, kind: p.kind, socks, who, ...(mob && { mob }) };
+    if (p.kind === 'ship' && K.find(s)) H.begin(s, now); /* остаётся лежать там, где нашли, и едет по кускам: haul.js */ if (p.kind === 'trail') U.grow(s, 'pohod'); const mob = p.kind === 'lair' ? M.call(s, now) : null, slick = p.kind === 'trace' ? G.call(s, now) : null; return { id: p.id, kind: p.kind, socks, who, ...(mob && { mob }), ...(slick && { slick }) };
   }
   // Улетаем, а отряд ещё в пути: плата возвращается. owed(s): сколько вернётся
   const owed = s => { const t = shelf(s).trip; return t?.paid && t.done < t.need ? CFG.PRICE : 0; };

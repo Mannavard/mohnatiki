@@ -16,6 +16,7 @@ const Shown = (() => {
     'city.till': [1, () => false], 'city.goal': [1, () => false], 'city.meal': [1, () => false], 'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],
     'city.army': [1, s => s.monster?.st === 'friend'], 'city.tickle': [1, s => s.monster?.st === 'friend'],
     'city.mob': [1, () => false], 'city.treat': [1, () => false], // новые местные: нажать на него и угостить
+    'city.bush': [1, () => false], 'city.trade': [1, () => false], // Гладкие: нажать на куст и положить носки
     'city.pals': [1, () => false], 'city.ears': [1, s => total(s, 'swaps') > 0], 'city.parcel': [1, s => total(s, 'parcels') > 0], // чудеса: hub/wonder.js
     'divan.pull': [2, s => flights(s) > 1], 'divan.dive': [2, s => flights(s) > 2], 'divan.kasha': [1, s => total(s, 'kasha') > 0 || flights(s) > 2],
     'divan.shop': [1, s => Object.values(isObj(own(s, 'divan').up) ? own(s, 'divan').up : {}).some(n => n > 0)], 'divan.crew': [1, s => !!own(s, 'divan').guest],
