@@ -48,15 +48,15 @@ const TOWN = (() => {
     { id: 'cart',  stage: 0, t: 3, v: 2, who: 'Колёса',       ask: 'колёса',        many: 'возят песок',      one: 'возит песок',         way: 'route',  pic: 'cart1' },
     { id: 'plan',  stage: 0, t: 2, v: 2, who: 'Три глаза',    ask: 'трёхглазые',    many: 'чертят план',      one: 'чертит план',         way: 'ground', pic: 'plan' },
     { id: 'dig',   stage: 0, t: 1, v: 0, who: 'Круглые уши',  ask: 'круглые уши',   many: 'копают',           one: 'копает',              way: 'ground', pic: 'shovel' },
-    { id: 'clay',  stage: 0, t: 0, v: 0, who: 'Малиновые',    ask: 'малиновые',     many: 'месят глину',      one: 'месит глину',         way: 'ground', pic: 'tub' },
+    { id: 'clay',  stage: 0, t: 0, v: 0, who: 'Сиреневые',    ask: 'сиреневые',     many: 'месят глину',      one: 'месит глину',         way: 'ground', pic: 'tub' },
     { id: 'plank', stage: 1, t: 3, v: 1, who: 'Сапожки',      ask: 'сапожки',       many: 'носят доски',      one: 'носит доски',         way: 'route',  pic: 'plank' },
     { id: 'nail',  stage: 1, t: 2, v: 1, who: 'Два глаза',    ask: 'двуглазые',     many: 'забивают гвозди',  one: 'забивает гвозди',     way: 'ground', pic: 'hammer' },
     { id: 'saw',   stage: 1, t: 1, v: 1, who: 'Острые уши',   ask: 'острые уши',    many: 'пилят',            one: 'пилит',               way: 'ground', pic: 'saw' },
-    { id: 'hold',  stage: 1, t: 0, v: 1, who: 'Голубые',      ask: 'голубые',       many: 'держат стены',     one: 'держит стены',        way: 'ground', pic: 'pole' },
+    { id: 'hold',  stage: 1, t: 0, v: 1, who: 'Мятные',       ask: 'мятные',        many: 'держат стены',     one: 'держит стены',        way: 'ground', pic: 'pole' },
     { id: 'paint', stage: 2, t: 1, v: 2, who: 'Длинные уши',  ask: 'длинные уши',   many: 'красят крышу',     one: 'красит крышу ушами',  way: 'up',     pic: 'bucket' },
     { id: 'climb', stage: 2, t: 3, v: 0, who: 'Лапки',        ask: 'лапки',         many: 'лазают по крыше',  one: 'лазает по крыше',     way: 'up',     pic: 'ladder' },
     { id: 'level', stage: 2, t: 2, v: 0, who: 'Один глаз',    ask: 'одноглазые',    many: 'следят, чтобы ровно', one: 'следит, чтобы ровно', way: 'ground', pic: 'tube' },
-    { id: 'shine', stage: 2, t: 0, v: 2, who: 'Жёлтые',       ask: 'жёлтые',        many: 'светят',           one: 'светит',              way: 'ground', pic: 'lantern' },
+    { id: 'shine', stage: 2, t: 0, v: 2, who: 'Песочные',     ask: 'песочные',       many: 'светят',           one: 'светит',              way: 'ground', pic: 'lantern' },
   ];
   const workOf = (k, stage) => WORK.filter(w => w.stage === stage && +k[w.t] === w.v); // что вид k умеет на стадии
   // Земли. Туман уходит, когда домов не меньше open и самовар греет на heat. По порядку: следующая не откроется раньше предыдущей

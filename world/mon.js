@@ -2,6 +2,8 @@
 const INK = '#33253f';
 const XM = 'xmlns="http://www.w3.org/2000/svg"';
 const MON_C = [['#ffc1dd', '#ff4f9a', '#a80f58'], ['#c4efff', '#2fb2ff', '#0a55ad'], ['#fff6a8', '#ffc414', '#d86a00']];
+// Рядовые экипажа мягче: сиреневые, мятные, песочные. Яркие цвета только у трёх героев, их узнаём по набору черт
+const CREW_C = [['#eae0ff', '#ab90e0', '#5f479e'], ['#d6f9ec', '#63cbab', '#1c7565'], ['#fcead3', '#dba674', '#935829']], OWN = ['0010', '1121', '2202'], isOwn = m => OWN.includes(m.join(''));
 const FUR = (() => {
   const d = Math.PI / 11, P = (a, k) => (30 + 23 * k * Math.cos(a)).toFixed(1) + ' ' + (43 + 21 * k * Math.sin(a)).toFixed(1); let s = 'M' + P(0, 1);
   for (let i = 0; i < 22; i++) { const a = i * d; s += `Q${P(a + d * .2, 1.15)} ${P(a + d * .85, 1.23)}Q${P(a + d * .75, 1.06)} ${P(a + d, 1)}`; } return s + 'Z';
@@ -9,8 +11,8 @@ const FUR = (() => {
 const FOOT_BOX = [[4, 56, 30, 22], [28, 56, 30, 22]];
 // Мохнатик из оригинальной игры: [цвет, уши, глаза, ноги]
 // part: ничего (целиком), 'body' (без ног), 0 или 1 (одна нога, рамка поменьше). По частям его рисует город, чтобы ноги топали
-function monSVG([c, e, y, f], part) {
-  const [light, mid, dark] = MON_C[c], k = `fill="url(#f)" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"`, pink = 'fill="#ff9ec4"';
+function monSVG([c, e, y, f], part, own = isOwn([c, e, y, f])) {
+  const [light, mid, dark] = (own ? MON_C : CREW_C)[c], k = `fill="url(#f)" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"`, pink = 'fill="#ff9ec4"';
   const ears = [`<circle cx="11" cy="22" r="11" ${k}/><circle cx="49" cy="22" r="11" ${k}/><circle cx="11" cy="21" r="5.5" ${pink}/><circle cx="49" cy="21" r="5.5" ${pink}/>`,
     `<path d="M7 36L5 2L12 9L15 7L29 22ZM53 36L55 2L48 9L45 7L31 22Z" ${k}/><path d="M11 27L9 10L22 22ZM49 27L51 10L38 22Z" ${pink}/>`,
     [[18, -16], [42, 16]].map(([x, r]) => `<g transform="rotate(${r} ${x} 26)"><ellipse cx="${x}" cy="9" rx="7" ry="19" ${k}/><ellipse cx="${x}" cy="8" rx="3" ry="13" ${pink}/></g>`).join('')][e];
