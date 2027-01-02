@@ -2,7 +2,7 @@
 // За раз одна новость. Порядок ORDER: сначала то, что игрок только что сделал или с чем проснулся, потом знакомства, в самом конце мелочи.
 // Мелочи (IDLE) не начинаются, пока на полоске ждёт дело важнее: награда, готовый дом, деталь, кусок корабля, отряд с находкой.
 const News = (() => {
-  const ORDER = ['out', 'wonder', 'tale', 'grow', 'herald', 'slick', 'stroll', 'found', 'goal', 'pals', 'notes'], IDLE = ['goal', 'pals', 'notes'];
+  const ORDER = ['out', 'cleared', 'wonder', 'tale', 'grow', 'herald', 'slick', 'stroll', 'found', 'goal', 'pals', 'notes'], IDLE = ['goal', 'pals', 'notes'];
   const urgent = q => !!q && (!!q.prize || ['open', 'fit', 'haul'].includes(q.act.do) || q.act.do === 'scout' && q.act.st === 'back');
   // steps: { id: () => показал ли }. Ответ: что показали, или null. Взлёт держит только болтовню домов: про него самого герой ещё скажет
   const run = (steps, q) => ORDER.find(id => !(IDLE.includes(id) && urgent(q)) && !(id === 'pals' && q?.act.do === 'fly') && steps[id]?.()) || null;

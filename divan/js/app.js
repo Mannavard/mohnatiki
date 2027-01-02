@@ -139,7 +139,7 @@ function land() {
   }) }; over.grew = levels().map((x, i) => x > before[i] ? `${HEROES[i].name}: уровень ${x}` : '').filter(Boolean);
 }
 // Нашли: сначала человек, носки и кнопки потом
-async function found() { const o = over; await Wake.run(body, { keys: o.l.k, n: no, calm: CALM, sound: k => { const a = { rub: ['bump', 9], warm: ['stray'], wood: ['bump', 24], fur: ['win'] }[k]; Snd.play(...a); } }); if (over === o) results(); }
+async function found() { const o = over; await Wake.run(body, { keys: o.l.k, who: o.l.who, n: no, calm: CALM, sound: k => { const a = { rub: ['bump', 9], warm: ['stray'], wood: ['bump', 24], fur: ['win'] }[k]; Snd.play(...a); } }); if (over === o) results(); }
 function results() {
   const { id, l, d, news, rec, q, val, won, socks, near, grew } = over, good = !near, folk = [...(good ? l.k : []), ...news.filter(k => !l.k.includes(k))], shopOpen = Unlock.open(world(), 'shop'), many = Lights.fill(world()).length > 1;
   const bar = near && `<div class="near" role="img" aria-label="До огонька осталось ${near.left} метров из ${l.way}"><i style="width:${(1 - near.was / l.way) * 100}%"></i><u style="left:${(1 - near.was / l.way) * 100}%;width:${near.gain / l.way * 100}%"></u></div>`;

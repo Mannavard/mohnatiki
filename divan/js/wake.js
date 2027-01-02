@@ -7,13 +7,15 @@ const Wake = (() => {
     [['a', 'Мне снилось, что меня ищут.'], ['valenok', 'Это был не сон. Садись.']], [['a', 'Я был лысый. Что случилось?'], ['kisel', 'Планета. Тут со всеми так.']], [['a', 'Сколько я спал?'], ['glaz', 'Мы не считали. Мы искали.']],
     [['a', 'Было так холодно.'], ['kisel', 'Дома самовар. Полетели.']], [['a', 'Это диван?'], ['valenok', 'Это скорая помощь.']], [['a', 'Остальных тоже нашли?'], ['glaz', 'Ещё нет. Но огоньки светят.']],
     [['a', 'У меня лапы. Это навсегда?'], ['kisel', 'Зато в них тепло.']], [['a', 'Кто-то стучал по стеклу?'], ['valenok', 'Я. Пяткой.']] ];
+  // Кого искали по записке из бортового журнала, hub/log.js: говорит то, ради чего летели
+  const WHO = { radist: ['Радист', [['a', 'Вы слышали? Шаги. По всему кораблю.'], ['glaz', 'Чьи шаги?'], ['a', 'Босые. Мимо моей камеры и к двигателю.'], ['valenok', 'Дома всё запишем. Садись.']]], duty: ['Дежурная', [['a', 'Он жив? Тот, большой?'], ['kisel', 'Кто он? Вы его видели?'], ['a', 'Он держал стену и плакал.'], ['glaz', 'Расскажете дома. Летим.']], 'ПРОСНУЛАСЬ!'] };
   const PAIR = [[['a', 'Мы были в одной камере?'], ['kisel', 'Места не хватило. Зато не замёрзли.']], [['b', 'Это ты рядом храпел?'], ['a', 'Я думал, это двигатель.']]];
   let S = null; const ease = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
   function off() { if (!S) return; S.dead = true; cancelAnimationFrame(S.raf); Frost.shut(); S.chat.shut(); S.el.remove(); S = null; }
   // Открытая камера спереди: человек сидит в ней по пояс
   function tub(g, x, y, w, h) { g.fillStyle = '#1b2434'; g.beginPath(); g.roundRect(x - w / 2 - 5, y - 5, w + 10, h + 10, [16, 16, h * .6, h * .6]); g.fill(); g.fillStyle = Space.lin(g, 0, y, 0, y + h, '#cfdde8', '#8195a8', '#3d4d62'); g.beginPath(); g.roundRect(x - w / 2, y, w, h, [12, 12, h * .55, h * .55]); g.fill(); g.fillStyle = '#ffffff66'; g.fillRect(x - w / 2 + 14, y + 6, w - 28, 4); g.fillStyle = '#26364a'; g.beginPath(); g.roundRect(x - w * .2, y + h * .36, w * .4, h * .3, h * .15); g.fill(); g.fillStyle = '#8dffd0'; g.beginPath(); g.roundRect(x - w * .17, y + h * .44, w * .34, h * .14, h * .07); g.fill(); }
   const lines = (n, k) => n <= 1 ? FIRST : k.length > 1 ? PAIR[n % PAIR.length] : TALK[(n - 2) % TALK.length];
-  async function run(root, { keys, n = 1, calm = false, sound = () => 0 }) {
+  async function run(root, { keys, who: role, n = 1, calm = false, sound = () => 0 }) {
     off(); const el = document.createElement('section'); el.className = 'wake'; el.innerHTML = '<canvas aria-hidden="true"></canvas><b class="cry" role="status"></b>'; root.append(el); const me = S = { el, dead: false, raf: 0, chat: Chat(el, { calm: () => calm }) }, cv = el.querySelector('canvas'), g = cv.getContext('2d'), ids = keys.map(People.of), pics = keys.map(k => Object.assign(new Image(), { src: monURL(World.toMon(k)) }));
     const wait = ms => new Promise(r => setTimeout(r, ms)), cry = t => { const c = el.querySelector('.cry'); c.textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }; let m = 0, hop = 0, t = 0, last = performance.now(), show = false;
     (function frame(now) { if (me.dead) return; me.raf = requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, ((now || last) - last) / 1000)); last = now || last; t += dt; const d = Math.min(2, devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
@@ -24,9 +26,9 @@ const Wake = (() => {
       if (m > 0 && m < 1 && !calm) for (let i = 0; i < 16; i++) { const q = (t * .9 + Land.rnd(i)) % 1, a = Land.rnd(i + 40) * 7; g.globalAlpha = 1 - q; g.fillStyle = ['#fff3c0', '#ffc4d8', '#bfefff'][i % 3]; g.beginPath(); g.arc(w / 2 + Math.cos(a) * size * (.2 + q * .6), y0 + Math.sin(a) * size * (.2 + q * .5), 5 * (1 - q) + 1, 0, 7); g.fill(); } g.globalAlpha = 1;
     })(last);
     await Promise.all(pics.map(p => p.decode().catch(() => 0))); if (me.dead) return; el.classList.add('cold'); await Frost.open(el, { id: ids[0], calm, seed: n, need: n <= 1 ? 34 : 24, text: n <= 1 ? 'Сотри иней' : 'Разбуди', onRub: () => sound('rub'), onDone: () => sound('warm') }); if (me.dead) return; el.classList.remove('cold'); show = true; await wait(calm ? 300 : 600);
-    const t0 = performance.now(), ms = calm ? 500 : 1700; while (m < 1 && !me.dead) { m = Math.min(1, (performance.now() - t0) / ms); if (m > .05 && Math.random() < .12) sound('wood'); await wait(16); } if (me.dead) return; hop = 1; sound('fur'); cry(keys.length > 1 ? 'ДВОЕ!' : n <= 1 ? 'ЖИВОЙ!' : 'ПРОСНУЛСЯ!'); await wait(1000);
-    for (const [who, text] of lines(n, keys)) { if (me.dead) return; await me.chat.say({ who: who === 'a' ? keys[0] : who === 'b' ? keys[1] : who, text, ...(who === 'a' || who === 'b' ? { name: 'Новенький', bare: true } : {}) }); } if (S === me) off();
+    const t0 = performance.now(), ms = calm ? 500 : 1700; while (m < 1 && !me.dead) { m = Math.min(1, (performance.now() - t0) / ms); if (m > .05 && Math.random() < .12) sound('wood'); await wait(16); } if (me.dead) return; hop = 1; sound('fur'); cry(WHO[role]?.[2] || (keys.length > 1 ? 'ДВОЕ!' : n <= 1 ? 'ЖИВОЙ!' : 'ПРОСНУЛСЯ!')); await wait(1000);
+    for (const [who, text] of WHO[role]?.[1] || lines(n, keys)) { if (me.dead) return; await me.chat.say({ who: who === 'a' ? keys[0] : who === 'b' ? keys[1] : who, text, ...(who === 'a' || who === 'b' ? { name: WHO[role]?.[0] || 'Новенький', bare: true } : {}) }); } if (S === me) off();
   }
-  return { run, off, lines, TALK, FIRST, PAIR, get on() { return !!S; }, get chat() { return S?.chat; } };
+  return { run, off, lines, TALK, FIRST, PAIR, WHO, get on() { return !!S; }, get chat() { return S?.chat; } };
 })();
 if (typeof module !== 'undefined') module.exports = Wake;

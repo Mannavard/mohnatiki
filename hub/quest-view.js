@@ -2,10 +2,11 @@
 const QuestView = (() => {
   const $ = id => document.getElementById(id), CLOUD = `<svg viewBox="0 0 48 40"><path d="M10 34Q2 34 3 26Q3 19 10 19Q11 8 21 8Q29 7 32 15Q44 14 45 25Q45 34 36 34Z"/></svg>`;
   // Что делать, пока ждём. Говорит мелкая строка, нажатие ведёт туда же
-  const MEAN = { up: 'Пока разбуди соседей', mend: 'Пока чини корабль', build: 'Пока построй дом', till: 'Пока собери носки', gifts: 'Пока забери подарки', pohod: 'Пока сходи в поход', scout: 'Пока отправь отряд', haul: 'Пока собери корабль', divan: 'Пока слетай на диване', stars: 'Пока собери полоски', meal: 'Каша ещё варится' }, mean = a => a && (MEAN[a.do === 'go' ? a.to : a.do] || '');
+  const MEAN = { up: 'Пока разбуди соседей', mend: 'Пока чини корабль', build: 'Пока построй дом', till: 'Пока собери носки', gifts: 'Пока забери подарки', pohod: 'Пока сходи в поход', scout: 'Пока отправь отряд', haul: 'Пока собери корабль', rubble: 'Сначала разбери завал', log: 'Пока прочти журнал', divan: 'Пока слетай на диване', stars: 'Пока собери полоски', meal: 'Каша ещё варится' }, mean = a => a && (MEAN[a.do === 'go' ? a.to : a.do] || '');
   // c: { s, house(b), game(id), sofa, sock, face(), army(), part(look детали), need(w) } картинки и счёт от хаба
   function pic(q, c) {
     const [kind, x] = Quest.row(q.id).act, pot = () => svgURL(SAMOVAR), a = q.act, [what, id] = (a.pic || '').split(':'); if (a.do === 'open') return c.house(TOWN.build(a.b)); if (a.do === 'fit') return PartsArt.icon(a.p); if (['haul', 'tow'].includes(a.do) || kind === 'haul') return HaulView.icon(c.haul()); if (kind === 'home' || kind === 'more' && !a.p && what !== 'part') { const b = x || a.b || (what === 'house' && id) || TOWN.BUILDS[0].id; return c.house(TOWN.build(b)); }
+    if (a.do === 'rubble' || kind === 'rubble') return RubbleArt.icon(); if (kind === 'log') return LogView.icon();
     return { part: () => PartsArt.icon(x), samovar: () => a.do === 'build' || what === 'house' ? c.house(TOWN.build(a.b || id)) : pot(), parts: () => PartsArt.icon(a.p || (what === 'part' ? id : SHIP.PARTS[0].id)), more: () => PartsArt.icon(a.p || id), go: () => x === 'divan' ? c.sofa : c.game(x), till: () => c.sock, gifts: () => Fridge.img('fridge'), army: c.army, wake: c.face, stars: () => Depart.sock(Ship.stripes(c.s).length), post: () => ParcelArt.crate, ears: () => Depart.door('ears'), pair: () => a.b ? c.house(TOWN.build(a.b)) : Depart.door('twin'), scout: () => x === 'ship' ? Depart.ship() : ScoutView.icon(), fly: () => Depart.ship(), mob: () => MobArt.img(x, 'want'), slick: () => SlickArt.img('bush') }[kind]();
   }
   const sum = (c, a, b) => `<span class="sum"><img src="${c.sock}" alt="Носки:"><b>${Kit.num(a)}</b> из ${Kit.num(b)}</span>`, tick = `<i class="tick">${Kit.TICK}</i>`;
@@ -25,7 +26,7 @@ const QuestView = (() => {
   // Ярлычок главы: имя, нитка сделанного и тень того, что будет дальше. Сколько всего глав, он не говорит
   let was = ''; function chap(q, shy) {
     const el = $('chap'), c = q.ch, k = Math.round(q.k * 100); el.hidden = false; el.classList.toggle('shy', !!shy); const key = c.id + k; if (key === was) return; const same = was.startsWith(c.id); was = key;
-    if (!same) { const n = c.next; el.innerHTML = `<b>${c.name}</b><span class="thread"><i></i></span><span class="next" aria-hidden="true">${n === '?' ? CLOUD : `<img src="${n === 'ship' ? Depart.ship() : n === 'till' ? svgURL(ICON['🧦']) : PartsArt.icon(n)}" alt="">`}</span>`; void el.offsetWidth; }
+    if (!same) { const n = c.next; el.innerHTML = `<b>${c.name}</b><span class="thread"><i></i></span><span class="next" aria-hidden="true">${n === '?' || n === 'beast' ? CLOUD : `<img src="${n === 'fridge' ? Fridge.img('fridge') : n === 'ship' ? Depart.ship() : n === 'till' ? svgURL(ICON['🧦']) : PartsArt.icon(n)}" alt="">`}</span>`; void el.offsetWidth; }
     el.querySelector('i').style.width = k + '%'; el.setAttribute('aria-label', `Глава «${c.name}», сделано ${k}%`);
   }
 

@@ -15,8 +15,13 @@
 <canvas id="cv" aria-label="Поле с носками, 7 на 8. Стрелки водят рамку, пробел берёт носок, стрелка меняет его с соседом. Цифры 1, 2 и 3 зовут героев."></canvas>
 <nav id="team" aria-label="Помощь героев"></nav>
 <script src="../../world/world.js"></script>
+<script src="../../hub/monster-config.js"></script>
+<script src="../../hub/config.js"></script>
+<script src="../../hub/isles.js"></script>
+<script src="../../hub/rules.js"></script>
+<script src="../../hub/rubble.js"></script>
 <script src="../../hub/unlock.js"></script>
-<script>Unlock.enter('troyka', '../../index.html')</script>
+<script>const HEAP = new URLSearchParams(location.search).get('rubble'), DIG = HEAP === null ? null : Rubble.row(+HEAP), HEAPED = !!DIG && Rubble.seen(World.open().s).includes(DIG.plot); if (DIG && !HEAPED) { document.documentElement.hidden = true; location.replace('../../index.html'); } else Unlock.enter('troyka', '../../index.html', () => HEAPED)</script>
 <script src="../../world/energy-config.js"></script>
 <script src="../../world/energy.js"></script>
 <script src="../../world/mon.js"></script>
@@ -31,6 +36,7 @@
 <script src="../purse.js"></script>
 <script src="../stage.js"></script>
 <script src="../frame.js"></script>
+<script src="../../hub/land.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>

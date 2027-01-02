@@ -13,7 +13,7 @@ const tests = {
     assert.equal(R.why(s, 0, 'samovar'), 'early'); assert.equal(R.why(s, 9, 'box'), 'plot'); assert.equal(R.why(s, 0, 'дворец'), 'nothing'); assert.equal(R.why(s, 77, 'box'), 'nothing');
   },
   'стадии идут по порядку: площадка, каркас, крыша, готово'() {
-    const s = world(), q = T.build('teapot').min * MIN, at = p => R.look(s, T0 + q * p); R.start(s, 1, 'teapot', T0);
+    const s = world(), q = R.long(0), at = p => R.look(s, T0 + q * p); R.start(s, 1, 'teapot', T0);
     assert.deepEqual([0, .1, .3, .61, .7, .99].map(p => at(p).name), ['Площадка', 'Площадка', 'Каркас', 'Каркас', 'Крыша', 'Крыша']); assert.equal(at(1).stage, 3); assert.equal(R.built(s), 0, 'просмотр ничего не меняет');
     assert.deepEqual(R.tick(s, T0 + q * .5), []); const e = R.tick(s, T0 + q); assert.equal(e[0].t, 'done'); assert.equal(s.town.site, null); assert.deepEqual(s.town.built, [{ b: 'teapot', plot: 1, at: T0 + q, wait: true }]);
   },
@@ -24,7 +24,7 @@ const tests = {
   },
   'чем больше жителей, тем быстрее'() {
     const t = [3, 4, 12, 48, 81].map(n => R.time(world(n), T.build('jar'))); for (let i = 1; i < t.length; i++) assert(t[i] <= t[i - 1] + 1); assert(t[0] / t[4] > 2);
-    for (const b of T.BUILDS.filter(b => b.open > 1)) { const few = R.time(world(3), b); assert(few <= b.most * 60 * MIN + 1, 'мало жителей, а ждать не дольше most'); assert(R.time(world(81), b) < few * .9, b.id + ': толпа заметно быстрее'); const s = world(3, 1e5); s.town.built = T.BUILDS.slice(0, b.open).map((x, i) => ({ b: x.b || x.id, plot: i, at: 1 })); assert(R.start(s, R.free(s)[0].id, b.id, T0), b.id); assert(Math.abs(R.look(s, T0).left - few) < 2, 'обещанное время честное'); }
+    for (const b of T.BUILDS.filter(b => b.open > 1)) { const few = R.time(world(3), b); assert(few <= R.long(0) + 1, 'мало жителей, а ждать не дольше таблицы'); assert(R.time(world(81), b) < few * .9, b.id + ': толпа заметно быстрее'); const s = world(3, 1e5); s.town.built = T.BUILDS.slice(0, b.open).map((x, i) => ({ b: x.b || x.id, plot: i, at: 1 })); const said = R.time(s, b); assert(R.start(s, R.free(s)[0].id, b.id, T0), b.id); assert(Math.abs(R.look(s, T0).left - said) < 2, 'обещанное время честное'); }
   },
   'новенький посреди стройки: рывок и скорость, старое время не пересчитано'() {
     const s = world(3); s.town.built.push({ b: 'box', plot: 0, at: 1 }); s.socks = 999; R.start(s, 1, 'yarn', T0); const need = s.town.site.need, was = R.look(s, T0 + need * .6), before = was.left; W.meet(s, '1111');
@@ -128,14 +128,22 @@ const tests = {
     assert(Talk.total() >= 80, String(Talk.total())); for (const b of T.BUILDS) assert(TALK.house[b.id].length >= 3, b.id); for (const h of W.HEROES) assert(TALK.hero[h.id].length >= 5); const walk = o => typeof o === 'string' ? assert(o.length <= 38, o) : Object.values(o).forEach(walk); walk(TALK);
   },
 };
-// Общие правила стройки проверяем без быстрых первых домов, сами быстрые дома отдельно
-const QUICK = T.CFG.QUICK; T.CFG.QUICK = [];
-tests['первые три дома встают быстро, дальше обычное время'] = () => {
-  const s = W.fresh(), want = T.BUILDS.map((b, i) => { s.town.built = T.BUILDS.slice(0, i).map((x, n) => ({ b: x.id, plot: n, at: 1 })); return R.time(s, b); }); T.CFG.QUICK = QUICK;
-  try { T.BUILDS.forEach((b, i) => { s.town.built = T.BUILDS.slice(0, i).map((x, n) => ({ b: x.id, plot: n, at: 1 })); const t = R.time(s, b); i < QUICK.length ? assert(Math.abs(t - QUICK[i] * 1000) < 1, b.id + ': ' + t) : assert.equal(t, want[i], b.id); });
-    s.town.built = []; s.town.site = null; assert(R.start(s, 0, 'box', T0)); assert(!R.tick(s, T0 + 4000).some(e => e.t === 'done')); assert(R.tick(s, T0 + 5100).some(e => e.t === 'done'), 'первый дом стоит через 5 секунд');
-  } finally { T.CFG.QUICK = []; }
-};
-Object.assign(tests, require('./daily-test.js'), require('./monster-test.js'), require('./time-test.js'), require('./ship-test.js'), require('./found-test.js'), require('./move-test.js'), require('./crash-test.js'), require('./parts-test.js'), require('./depart-test.js'), require('./wonder-test.js'), require('./unlock-test.js'), require('./energy-test.js'), require('./lines-test.js'), require('./tales-test.js'), require('./quest-test.js'), require('./haul-test.js'), require('./scout-test.js'), require('./mobs-test.js'), require('./slick-test.js'), require('./news-test.js'), require('./samovar-test.js')); // каждый день, Ужасий, новые местные, Гладкие, таймеры, корабль, вступление, ремонт, чудеса, каша и носки с домов
+// Общие правила стройки проверяем на длинных сроках, настоящую таблицу отдельно
+const TIMES = T.CFG.TIMES, LONG = [360, 28800]; T.CFG.TIMES = LONG; const real = fn => () => { T.CFG.TIMES = TIMES; try { fn(); } finally { T.CFG.TIMES = LONG; } };
+const upTo = (s, i) => { s.town.built = T.BUILDS.slice(0, i).map((x, n) => ({ b: x.id, plot: n, at: 1 })); s.town.site = null; return s; };
+tests['таймеры домов: ровно таблица по порядку, какой бы дом ни выбрали'] = real(() => {
+  assert.equal(TIMES.length, T.BUILDS.length); for (let i = 1; i < TIMES.length; i++) assert(TIMES[i] > TIMES[i - 1]); const s = W.fresh(); s.socks = 1e6;
+  for (let i = 0; i < T.BUILDS.length; i++) for (const b of T.BUILDS.filter(b => !upTo(s, i).town.built.some(x => x.b === b.id))) { const t = R.time(s, b); assert(t <= TIMES[i] * 1000 + 1 && t > TIMES[i] * 400, `${i} ${b.id}: ${t}`); }
+  upTo(s, 0); assert(R.start(s, 0, 'box', T0)); assert(!R.tick(s, T0 + 4000).some(e => e.t === 'done')); assert(R.tick(s, T0 + 5100).some(e => e.t === 'done'), 'первый дом стоит через 5 секунд');
+});
+tests['старая долгая стройка укорачивается один раз, сделанная доля остаётся'] = real(() => {
+  const s = upTo(W.fresh(), 3), HOUR = 60 * MIN; s.town.site = { b: 'yarn', plot: 3, need: 20 * HOUR, done: 10 * HOUR, last: T0, owed: 0 }; const q = R.shelf(s).site; assert.equal(q.need, TIMES[3] * 1000); assert.equal(q.done, q.need / 2); R.shelf(s); assert.equal(q.done, q.need / 2, 'второй раз ничего');
+});
+tests['пинок Валенка: даром, только последние две минуты, пять пинков на всё'] = real(() => {
+  const s = upTo(W.fresh(), 4); s.socks = 1e6; const had = s.residents.length; assert(R.start(s, 4, 'jar', T0)); const purse = s.socks; assert.equal(R.look(s, T0).free, false); assert.equal(R.kick(s, T0), null, 'рано');
+  const now = T0 + R.look(s, T0).left - T.CFG.FREE * 1000 + 10; let q = R.look(s, now); assert(q.free && Math.abs(q.kick - 24000) < 1); let n = 0, e; while (e = R.kick(s, now)) { n++; if (e.events.length) break; } assert.equal(n, 5); assert.equal(e.events[0].t, 'done'); assert.equal(s.socks, purse, 'даром'); assert.equal(s.residents.length, had); assert.equal(R.kick(s, now), null);
+  const z = upTo(W.fresh(), 1); z.socks = 1e6; R.start(z, 1, 'boot', T0); q = R.look(z, T0); assert(q.free && Math.abs(q.kick - q.left / 5) < 1, 'короткую стройку тоже за пять');
+});
+Object.assign(tests, require('./daily-test.js'), require('./monster-test.js'), require('./time-test.js'), require('./ship-test.js'), require('./found-test.js'), require('./move-test.js'), require('./crash-test.js'), require('./parts-test.js'), require('./depart-test.js'), require('./wonder-test.js'), require('./unlock-test.js'), require('./energy-test.js'), require('./lines-test.js'), require('./tales-test.js'), require('./quest-test.js'), require('./log-test.js'), require('./haul-test.js'), require('./scout-test.js'), require('./mobs-test.js'), require('./slick-test.js'), require('./news-test.js'), require('./samovar-test.js')); // каждый день, Ужасий, новые местные, Гладкие, таймеры, корабль, вступление, ремонт, чудеса, каша и носки с домов
 let bad = 0; for (const [name, fn] of Object.entries(tests)) try { fn(); console.log('ок  ' + name); } catch (e) { bad++; console.log('НЕТ ' + name + '\n' + e.stack); }
 console.log(bad ? `Не прошло: ${bad}` : `Все ${Object.keys(tests).length} прошли`); process.exitCode = bad ? 1 : 0;

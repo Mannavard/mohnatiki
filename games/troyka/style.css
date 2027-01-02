@@ -9,3 +9,6 @@ body.first #way{visibility:hidden}body.beat #way i{background:var(--pink)}
 .lump{display:flex;align-items:center;justify-content:center;gap:10px;height:88px}.lump img{height:88px}.lump .arrow+img{height:62px}.arrow{width:0;border:9px solid transparent;border-left:14px solid var(--ink);margin-right:-8px}
 #sheet.party .lump{justify-content:center}
 @media(orientation:landscape) and (max-height:520px){#team{left:auto;top:calc(58px + var(--t));bottom:calc(8px + var(--b));width:112px;flex-direction:column}#team button{flex:0 1 76px;min-height:54px}#team img{height:42px}#team img+img{height:30px}body #way{flex:0 1 max(0px,calc(50vw - 43.75vh - 154px))!important}body[data-mode=play] .roped::before{--x:calc(50vw - 43.75vh + 3px);mask:linear-gradient(90deg,#000 var(--x),#0000 0 calc(100% - var(--x)),#000 0)}/* верёвка проходит за полем */.lump{float:left;height:72px;margin-right:16px}.lump img{height:72px}.lump .arrow+img{height:50px}}
+/* Разбор завала с острова: носков и счёта нет, только сколько осталось */
+body.dig :is(#purse,#home){display:none}body.dig #way{visibility:visible}body.dig #stat{min-width:96px}body.dig:not([data-mode=play]) #team{display:none}
+@media(orientation:landscape) and (max-height:520px){body.dig #way{display:none}}

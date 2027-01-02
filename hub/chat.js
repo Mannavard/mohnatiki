@@ -36,7 +36,7 @@ const Chat = (() => {
     function tap() { if (!now) return false; now.typing ? full() : now.row.pick || end(0); return true; }
     function shut() { if (!now) return; clearInterval(timer); clearTimeout(auto); cancelAnimationFrame(raf); const ok = now.free && now.ok; now = null; P.el.hidden = true; if (ok) ok(-1); }
     function open(row, free) { return new Promise(ok => {
-      shut(); CrashArt.load(); /* лица героев: без этого после обычного входа панель говорила без лица */ now = { row, free, typing: true, ok }; P.nav.replaceChildren(); P.name(row); P.kind(row, 'typing'); P.el.hidden = false; show(0); P.sr.textContent = `${title(row)}: ${row.text}`; let n = 0; if (calm()) full(); else timer = setInterval(() => { if (++n >= row.text.length) full(); else show(n); }, ms);
+      shut(); CrashArt.load(); /* лица героев: без этого после обычного входа панель говорила без лица */ now = { row, free, typing: true, ok }; P.nav.replaceChildren(); P.name(row); P.kind(row, free ? 'typing' : 'typing hold'); P.el.hidden = false; show(0); P.sr.textContent = `${title(row)}: ${row.text}`; let n = 0; if (calm()) full(); else timer = setInterval(() => { if (++n >= row.text.length) full(); else show(n); }, ms);
       const t0 = performance.now() - C.t * 1000; (function frame() { if (!now) return; C.t = (performance.now() - t0) / 1000; if (!row.bare) face(P.port, row, { t: C.t, talk: now.typing && Math.sin(C.t * 16) > 0, calm: calm(), red: C.red }); raf = requestAnimationFrame(frame); })();
     }); }
     function say(row) { return open(row, false); }

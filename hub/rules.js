@@ -11,12 +11,15 @@ const Town = (() => {
   function shelf(s) { // чинит битое, лишнего не выдумывает
     const o = isObj(s.town) ? s.town : {}, t = s.town = o, seen = new Set(), used = new Set();
     t.built = (Array.isArray(t.built) ? t.built : []).filter(x => isObj(x) && T.build(x.b) && PLOTS[x.plot] && !seen.has(x.b) && !used.has(x.plot) && (seen.add(x.b), used.add(x.plot))); for (const x of t.built) if (x.wait !== true) delete x.wait;
-    const q = t.site; if (!isObj(q) || !T.build(q.b) || !PLOTS[q.plot] || seen.has(q.b) || used.has(q.plot)) t.site = null;
-    else { q.need = num(q.need) || T.build(q.b).min * MIN; q.done = Math.min(num(q.done), q.need); q.owed = num(q.owed); q.last = Number.isFinite(q.last) ? q.last : null; }
-    const m = t.more; if (m !== undefined) { if (!isObj(m) || !T.build(m.b) || !PLOTS[m.plot] || seen.has(m.b) || used.has(m.plot) || t.site && (t.site.b === m.b || t.site.plot === m.plot)) delete t.more; else { m.need = num(m.need) || T.build(m.b).min * MIN; m.done = Math.min(num(m.done), m.need); if (!t.site) { t.site = { ...m, last: null, owed: 0 }; delete t.more; } } }
+    const q = t.site, n = t.built.length; if (!isObj(q) || !T.build(q.b) || !PLOTS[q.plot] || seen.has(q.b) || used.has(q.plot)) t.site = null;
+    else { cap(q, n); q.owed = num(q.owed); q.last = Number.isFinite(q.last) ? q.last : null; }
+    const m = t.more; if (m !== undefined) { if (!isObj(m) || !T.build(m.b) || !PLOTS[m.plot] || seen.has(m.b) || used.has(m.plot) || t.site && (t.site.b === m.b || t.site.plot === m.plot)) delete t.more; else { cap(m, n + 1); if (!t.site) { t.site = { ...m, last: null, owed: 0 }; delete t.more; } } }
     t.folk = Math.floor(num(t.folk)) || (t.site ? crew(s) : 0); // счёт пропал посреди стройки: старых жителей за новеньких не выдаём
     if (!Number.isFinite(t.twins) || t.twins < 0) t.twins = twins(s); if ('swift' in t && !(t.swift >= 1 && t.swift <= 3)) delete t.swift; if (t.built.length || t.site || t.lands) t.lands = lands(s, t); return t;
   }
+  // Сколько строится дом номер n. Начатая по старым правилам стройка дольше этого не тянется: сделанная доля остаётся
+  const long = n => CFG.TIMES[Math.min(n, CFG.TIMES.length - 1)] * 1000;
+  function cap(q, n) { const top = long(n); q.need = num(q.need) || top; q.done = Math.min(num(q.done), q.need); if (q.need > top) { q.done *= top / q.need; q.need = top; } }
   const crew = s => s.residents.length;
   const twins = s => s.residents.reduce((n, r) => n + r.n - 1, 0); // сколько раз приходили уже знакомые виды
   // ---- роли: на каждой стадии свои четыре дела, и на каждое нужно team умельцев ----
@@ -42,13 +45,13 @@ const Town = (() => {
   const lands = (s, t = shelf(s)) => { const lv = Math.floor(num(s.samovar?.lv)) || 1; let n = I.known(t); while (n < LANDS.length && t.built.length >= LANDS[n].open && lv >= LANDS[n].heat) n++; return n; };
   const landOpen = (s, id) => LANDS.findIndex(l => l.id === id) < lands(s);
   const buildOpen = (s, b) => built(s) >= b.open;
-  const free = s => { const t = shelf(s); return PLOTS.filter(p => landOpen(s, p.land) && !t.built.some(x => x.plot === p.id) && t.site?.plot !== p.id && t.more?.plot !== p.id); };
+  const heap = (s, id) => Array.isArray(s.rubble?.left) && !s.space?.worlds?.length && s.rubble.left.includes(id); // место завалено: rubble.js
+  const free = s => { const t = shelf(s); return PLOTS.filter(p => landOpen(s, p.land) && !heap(s, p.id) && !t.built.some(x => x.plot === p.id) && t.site?.plot !== p.id && t.more?.plot !== p.id); };
   const pair = s => Array.isArray(s.space?.feats) && s.space.feats.includes('twin'), idle = s => { const t = shelf(s); return !t.site || pair(s) && !t.more; }; // idle: есть кому начать дом
   const taken = (s, id) => { const t = shelf(s); return has(s, id) || t.site?.b === id || t.more?.b === id; }; // стоит или уже строится
   const price = (s, b) => built(s) ? Math.round(b.cost * W.rule(s, 'price')) : 0; // первую складывают из хлама с пустыря, она ничего не стоит
-  // Помощь монстра сюда не входит, поэтому с ним быстрее и та стройка, что упёрлась в most
-  // Сколько работы закажут. Мало жителей: проект попроще, чтобы ни одна стройка не тянулась дольше most часов
-  const work = (s, b) => { const need = b.min * MIN, t = rest({ need, done: 0 }, speeds(keys(s), b, 1, lent(s))), q = CFG.QUICK[built(s)], top = q ? q * 1000 : b.most * 60 * MIN; return t > top ? need * top / t : need; };
+  // Сколько работы закажут. Мало жителей: проект попроще, чтобы ни одна стройка не тянулась дольше, чем в TIMES. Помощь монстра сюда не входит, с ним быстрее любая
+  const work = (s, b) => { const need = long(built(s) + (s.town.site ? 1 : 0)), t = rest({ need, done: 0 }, speeds(keys(s), b, 1, lent(s))); return t > need ? need * need / t : need; };
   const time = (s, b) => rest({ need: work(s, b), done: 0 }, speeds(keys(s), b, aid(s), lent(s))); // сколько займёт с нынешними жителями, мс
   // Почему нельзя: null значит можно
   function why(s, plot, id) {
@@ -97,6 +100,8 @@ const Town = (() => {
     const t = shelf(s), q = t.site; if (!q || q.b !== id) return null; const house = T.build(id), folk = keys(s), { add, owed } = clock(q, now, live), done = push(q, add, speeds(folk.slice(0, t.folk || folk.length), house, aid(s), lent(s))).done; if (done >= q.need) return null;
     q.owed = owed; q.last = now; q.done = done; const v = speeds(folk, house, aid(s), lent(s)), saved = Math.min(ms, rest(q, v)), all = saved < ms; q.done = all ? q.need : push(q, saved, v).done; return { saved, done: all };
   }
+  // Пинок Валенка: даром и только в последние FREE секунд. Ответ: { saved, events } или null
+  function kick(s, now, live = 0) { const q = look(s, now, live), r = q?.free ? hurry(s, q.b, now, q.kick, live) : null; return r && { saved: r.saved, events: r.done ? tick(s, now) : [] }; }
   // Наряды: трата, когда город уже стоит. t.wear: { дом: номер наряда }, t.worn: сколько куплено всего. shown: цена, которую видел игрок
   const full = s => built(s) === BUILDS.length, worn = t => Math.floor(num(t.worn)), wearing = (s, id) => { const w = shelf(s).wear; return isObj(w) && T.WEAR[w[id]] || null; };
   const wearPrice = s => Math.min(CFG.WEAR_MAX, CFG.WEAR + CFG.WEAR_STEP * worn(shelf(s))), nextWear = (s, id) => (T.WEAR.indexOf(wearing(s, id)) + 1) % T.WEAR.length;
@@ -106,11 +111,11 @@ const Town = (() => {
   const stageAt = p => p >= 1 ? CFG.STAGES.length : CFG.STAGES.findLastIndex(x => p >= x.from);
   // Для экрана: ничего не меняет
   function look(s, now, live = 0) {
-    const q = shelf(s).site; if (!q) return null; const b = T.build(q.b), v = speeds(keys(s), b, aid(s), lent(s)), { add, owed } = clock(q, now, live), { done } = push(q, add, v), p = done / q.need, i = stageAt(p), k = Math.min(i, CFG.STAGES.length - 1);
-    return { b: q.b, plot: q.plot, p, stage: i, name: CFG.STAGES[k].name, left: rest({ need: q.need, done }, v), speed: v[k], power: power(keys(s), b, k, lent(s)), rewound: owed > MIN };
+    const q = shelf(s).site; if (!q) return null; const b = T.build(q.b), v = speeds(keys(s), b, aid(s), lent(s)), { add, owed } = clock(q, now, live), { done } = push(q, add, v), p = done / q.need, i = stageAt(p), k = Math.min(i, CFG.STAGES.length - 1), left = rest({ need: q.need, done }, v);
+    return { b: q.b, plot: q.plot, p, stage: i, name: CFG.STAGES[k].name, left, free: left > 0 && left <= CFG.FREE * 1000, kick: Math.min(rest({ need: q.need, done: 0 }, v), CFG.FREE * 1000) / CFG.KICKS, speed: v[k], power: power(keys(s), b, k, lent(s)), rewound: owed > MIN };
   }
   // Дом второй бригады для экрана: { b, plot, p, stage } или null
   function second(s, now, live = 0) { const t = shelf(s), m = t.more; if (!m || !t.site) return null; const { done } = push(m, clock(t.site, now, live).add, speeds(keys(s), T.build(m.b), aid(s) * CFG.PAIR, lent(s))), p = Math.min(.95, done / m.need); return { b: m.b, plot: m.plot, p, stage: Math.min(stageAt(p), CFG.STAGES.length - 1) }; }
-  return { pair, idle, taken, second, shelf, crew, count, ears, lent, speeds, team, lack, power, built, has, lands, landOpen, buildOpen, free, price, time, why, start, tick, waiting, open, hurry, full, wearing, wearPrice, nextWear, dress, look, stageAt, aid, clock, push, rest };
+  return { pair, idle, taken, second, shelf, crew, count, ears, lent, speeds, team, lack, power, built, has, lands, landOpen, buildOpen, free, price, time, why, start, tick, waiting, open, hurry, kick, long, full, wearing, wearPrice, nextWear, dress, look, stageAt, aid, clock, push, rest };
 })();
 if (typeof module !== 'undefined') module.exports = Town;

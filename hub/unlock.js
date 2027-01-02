@@ -7,6 +7,7 @@ const Unlock = (() => {
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, len = a => Array.isArray(a) ? a.length : 0, CREW = 3; // CREW: столько жителей это сами герои
   const houses = s => isObj(s.town) && Array.isArray(s.town.built) ? s.town.built.filter(isObj) : [], site = s => isObj(s.town) && isObj(s.town.site) ? s.town.site : null, own = (s, id) => isObj(s.games) && isObj(s.games[id]) ? s.games[id] : {};
   const homes = s => houses(s).filter(x => x.wait !== true).length, folk = s => len(s.residents) - CREW, flights = s => num(own(s, 'divan').flights), fitted = s => isObj(s.ship) && Array.isArray(s.ship.parts) ? s.ship.parts.filter(x => x?.wait !== true).length : 0; // дом или деталь ещё под одеялом: сначала праздник, потом новое
+  const heat = s => num(s.samovar?.lv), past = (s, ch) => !isObj(s.quest) || !isObj(s.quest.ch) || s.quest.ch[ch] > 0; // past: глава позади. Без проводника (боты, страницы игр) не держит
   const lap = s => len(s.space?.worlds) > 0; // уже улетал: на новом острове открыто всё, что было
   // Носков не хватает даже на самый дешёвый следующий дом. Тот, что уже строится, не в счёт
   function poor(s) {
@@ -24,15 +25,14 @@ const Unlock = (() => {
     { id: 'help', when: s => homes(s) >= 2 }, { id: 'zoom', when: s => homes(s) >= 2 },
     { id: 'scout', door: true, with: 'pohod', when: s => homes(s) >= 3 },           // карта в тумане, scout.js. Поход это место на ней
     { id: 'pohod', door: true, when: s => Array.isArray(s.scout?.done) && s.scout.done.includes('trail') }, // отряд нашёл следы. Открывает та же правка, что забирает находку
-    { id: 'daily', door: true, when: s => folk(s) > 0 && open(s, 'divan') && open(s, 'pohod') }, // заданиям нужны три разных места
+    { id: 'fridge', late: true, with: 'daily', when: s => heat(s) >= 4 && past(s, 'camp') }, // конец первой главы: самовар отодвинул туман, а там холодильник. Это бортовой журнал, log.js
+    { id: 'daily', door: true, when: s => folk(s) > 0 && open(s, 'divan') && open(s, 'pohod') && open(s, 'fridge') }, // подарки и задания: им нужны три разных места
     { id: 'ship', is: s => s.ship?.found === true, when: () => false }, // приносит разведка своей сценой, find.js
-    { id: 'orkestr', door: true, when: s => homes(s) >= 4 },
-    { id: 'energy', late: true, when: s => homes(s) >= 4 && open(s, 'orkestr') }, // каша, world/energy.js. К этому дню игрок знает диван, поход и первую мини-игру, до неё партии бесплатны
-    { id: 'institut', door: true, when: s => fitted(s) >= 1 && open(s, 'orkestr') },
-    { id: 'monster', when: s => fitted(s) >= 1 && open(s, 'institut') },            // сам приход в monster.js, показывает его herald() в hub.js
-    { id: 'katyshki', door: true, late: true, when: s => homes(s) >= 5 && open(s, 'institut') }, // с Институтом хватает новостей, поэтому ждёт пятый дом. Старое сохранение получит в свою очередь
-    { id: 'troyka', door: true, late: true, when: s => homes(s) >= 6 && open(s, 'katyshki') }, // на дом позже Катышков: сначала наиграться в них
-    { id: 'chemodan', door: true, late: true, when: s => homes(s) >= 7 && open(s, 'troyka') }, // и ещё на дом позже: новинки по одной
+    { id: 'fire', late: true, with: 'orkestr', when: s => homes(s) >= 6 && past(s, 'find') }, // вечер у костра: одна игра в день, по желанию. На дорогу она не выходит
+    ...['orkestr', 'institut', 'katyshki', 'troyka'].map(id => ({ id, is: s => open(s, 'fire') || has(s) && s.open.on[id] > 0, when: () => false })),
+    { id: 'energy', late: true, when: s => homes(s) >= 5 && past(s, 'settle') }, // каша, world/energy.js. Первый вечер она не тратится: обрывать его нельзя
+    { id: 'monster', when: s => fitted(s) >= 1 },            // сам приход в monster.js, показывает его herald() в hub.js
+    { id: 'chemodan', late: true, when: s => homes(s) >= 7 }, // собрать чемодан перед взлётом. Дверь к нему открывает сама цель
     // экран дивана: своя очередь
     { id: 'shop', at: 'divan', door: true, when: (s, c) => flights(s) > 1 && !!c.rich }, // c.rich: хватает хотя бы на одну покупку
     { id: 'crew', at: 'divan', door: true, when: s => flights(s) > 2 && folk(s) > 0 },
@@ -41,7 +41,7 @@ const Unlock = (() => {
 
   // Сохранение до этих правил. Играл хоть немного: всё, что тогда было на экране, остаётся. Ничего не начал: идёт по порядку, как новичок
   const played = s => { const p = own(s, 'pohod'), t = isObj(s.total) ? s.total : {}; return houses(s).length > 0 || !!site(s) || flights(s) > 0 || folk(s) > 0 || num(t.trips) + num(t.games) > 0 || len(p.done) + len(p.camp) + num(p.home) > 0 || isObj(p.road) || num(own(s, 'orkestr').rounds) + num(own(s, 'institut').rounds) > 0; };
-  const before = (s, id) => row(id).late ? false : id === 'monster' ? ['here', 'friend'].includes(s.monster?.st) || houses(s).length >= 3 : played(s); // Ужасий раньше приходил к третьему дому
+  const before = (s, id) => id === 'fire' ? houses(s).length >= 4 && num(own(s, 'orkestr').rounds) + num(own(s, 'institut').rounds) > 0 : row(id).late ? false : id === 'monster' ? ['here', 'friend'].includes(s.monster?.st) || houses(s).length >= 3 : played(s); // Ужасий раньше приходил к третьему дому
   const has = s => isObj(s.open) && isObj(s.open.on);
   function open(s, id) { const r = row(id); if (!r) return open(s, 'orkestr'); /* незнакомая мини-игра живёт за тем же зубом */ if (r.is) return r.is(s); return lap(s) || (has(s) ? s.open.on[id] > 0 || !!r.with && s.open.on[r.with] > 0 : before(s, id)); }
   // Завести полку: один раз, при входе в город или в игру. Битое чинит
@@ -61,8 +61,9 @@ const Unlock = (() => {
   function all(s, c = {}) { const out = []; for (let id; (id = pending(s, c.at)) || (id = next(s, c));) { grow(s, id); use(s, id); out.push(id); } return out; }
 
   // Страница игры: закрыто, значит обратно в город. Открыто, значит на новую вещь нажали. Хранилище не работает: пускаем, помнить всё равно нечем
-  function enter(id, home) {
-    const db = World.open(); if (!db.saved || open(db.s, id)) { if (db.s.open?.on[id] === 1) db.change(s => use(s, id)); return true; }
+  // free(s): есть другая причина пустить, хотя вещь ещё закрыта (завал, rubble.js)
+  function enter(id, home, free) {
+    const db = World.open(); if (free?.(db.s)) return true; if (!db.saved || open(db.s, id)) { if (db.s.open?.on[id] === 1) db.change(s => use(s, id)); return true; }
     if (parent === window) { document.documentElement.hidden = true; location.replace(home); } /* window.stop() тут нельзя: он отменит и сам переход */ return false;
   }
   return { LIST, open, land, pending, next, grow, use, skip, all, enter };

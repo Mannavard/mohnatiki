@@ -2,7 +2,7 @@
 function Frame(game) {
   const HOME = '../../index.html', db = World.open(), $ = id => document.getElementById(id), body = document.body, pic = k => svgURL(ICON[k]);
   const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')}\u00a0${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; }, SOCKS = ['носок', 'носка', 'носков'];
-  const mine = () => Purse.shelf(db, game.id), kinds = game.kinds || [{ id: 'all' }]; let bell = false, kind = kinds.find(k => k.id === mine().kind) || kinds[0], round = null, boost = 1, mode = 'home', timer = 0, focusT = 0;
+  const mine = () => Purse.shelf(db, game.id), kinds = game.kinds || [{ id: 'all' }]; let gone = false, bell = false, kind = kinds.find(k => k.id === mine().kind) || kinds[0], round = null, boost = 1, mode = 'home', timer = 0, focusT = 0;
   const town = '<a class="btn" data-town href="' + HOME + '">В город</a>', best = k => mine().best[k.id] || 0;
 
   const [first, ...rest] = game.title.split(' '); // первое слово живыми буквами, остальные простыми
@@ -22,7 +22,7 @@ function Frame(game) {
   const sound = () => { const off = mine().mute; $('mute').innerHTML = `<img src="${pic(off ? '🔇' : '🔊')}" alt="">`; $('mute').setAttribute('aria-pressed', off); game.sound?.(!off); };
   const flip = () => { db.change(() => { const g = mine(); g.mute = !g.mute; }); sound(); };
   function home() {
-    meal.draw();
+    if (game.quick && !gone) return begin(); meal.draw();
     clearInterval(timer); $('count').hidden = true; round = null; setMode('home'); shut(); put($('purse').lastChild, db.s.socks.toLocaleString('ru'));
     $('kinds').hidden = kinds.length < 2; const at = kinds.indexOf(kind), side = d => { const k = kinds[(at + d + kinds.length) % kinds.length]; return `<button type="button" class="back ${d > 0 ? 'fwd' : ''}" data-kind="${k.id}" data-d="${d}" aria-label="${d > 0 ? 'Следующая' : 'Предыдущая'}: ${k.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>`; };
     $('kinds').innerHTML = side(-1) + `<b aria-live="polite">${kind.name}</b>` + side(1);
@@ -31,10 +31,10 @@ function Frame(game) {
   }
   // Съесть миску за эту партию. Один номер ест один раз. game.late: партия начинается не сразу (распевка), тогда F.eat() зовёт сама игра. Не хватило: назад на заставку
   function eat() { if (meal.pay(game.id + ':' + round)) return true; round = null; if (mode !== 'home') home(); return false; }
-  function begin(show) { if (mode === 'play' || mode === 'count') return; /* второй клик вдогонку вторую партию не начинает */ if (!meal.can()) return meal.open(); F.teach = show === true; hints.did(game.id + '.begin'); clearInterval(timer); $('count').hidden = true; shut(); round = Purse.roundId(); if (!game.late && !eat()) return; bell = Purse.toBell(db, game.id) === 0; boost = Purse.boost(Purse.levels(db.s)) * (bell ? Purse.BELL_MUL : 1); setMode('play'); F.hud('', 0, 0); $('begin').blur(); game.start(kind.id, Purse.levels(db.s)); }
+  function begin(show) { if (mode === 'play' || mode === 'count') return; /* второй клик вдогонку вторую партию не начинает */ if (!game.quick && !meal.can()) return meal.open(); F.teach = show === true; hints.did(game.id + '.begin'); clearInterval(timer); $('count').hidden = true; shut(); round = Purse.roundId(); if (!game.quick && !game.late && !eat()) return; bell = Purse.toBell(db, game.id) === 0; boost = Purse.boost(Purse.levels(db.s)) * (bell ? Purse.BELL_MUL : 1); setMode('play'); F.hud('', 0, 0); $('begin').blur(); game.start(kind.id, Purse.levels(db.s)); }
   function pause() {
     if (mode !== 'play' && mode !== 'count') return; $('sheet').classList.remove('party'); clearInterval(timer); $('count').hidden = true; setMode('pause'); game.pause?.();
-    sheet(`<h2 id="st">Пауза</h2><p>${game.rest || 'Мохнатики замерли и делают вид, что так и стояли.'}</p><div class="acts"><button class="go" type="button" data-a="resume">Дальше</button><button type="button" data-a="again">Сначала</button>${game.replay ? Show.button('bshow') : ''}<button type="button" data-a="mute">${mine().mute ? 'Включить звук' : 'Выключить звук'}</button>${town}</div><p><small>Если уйти сейчас, носки за эту партию не дадут.</small></p>`);
+    sheet(`<h2 id="st">Пауза</h2><p>${game.rest || 'Мохнатики замерли и делают вид, что так и стояли.'}</p><div class="acts"><button class="go" type="button" data-a="resume">Дальше</button><button type="button" data-a="again">Сначала</button>${game.replay ? Show.button('bshow') : ''}<button type="button" data-a="mute">${mine().mute ? 'Включить звук' : 'Выключить звук'}</button>${town}</div><p><small>${game.quick ? 'Куча подождёт. Она никуда не ходит.' : 'Если уйти сейчас, носки за эту партию не дадут.'}</small></p>`);
   }
   function resume() { // после паузы короткий отсчёт, чтобы пальцы успели вернуться
     if (mode !== 'pause') return; shut(); setMode('count'); let n = 3; const el = $('count'), show = () => { el.textContent = n; el.hidden = false; }; show(); clearInterval(timer);
@@ -54,7 +54,7 @@ function Frame(game) {
   }
   const meal = EnergyView.start({ db, el: $('meal'), todo: () => ({ text: 'В город', go: () => document.querySelector('#tohub').click() }) });
   const F = {
-    eat,
+    eat, leave() { gone = true; if (parent !== window) parent.postMessage('mohnatiki:home', '*'); else location.href = HOME; }, // game.quick: без заставки, каши и итога (разбор завала). Кончила сама, leave() ведёт в город
     // Вторая попытка посреди партии: предложить в элементе box. Один раз за партию
     again: (box, o) => { db.change(s => Bonus.slip(s, 'again', round)); return Reel.put(box, { db, what: 'again', id: round, ...o }); },
     db, mode, sheet, shut, home, pause, plural, mine, finish, save: fn => db.change(() => fn(mine())),

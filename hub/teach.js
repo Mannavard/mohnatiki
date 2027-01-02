@@ -21,7 +21,8 @@ const Teach = (() => {
       if (sheet('[data-doswap]:not(:disabled)')) return [tap('city.ears', () => sheet('[data-doswap]'), { tag: 'go', wait: 1.6 })]; if (sheet('[data-ears]') && WonderView.can(s)) return [tap('city.ears', () => sheet('[data-ears]'), { tag: 'in', wait: .8 })];
       if (sheet('[data-pick]')) return [tap('city.parcel', () => sheet('[data-open]:not(:disabled)') || sheet('[data-pick]:nth-child(2)'), { tag: sheet('[data-open]:not(:disabled)') ? 'go' : 'pick', wait: 1.4 })]; if (sheet('[data-move]')) return [tap('city.pals', () => sheet('[data-move]'), { tag: 'in', wait: .9 })];
       if (sheet('[data-kick]')) return [tap('city.samup', () => sheet('[data-kick]'), { tag: 'kick', wait: .6 })]; if (sheet('[data-heat]:not(:disabled)')) return [tap('city.samup', () => sheet('[data-heat]'), { wait: 1 })];
-      if (sheet('#dobuild:not(:disabled)')) return [tap('city.build', () => sheet('#dobuild'), { wait: 1 })];
+      if (sheet('[data-dig]')) return [tap('city.dig', () => sheet('[data-dig]'), { wait: .9 })]; if (sheet('[data-logfly],[data-logrub],[data-logship]')) return [tap('city.logo', () => sheet('[data-logfly],[data-logrub],[data-logship]'), { wait: 3 })];
+      if (sheet('[data-boot]')) return [tap('city.boot', () => sheet('[data-boot]'), { tag: 'kick', wait: .6 })]; if (sheet('#dobuild:not(:disabled)')) return [tap('city.build', () => sheet('#dobuild'), { wait: 1 })];
       if (sheet('.bunks [data-fit]')) return [tap('city.fit', () => sheet('.bunks [data-fit]'), { wait: .8 })]; if (sheet('.bunks [data-mend]')) return [tap('city.mend', () => sheet('.bunks [data-mend]'), { wait: 1.6 })];
       if (sheet('.pod.z') && sheet('[data-up]')) return [tap('city.pod', () => sheet('.pod.z'), { wait: .9 })]; if (sheet('.pods') && sheet('.bunks .go[data-house]')) return [tap('city.beds', () => sheet('.bunks .go'), { wait: 1.2 })];
       if (sheet('[data-give]')) return [tap('city.treat', () => sheet('[data-give]:not(:disabled)'), { wait: 1 })];
@@ -34,9 +35,9 @@ const Teach = (() => {
     }
     const wait = Town.waiting(s)[0], w = wait ? null : Town.look(s, Date.now()), mark = k => view.marks.list.find(q => q.kind === k), no = w && Unlock.open(s, 'folk') && lack(s, w), door = id => $('games').querySelector(`[data-door=${id}]`), away = ['divan', 'scout'].every(k => !door(k) || Shown.knows(s, 'city.' + k));
     // Только что выросло и ждёт: сначала это. Зуба два раза подряд не показываем, дальше он как все
-    const NEW = { divan: ['city.divan', () => door('divan')], scout: ['city.scout', () => door('scout')], pohod: ['city.pohod', () => door('scout')], daily: ['city.fridge', () => $('daily')], orkestr: ['city.games', () => door('games')], institut: ['city.more', () => door('games')], katyshki: ['city.lint', () => door('games')], troyka: ['city.trio', () => door('games')], chemodan: ['city.case', () => door('games')] }[Unlock.pending(s)];
+    const NEW = { fridge: ['city.log', () => null], divan: ['city.divan', () => door('divan')], scout: ['city.scout', () => door('scout')], pohod: ['city.pohod', () => door('scout')], daily: ['city.fridge', () => $('daily')], chemodan: ['city.case', () => slot(c)] }[Unlock.pending(s)];
     const step = Next.step(s), poor = !TOWN.BUILDS.some(b => !Town.why(s, Town.free(s)[0]?.id, b.id)), army = $('army'), dream = !wait && !Shown.knows(s, 'city.pals') && Pals.bestMove(s);
-    const mob = Monster.near(s) && Monster.around(s).find(m => m.id === Monster.near(s).id && view.life.mobs?.get(m.id)), g = c.goal(), led = c.want(), KEY = { samovar: 'city.sam', haul: 'city.haul', build: 'city.plot', mend: 'city.part', up: 'city.ship', till: 'city.till', gifts: 'city.fridge', army: 'city.army', mob: 'city.mob', slick: 'city.bush', scout: 'city.scout' }, now = g && !g.prize && (g.meanwhile || g.act), first = now && (now.do === 'go' ? { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio', chemodan: 'city.case' }[now.to] : KEY[now.do]); // палец и полоска зовут в одно место
+    const mob = Monster.near(s) && Monster.around(s).find(m => m.id === Monster.near(s).id && view.life.mobs?.get(m.id)), g = c.goal(), led = c.want(), KEY = { samovar: 'city.sam', rubble: 'city.rubble', log: 'city.log', haul: 'city.haul', build: 'city.plot', mend: 'city.part', up: 'city.ship', till: 'city.till', gifts: 'city.fridge', army: 'city.army', mob: 'city.mob', slick: 'city.bush', scout: 'city.scout' }, now = g && !g.prize && (g.meanwhile || g.act), first = now && (now.do === 'go' ? { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio', chemodan: 'city.case' }[now.to] : KEY[now.do]); // палец и полоска зовут в одно место
     const list = [
       wait && tap('city.open', () => box(mark('ready')) || slot(c), { tag: wait.b }),
       !army.hidden && army.classList.contains('go') && tap('city.tickle', () => army, { tag: 'go' }),
@@ -46,6 +47,8 @@ const Teach = (() => {
       view.wait?.free > 0 && tap('city.ship', () => box(mark('ship'))), step.do === 'mend' && tap('city.part', () => slot(c), { tag: step.p }),
       NEW && NEW[1]() && !(g && !g.meanwhile && g.act.do === 'go' && first !== NEW[0]) && tap(NEW[0], NEW[1], { tag: 'new', wait: 1.2 }),
       !Shown.knows(s, 'city.till') && view.till && tap('city.till', () => TillView.spots(view).map(b => seen(view, b)).filter(Boolean)[0], { tag: 'map' }),
+      now?.do === 'rubble' && tap('city.rubble', () => seen(view, RubbleArt.box(view) || [-1, 0, 0, 0]) || slot(c), { tag: 'map' }),
+      now?.do === 'log' && tap('city.log', () => { const z = view.cam.z, { x, y } = TOWN.FRIDGE; return seen(view, [view.sx(x - 48), view.sy(y - 130), 96 * z, 134 * z]) || slot(c); }, { tag: 'map' }),
       now?.do === 'samovar' && tap('city.sam', () => { const a = TOWN.HEARTH.samovar, z = view.cam.z, h = Hearth.top(view.sam?.lv || 1); return seen(view, [view.sx(a.x - 50), view.sy(a.y - h), 100 * z, h * z]) || slot(c); }, { tag: 'map' }),
       !wait && !w && !poor && tap('city.plot', () => plus(c)),
       !$('daily').hidden && $('daily').classList.contains('wait') && tap('city.fridge', () => $('daily')),
@@ -57,8 +60,8 @@ const Teach = (() => {
       !Shown.knows(s, 'city.ears') && WonderView.can(s) && Ears.best(s, Ears.needs(s, Date.now()))?.worth > 0 && tap('city.ears', () => $('folk'), { tag: 'map' }),
       door('divan') && tap('city.divan', () => door('divan')), door('scout') && tap('city.scout', () => door('scout')),
       away && no && tap('city.site', () => { const q = mark('site'); return q && !q.away ? [q.l, q.t, q.bar, q.h] : slot(c); }, { tag: no.id, play({ hand, still }) { if (!still && hand?.press > .4) for (const a of c.life.list) if (+a.k[no.t] === no.v && a.st !== 'in' && !(a.hop > 0)) a.hop = .6; } }),
-      w && c.cut(w) && away && tap('city.cut', () => box(mark('site')?.cut)), !army.hidden && tap('city.army', () => army),
-      away && door('games') && tap('city.games', () => door('games')),
+      w?.free && w.left > 6000 && tap('city.boot', () => box(mark('site')?.cut) || slot(c), { tag: 'kick', wait: 1 }),
+      w && !w.free && c.cut(w) && away && tap('city.cut', () => box(mark('site')?.cut)), !army.hidden && tap('city.army', () => army),
     ].filter(x => x && !((c.note() || News.urgent(g)) && !led && LATER.includes(x.key))), top = ['city.open', 'city.tickle', 'city.fit', 'city.haul', 'city.goal'];
     if (led) return [tap(led.key, led.at, { tag: 'lead' }), ...list.filter(x => x.key !== led.key)]; const i = list.findIndex(x => x.key === first); if (i > 0) { const [x] = list.splice(i, 1); let at = 0; while (top.includes(list[at]?.key)) at++; list.splice(at, 0, x); } return list;
   }

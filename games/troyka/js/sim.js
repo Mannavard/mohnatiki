@@ -18,11 +18,12 @@ const Troyka = (() => {
   const col = i => i % W, row = i => (i - i % W) / W, near = (a, b) => { const dc = Math.abs(col(a) - col(b)), dr = Math.abs(row(a) - row(b)); return dc + dr === 1; };
 
   class Field {
-    constructor(seed, levels = [1, 1, 1]) {
-      this.seed = seed >>> 0; this.r = rng(seed); this.rb = rng(seed ^ 0x3C6EF372); this.rm = rng(seed ^ 0x51ED270B); this.gifts = gifts(levels); this.id = 0; this.g = Array(N).fill(null); this.h = [...START]; this.bag = []; this.credit = 0; this.ev = []; this.fires = []; this.spin = 0; this.gen = 0;
+    // dig: разбираем завал на острове (hub/rubble.js). Куча высотой dig по колонкам, расти она не умеет, проиграть нельзя, гостей нет. Убрал всё: победа
+    constructor(seed, levels = [1, 1, 1], dig = null) {
+      this.dig = !!dig; this.won = false; this.seed = seed >>> 0; this.r = rng(seed); this.rb = rng(seed ^ 0x3C6EF372); this.rm = rng(seed ^ 0x51ED270B); this.gifts = gifts(levels); this.id = 0; this.g = Array(N).fill(null); this.h = [...(dig || START)]; this.heap = this.h.reduce((a, b) => a + b, 0); if (dig) this.gifts.kick = 4; this.bag = []; this.credit = 0; this.ev = []; this.fires = []; this.spin = 0; this.gen = 0;
       this.points = 0; this.moves = 0; this.gone = 0; this.lumps = 0; this.top = 0; this.made = 0; this.combos = 0; this.found = 0; this.mixes = 0; this.glue = 0; this.guest = 0; this.worn = 0; this.left = [true, true, true]; this.over = false;
       const f = rng(seed ^ 0x50C4); this.lucky = f() < FIND.chance ? FIND.from + Math.floor(f() * FIND.span) : -1;
-      this.fill(); this.deal();
+      if (dig) this.lucky = -1; this.fill(); this.deal();
     }
     // Копия, чтобы заглянуть вперёд: ею пользуются боты. Случай у неё свой, будущих носков она не видит
     copy(salt = 1) { const c = Object.create(Field.prototype); Object.assign(c, this); for (const k of ['g', 'h', 'bag', 'left']) c[k] = [...this[k]]; c.r = rng(salt * 7919 + this.id); c.rb = rng(salt * 104729 + this.moves); c.rm = rng(salt * 1299709 + this.id); c.ev = []; c.fires = []; return c; }
@@ -42,8 +43,11 @@ const Troyka = (() => {
     // Ход для подсказки: самый заметный сразу. Чужого будущего тут нет, только то, что игрок видит сам
     hint() {
       let best = null, most = 0; const g = this.g, w = i => { const p = g[i]; if (!p || p.k < 0) return 0; const a = this.run(i, p.k, 1), b = this.run(i, p.k, W); return (a > 2 ? a : 0) + (b > 2 ? b : 0); };
-      for (const [a, b] of this.options()) { let s = 3.5; if (!g[a].sp && !g[b].sp) { [g[a], g[b]] = [g[b], g[a]]; s = w(a) + w(b); [g[a], g[b]] = [g[b], g[a]]; } else if (g[a].sp && g[b].sp && a !== b) s = 9; if (s > most) { most = s; best = [a, b]; } } return best;
+      for (const [a, b] of this.options()) { let s = 3.5; if (!g[a].sp && !g[b].sp) { [g[a], g[b]] = [g[b], g[a]]; s = w(a) + w(b) + (this.dig && w(a) + w(b) ? this.bites(a, b) * 2 : 0); [g[a], g[b]] = [g[b], g[a]]; } else if (g[a].sp && g[b].sp && a !== b) s = 9; if (s > most) { most = s; best = [a, b]; } } return best;
     }
+
+    // Сколько комьев заденут тройки, которые сейчас сложились у a и b: завал советует копать, а не просто менять
+    bites(...at) { const g = this.g, dig = new Set(); for (const i of at) { const p = g[i]; if (!p || p.k < 0) continue; for (const s of [1, W]) { if (this.run(i, p.k, s) < 3) continue; const l = [i]; for (const z of [s, -s]) for (let q = i + z; q >= 0 && q < N && (s === W || row(q) === row(i)) && g[q]?.k === p.k; q += z) l.push(q); for (const q of l) for (const z of [1, -1, W, -W]) { const j = q + z; if (j >= 0 && j < N && near(q, j) && this.lump(j)) dig.add(j); } } } return dig.size; }
 
     // ---- ход ----
     // Поменять соседей или нажать на дичь (a === b). Вернёт список кадров или null, если так нельзя вовсе. Ошибся: один кадр back, куча не растёт
@@ -60,7 +64,7 @@ const Troyka = (() => {
     use(who) {
       if (this.over || !this.left[who]) return null; this.ev = []; this.gen = 0;
       if (who === 0) { this.glue = this.gifts.glue; this.ev.push({ t: 'glue', n: this.glue }); }
-      if (who === 1) { const l = this.take(this.gifts.kick); if (!l.length) return null; this.left[1] = false; this.stage('kick', { lumps: l }); this.drop(); this.settle(); this.alive(); }
+      if (who === 1) { const l = this.take(this.gifts.kick); if (!l.length) return null; this.left[1] = false; this.stage('kick', { lumps: l }); this.drop(); this.settle(); this.clean() || this.alive(); }
       if (who === 2) { const list = this.some(this.gifts.irons); if (!list.length) return null; this.turn(list, 'bring'); }
       this.left[who] = false; return this.ev;
     }
@@ -102,8 +106,8 @@ const Troyka = (() => {
       for (const i of direct) { if (this.lump(i)) { dig.add(i); continue; } const p = g[i]; if (!p || fires.includes(p.id)) { if (p) g[i] = null; continue; } if (p.sp) this.light(i); else socks++; out.push({ i, id: p.id, k: p.k }); if (p.k >= 0) for (const s of [1, -1, W, -W]) { const q = i + s; if (q >= 0 && q < N && near(i, q) && this.lump(q)) dig.add(q); } g[i] = null; }
       for (const m of make) { const was = out.find(x => x.i === m.at), p = g[m.at] = { id: this.id++, k: -1, sp: m.sp, dir: m.dir }; m.id = p.id; was.to = p.id; this.made++; }
       const mul = links(this.gen), pts = Math.round((socks * PTS.sock + make.length * PTS.make) * mul + dig.size * PTS.lump), e = { t, gen: this.gen, gone: out, lumps: [...dig], make: make.map(m => ({ id: m.id, sp: m.sp, dir: m.dir, i: m.at, from: [...m.cells] })), pts, guests: [] };
-      for (const i of dig) { this.h[col(i)]--; if (++this.lumps === this.lucky) { this.found++; e.found = i; } } this.points += pts; this.gone += socks; this.worn += socks; if (this.gen > this.top && t !== 'kick') this.top = this.gen;
-      for (;;) { const q = GUESTS[Math.min(this.guest, GUESTS.length - 1)], need = q.legs * 3; if (this.worn < need) break; this.worn -= need; this.points += q.legs * PTS.leg; const l = this.take(3 + Math.min(6, this.guest)); for (const i of l) this.h[col(i)]--; this.lumps += l.length; if (this.lucky > this.lumps - l.length && this.lucky <= this.lumps) { this.found++; e.found = l[0]; } e.guests.push({ n: this.guest, lumps: l }); this.guest++; }
+      for (const i of dig) { this.h[col(i)]--; if (++this.lumps === this.lucky) { this.found++; e.found = i; } } this.points += pts; this.gone += socks; this.worn += socks; if (this.gen > this.top && t !== 'kick' && t !== 'slip') this.top = this.gen;
+      while (!this.dig) { const q = GUESTS[Math.min(this.guest, GUESTS.length - 1)], need = q.legs * 3; if (this.worn < need) break; this.worn -= need; this.points += q.legs * PTS.leg; const l = this.take(3 + Math.min(6, this.guest)); for (const i of l) this.h[col(i)]--; this.lumps += l.length; if (this.lucky > this.lumps - l.length && this.lucky <= this.lumps) { this.found++; e.found = l[0]; } e.guests.push({ n: this.guest, lumps: l }); this.guest++; }
       Object.assign(e, { h: [...this.h], points: this.points, guest: this.guest, worn: this.worn }); this.ev.push(e); return e;
     }
     // Верхние комья с самых высоких колонок
@@ -133,8 +137,11 @@ const Troyka = (() => {
     fill() { while (this.bag.length < W * 2) { let b = this.stir0([0, 1, 2, 3, 4, 5, 6]); this.bag.push(...b); } }
     stir0(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rb() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
     // Куда бельё вылезет после следующего хода: это видно заранее
-    get next() { return this.glue ? [] : this.bag.slice(0, Math.floor(this.credit + this.rate + 1e-9)); }
+    get next() { return this.dig || this.glue ? [] : this.bag.slice(0, Math.floor(this.credit + this.rate + 1e-9)); }
+    clean() { if (!this.dig || this.h.some(x => x > 0)) return false; if (!this.won) { this.won = this.over = true; this.ev.push({ t: 'won' }); } return true; }
     swell() {
+      if (this.dig) { // два хода мимо кучи: верхний ком сползает сам. Последние комья по углам поэтому не мучают
+        if (this.clean()) return; this.dry = this.lumps > (this.was || 0) ? 0 : (this.dry || 0) + 1; this.was = this.lumps; if (this.dry > 1) { this.dry = 0; this.gen = 0; this.stage('slip', { lumps: this.take(1) }); this.was = this.lumps; this.drop(); this.settle(); } return this.clean() || this.alive(); }
       if (this.glue) { this.glue--; this.ev.push({ t: 'rest', glue: this.glue }); return this.alive(); }
       const list = this.next; this.credit = this.credit + this.rate - list.length; this.bag.splice(0, list.length); this.fill();
       if (list.length) { const out = []; for (const c of list) { const r = this.floor(c) - 1; if (r < 0) continue; const i = r * W + c, p = this.g[i]; if (p?.sp) this.light(i); out.push({ c, i, id: p?.id, sp: p?.sp || 0 }); this.g[i] = null; this.h[c]++; } this.ev.push({ t: 'grow', list: out, h: [...this.h] }); if (this.fires.length) { this.gen = 0; this.settle(); } }

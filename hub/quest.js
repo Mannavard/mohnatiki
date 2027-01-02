@@ -1,5 +1,5 @@
 // Проводник: одна главная цель, главы и награды. Что делать сейчас, что ждать и чем заняться пока. Ни DOM, ни картинок. Показывает полоска в hub.js, реплики героев в lines.js (goals).
-// Лежит в мире: s.quest = { v: 1, lap, done: { id: 1 | 2 }, ch: { id: 1 | 2 }, said, told: { id, n } }. Меняется только внутри db.change().
+// Лежит в мире: s.quest = { v: 2, lap, done: { id: 1 | 2 }, ch: { id: 1 | 2 }, said, told: { id, n } }. Меняется только внутри db.change().
 // done: 1 сделано и оплачено, 2 сделано до появления проводника или прошло мимо: за это не платим и не празднуем. ch: то же про главы. lap: сколько раз уже улетали, на новом острове цепочка другая.
 // said: { id: 1 }, о каких целях герой уже сказал. told: какой счёт игрок видел в прошлый раз, по нему видно, что игра продвинула цель.
 //
@@ -9,7 +9,7 @@
 //   pay: носки. Ноль там, где уже платит кто-то другой: новоселье за дом, находка за деталь, корзины, подарки, сама сцена. Дважды за одно не платим.
 const Quest = (() => {
   const T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), R = typeof Town !== 'undefined' ? Town : require('./rules.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), S = typeof SHIP !== 'undefined' ? SHIP : require('./ship-config.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js'), G = typeof Slick !== 'undefined' ? Slick : require('./slick.js');
-  const N = typeof Next !== 'undefined' ? Next : require('./next.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js'), Y = typeof Daily !== 'undefined' ? Daily : require('./daily.js'), TL = typeof Till !== 'undefined' ? Till : require('./till.js'), E = typeof Energy !== 'undefined' ? Energy : require('../world/energy.js'), C = typeof Scout !== 'undefined' ? Scout : require('./scout.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js');
+  const N = typeof Next !== 'undefined' ? Next : require('./next.js'), M = typeof Monster !== 'undefined' ? Monster : require('./monster.js'), Y = typeof Daily !== 'undefined' ? Daily : require('./daily.js'), TL = typeof Till !== 'undefined' ? Till : require('./till.js'), E = typeof Energy !== 'undefined' ? Energy : require('../world/energy.js'), C = typeof Scout !== 'undefined' ? Scout : require('./scout.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js'), B = typeof Rubble !== 'undefined' ? Rubble : require('./rubble.js'), L = typeof Log !== 'undefined' ? Log : require('./log.js');
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0, own = (s, id) => isObj(s.games?.[id]) ? s.games[id] : {}, total = (s, k) => num(s.total?.[k]);
   const homes = s => R.shelf(s).built.filter(x => !x.wait).length, home = (s, b) => R.shelf(s).built.some(x => x.b === b && !x.wait), parts = s => K.shelf(s).parts.filter(x => !x.wait).length, part = (s, p) => K.shelf(s).parts.some(x => x.p === p && !x.wait);
   const played = (s, id) => Math.max(total(s, 'play:' + id), num(own(s, id).rounds)), woke = s => K.found(s) ? K.shelf(s).woke : 0, band = s => M.friend(s) ? 1e9 : M.here(s) ? M.count(s) : 0;
@@ -21,43 +21,57 @@ const Quest = (() => {
 
   // ---- первый круг ----
   // next: загадка, чья тень видна в конце нитки. cry: крик в конце главы. from: по этому старое сохранение узнаёт свою главу
+  // after: что случается сразу после главы, кричит не герой, а сюжет. Показывает hub.js (AFTER)
+  const note = (id, who, text, gone) => ({ id: 'log' + id, who, text, have: s => +L.read(s, 'n' + id), can: s => !!L.unread(s), /* непрочитанной может быть и запись пораньше: сначала её */ act: ['log'], gone }), find = (id, who, text, gone) => ({ id, who, text, pay: 10, have: s => +L.met(s, id), can: s => L.seek(s) === id, act: ['go', 'divan'], gone });
+  const rub = (n, who, text, gone, can = () => true) => ({ id: 'rub' + n, who, text, have: s => +(B.n(s) >= n), can: s => B.next(s) != null && can(s), act: ['rubble'], gone: s => isObj(s.rubble) && !B.left(s).length || gone(s) }); // полки ещё нет: мир только заводят, завал впереди
+  const afar = s => K.found(s) || homes(s) >= 6; // сюжет ушёл далеко вперёд: записки и завалы главу уже не держат
   const FIRST = [
-    { id: 'camp', name: 'Лагерь', cry: 'ЛАГЕРЬ!', next: 'till', pay: 15, from: () => true, rows: [
+    { id: 'camp', name: 'Первая ночь', cry: 'НОЧЬ ПРОШЛА!', next: 'fridge', pay: 15, from: () => true, rows: [
       { id: 'sofa', who: 'glaz', text: 'Лети к огонькам', pay: 5, have: s => +(num(own(s, 'divan').flights) > 0), can: s => U.open(s, 'divan'), act: ['go', 'divan'], gone: s => homes(s) >= 3 },
       { id: 'first', who: 'valenok', text: 'Поставь первый дом', have: s => +(R.built(s) > 0 || !!R.shelf(s).site), act: ['home'] },
       heat(2, 'valenok', 'Почини самовар', s => homes(s) >= 2),
       { id: 'door', who: 'kisel', text: 'Открой дом', have: s => +(homes(s) >= 1), act: ['home'] },
+      heat(3, 'kisel', 'Согрей самовар', s => homes(s) >= 4),
+      rub(1, 'valenok', 'Разбери завал', s => homes(s) >= 2),
       { id: 'home2', who: 'valenok', text: 'Построй второй дом', n: 2, have: homes, act: ['home'] },
+      heat(4, 'glaz', 'Отгони туман', s => homes(s) >= 5 || H.count(s) > 0),
     ] },
-    { id: 'settle', name: 'Освоиться', cry: 'ОБЖИЛИСЬ!', next: 'ship', pay: 25, from: s => homes(s) >= 2, rows: [
+    { id: 'settle', name: 'Бортовой журнал', cry: 'КТО ТАМ?!', next: 'beast', pay: 25, after: 'growl', from: s => homes(s) >= 2, rows: [
+      note(1, 'glaz', 'Прочти журнал', s => homes(s) >= 4),
+      find('radist', 'glaz', 'Найди радиста', s => homes(s) >= 5),
+      note(2, 'kisel', 'Что слышал радист?', s => homes(s) >= 5),
       { id: 'till', who: 'kisel', text: 'Собери носки с домов', have: s => +(total(s, 'till') > 0), can: s => U.open(s, 'till'), act: ['till'], gone: s => homes(s) >= 5 },
       { id: 'shop', who: 'valenok', text: 'Прокачай диван', pay: 10, have: s => +Object.values(isObj(own(s, 'divan').up) ? own(s, 'divan').up : {}).some(n => n > 0), can: s => U.open(s, 'shop'), act: ['go', 'divan'], gone: s => homes(s) >= (U.open(s, 'shop') ? 4 : 3) },
-      heat(3, 'kisel', 'Согрей самовар', s => homes(s) >= 4),
       { id: 'home3', who: 'glaz', text: 'Построй третий дом', n: 3, have: homes, act: ['home'] },
+      rub(2, 'valenok', 'Найди страницу', s => homes(s) >= 5, s => L.met(s, 'radist')), // о странице знает радист
+      note(3, 'glaz', 'Прочти страницу', s => homes(s) >= 5),
     ] },
-    { id: 'find', name: 'Найти своих', cry: 'НАШЛИСЬ!', next: 'patch', pay: 20, rare: 1, from: s => homes(s) >= 3, rows: [
+    { id: 'find', name: 'Кто рычит?', cry: 'НАШЛИСЬ!', next: 'ship', pay: 20, rare: 1, from: s => homes(s) >= 3, rows: [
       { id: 'trail', who: 'glaz', text: 'Отправь отряд', have: s => +C.has(s, 'trail'), can: s => U.open(s, 'scout'), act: ['scout'] },
-      { id: 'trip', who: 'glaz', text: 'Сходи в поход', pay: 15, have: s => +(total(s, 'trips') > 0), can: s => U.open(s, 'pohod'), act: ['go', 'pohod'], gone: s => homes(s) >= 5 },
-      heat(4, 'glaz', 'Согрей самовар сильнее', s => homes(s) >= 5 || H.count(s) > 0),
-      { id: 'gift', who: 'kisel', text: 'Загляни в холодильник', have: s => +(num(s.daily?.cal) > 0), can: s => Y.active(s), act: ['gifts'], gone: s => homes(s) >= 5 },
+      heat(5, 'valenok', 'Согрей весь берег', s => K.found(s) || homes(s) >= 6),
+      { id: 'trip', who: 'glaz', text: 'Сходи в поход', pay: 15, have: s => +(total(s, 'trips') > 0), can: s => U.open(s, 'pohod'), act: ['go', 'pohod'], gone: s => homes(s) >= 6 || parts(s) >= 1 },
+      { id: 'home4', who: 'valenok', text: 'Построй четвёртый дом', n: 4, have: homes, act: ['home'], gone: K.found },
+      find('duty', 'glaz', 'Найди дежурную', afar),
+      note(4, 'kisel', 'Что видела дежурная?', afar),
+      { id: 'gift', who: 'kisel', text: 'Забери подарки', have: s => +(num(s.daily?.cal) > 0), can: s => Y.active(s), act: ['gifts'], gone: s => homes(s) >= 5 },
       { id: 'ship', who: 'glaz', text: 'Найди корабль', have: s => +K.found(s), can: s => U.open(s, 'scout'), act: ['scout'] },
+    ] },
+    { id: 'wake', name: 'Спящий корабль', cry: 'ВЕСЬ БЕРЕГ СВЕТИТСЯ!', next: 'patch', pay: 40, from: K.found, rows: [
+      note(5, 'glaz', 'Проверь курс', s => parts(s) >= 1),
       { id: 'bunk', who: 'valenok', text: 'Притащи спальню', have: s => +(H.count(s) > 0), can: K.found, act: ['haul'], gone: early },
       { id: 'wake1', who: 'kisel', text: 'Разбуди первого', have: s => +(woke(s) > 0), can: K.bunk, act: ['wake'], gone: s => K.bunk(s) && !K.asleep(s).length },
+      { id: 'home5', who: 'valenok', text: 'Построй пятый дом', n: 5, have: homes, act: ['home'], gone: s => parts(s) >= 1 },
+      heat(6, 'valenok', 'Пусть самовар кипит', s => parts(s) >= 2),
       { id: 'wake10', who: 'valenok', text: 'Разбуди десятерых', n: 10, have: woke, can: K.bunk, act: ['wake'], gone: s => K.bunk(s) && !K.asleep(s).length },
     ] },
-    // Шаги 15 и 16: монстры и соседи рядом с band
-    { id: 'build', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 150, rare: 1, from: s => homes(s) >= 4 || parts(s) > 0 || !!K.shelf(s).work, rows: [
+    // Поход, местные и отлёт встанут сюда шагом 5 схемы
+    { id: 'build', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 150, rare: 1, from: s => K.found(s) && homes(s) >= 4 || parts(s) > 0 || !!K.shelf(s).work, rows: [
       { id: 'tow', who: 'kisel', text: 'Притащи корабль', n: H.ALL.length, have: H.count, can: K.found, act: ['haul'], gone: early },
-      heat(5, 'valenok', 'Пусть самовар кипит', s => parts(s) >= 2),
       house('yarn', 'yarn', 'glaz', 'Построй Клубок'), fix('patch', 'patch', 'valenok', 'Залатай корабль'),
-      game('orkestr', 'kisel', 'Сыграй в Оркестр', 20, 2),
+      note(6, 'glaz', 'Кто это написал?', s => parts(s) >= 3),
       house('jar', 'jar', 'glaz', 'Построй контору'), fix('pilot', 'pilot', 'kisel', 'Посади огурца за руль'),
-      game('institut', 'glaz', 'Загляни в Институт', 20, 3),
       house('clock', 'clock', 'kisel', 'Построй Будильню'), fix('bell', 'bell', 'valenok', 'Поставь будильник'),
-      game('katyshki', 'kisel', 'Слепи катышек', 30, 4),
-      house('washer', 'washer', 'valenok', 'Построй Баню'),
-      game('troyka', 'glaz', 'Разбери носки', 30, 4),
-      fix('motor', 'motor', 'valenok', 'Поставь мотор'),
+      house('washer', 'washer', 'valenok', 'Построй Баню'), fix('motor', 'motor', 'valenok', 'Поставь мотор'),
       { id: 'band', who: 'valenok', text: 'Собери ополчение', n: 10, pay: 30, slow: true, have: band, can: s => M.here(s) && M.shelf(s).shown || M.friend(s), act: ['army'], gone: s => parts(s) >= 4 || M.friend(s) },
     ] },
     { id: 'fly', name: 'Взлететь', next: '?', from: s => parts(s) >= 4, rows: [
@@ -108,8 +122,8 @@ const Quest = (() => {
   // Полка. Её нет или улетели на новый остров: сначала всё, что уже позади, отмечаем двойкой. Глава та, до которой дошёл сюжет
   function shelf(s) {
     const q = s.quest, n = lap(s);
-    if (isObj(q) && q.lap === n && isObj(q.done) && isObj(q.ch)) { for (const o of [q.done, q.ch]) for (const k in o) if (![1, 2].includes(o[k])) delete o[k]; if (!isObj(q.told)) q.told = {}; if (!isObj(q.said)) q.said = {}; return q; }
-    const list = chapters(s), at = list.findLastIndex(c => c.from(s)), o = s.quest = { v: 1, lap: n, done: {}, ch: {}, said: {}, told: {} };
+    if (isObj(q) && q.lap === n && isObj(q.done) && isObj(q.ch)) { for (const o of [q.done, q.ch]) for (const k in o) if (![1, 2].includes(o[k])) delete o[k]; if (!isObj(q.told)) q.told = {}; if (!isObj(q.said)) q.said = {}; if (q.v !== 2) { q.v = 2; const list = chapters(s), at = list.findLastIndex(c => q.ch[c.id]); for (const c of list.slice(0, Math.max(0, at))) q.ch[c.id] ||= 2; } /* глав стало больше: пройденное раньше второй раз не празднуем */ return q; }
+    const list = chapters(s), at = list.findLastIndex(c => c.from(s)), o = s.quest = { v: 2, lap: n, done: {}, ch: {}, said: {}, told: {} };
     for (const [i, c] of list.entries()) { if (i > at) break; for (const r of c.rows) if (i < at && !r.free || full(s, r) || past(s, r)) o.done[r.id] = 2; if (c.pay && c.rows.every(r => r.free || o.done[r.id])) o.ch[c.id] = 2; } return o;
   }
   const chapter = s => { const q = shelf(s), l = chapters(s); return l.find(c => !q.ch[c.id]) || l.at(-1); };
@@ -130,11 +144,11 @@ const Quest = (() => {
   const due = s => { const q = shelf(s); return chapter(s).rows.some(r => !q.done[r.id] && (full(s, r) ? !r.pay : past(s, r))); }; // есть ли что отмечать
 
   // ---- что делать ----
-  // DO: samovar (греть), heat (греется), open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }, haul (поставить приехавший кусок): можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), tow (корабль тащат), soon: само дойдёт. meal: каша варится
-  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat', 'mob', 'slick', 'samovar'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
+  // DO: samovar (греть), heat (греется), open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }, log (прочесть запись), rubble { id } (разобрать завал), haul (поставить приехавший кусок): можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), tow (корабль тащат), soon: само дойдёт. meal: каша варится
+  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat', 'mob', 'slick', 'samovar', 'log', 'rubble'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
   const save = (s, cost, pic) => ({ do: 'save', cost, have: s.socks, pic });
   function raise(s, b) { // дом b, а если его пока нельзя или он не назван, то следующий по цене
-    const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site && !R.idle(s)) return { do: 'site', b: t.site.b }; const want = b && !R.taken(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (want && !R.free(s).length) return t.site ? { do: 'site', b: t.site.b } : DO.samovar(s, true); /* строить негде: самовар отодвинет туман */ if (!want) return t.site ? { do: 'site', b: t.site.b } : { do: 'soon' };
+    const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site && !R.idle(s)) return { do: 'site', b: t.site.b }; const want = b && !R.taken(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (want && !R.free(s).length && B.next(s) != null) return DO.rubble(s); /* место есть, но завалено */ if (want && !R.free(s).length) return t.site ? { do: 'site', b: t.site.b } : DO.samovar(s, true); /* строить негде: самовар отодвинет туман */ if (!want) return t.site ? { do: 'site', b: t.site.b } : { do: 'soon' };
     return s.socks >= R.price(s, want) ? { do: 'build', b: want.id } : save(s, R.price(s, want), 'house:' + want.id);
   }
   function repair(s, id) {
@@ -142,6 +156,7 @@ const Quest = (() => {
     if (why === 'house') return raise(s, p.house); if (why === 'poor') return save(s, K.cost(s, p), 'part:' + id); if (why === 'apart') return DO.haul(s); if (why === 'last') return repair(s, K.missing(s).find(x => x !== id)); return { do: 'soon' };
   }
   const DO = {
+    log: s => L.unread(s) ? { do: 'log' } : { do: 'soon' }, rubble: s => { const id = B.next(s); return id == null ? { do: 'soon' } : { do: 'rubble', id }; },
     samovar: (s, full) => { const a = V.ask(s), why = V.why(s); return why === 'busy' ? { do: 'heat' } : why === 'homes' ? full ? { do: 'soon' } : raise(s) : why === 'folk' ? U.open(s, 'divan') ? { do: 'go', to: 'divan' } : U.open(s, 'pohod') ? { do: 'go', to: 'pohod' } : { do: 'soon' } : why === 'poor' ? save(s, a.socks, 'samovar') : why ? { do: 'soon' } : { do: 'samovar' }; },
     home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: M.friend(s) ? 'seat' : 'army' }), stars: () => ({ do: 'stars' }), post: () => ({ do: 'post' }), ears: () => ({ do: 'ears' }), pair: s => DO.more(s), more: s => { const a = raise(s); return a.do === 'soon' ? DO.parts(s) : a; }, /* строить пока нечего: чиним, глава не стоит */ fly: s => ({ do: 'fly' }), haul: s => ({ do: H.waiting(s).length ? 'haul' : 'tow' }),
     mob: (s, id) => { const a = M.ask(s, id, 0); return !a ? { do: 'soon' } : a.ok ? { do: 'mob', id } : a.what === 'socks' ? save(s, a.n, 'mob:' + id) : { do: 'soon', id }; },
@@ -152,7 +167,7 @@ const Quest = (() => {
   const act = (s, r) => DO[r.act[0]](s, r.act[1]);
   // Чем заняться, пока ждём. Без каши в игры не зовём
   function meanwhile(s, now, live, saving) {
-    const q = N.step(s), t = TL.look(s, now, live), fed = E.can(s, now, live); if (['up', 'mend', 'build'].includes(q.do)) return q; if (t && t.sum >= Math.max(3, t.rate / 2)) return { do: 'till' }; if (Y.waiting(s)) return { do: 'gifts' };
+    const q = N.step(s), t = TL.look(s, now, live), fed = E.can(s, now, live); if (['up', 'mend', 'build', 'rubble'].includes(q.do)) return q; if (t && t.sum >= Math.max(3, t.rate / 2)) return { do: 'till' }; if (Y.waiting(s)) return { do: 'gifts' };
     if (fed && !saving && U.open(s, 'pohod') && !W.counted(s, 'trips', W.today(new Date(now)))) return { do: 'go', to: 'pohod' }; if (C.look(s, now, live).st === 'idle') return { do: 'scout', st: 'idle' }; if (fed && U.open(s, 'divan')) return { do: 'go', to: 'divan' }; return E.on(s) && !fed ? { do: 'meal' } : null;
   }
   // Главная цель сейчас. Ничего не меняет. Ответ: { ch, id, who, text, n, have, act, meanwhile, prize, k (сколько главы пройдено, 0..1), p (шкала ожидания или копилки, 0..1) }

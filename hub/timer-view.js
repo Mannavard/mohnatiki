@@ -31,7 +31,7 @@ const TimerView = (() => {
       const v = this.v, { px } = this.css; this.list = []; for (const b of v.built) if (b.wait) { const p = TOWN.PLOTS[b.plot], h = TOWN.build(b.b).h, lift = soft.matches ? 0 : Math.abs(Math.sin(v.time * 3.4 + b.plot)) * 12; this.dock('ready', v.sx(p.x), v.sy(p.y + TOWN.BASE - h) - 14, 58 + this.text('Готово!', px + 2), 50, v.sx(p.x), v.sy(p.y - h * .3)).b = { ...b, lift }; }
       const s = v.site; if (s) {
         const b = TOWN.build(s.b), p = TOWN.PLOTS[s.plot], roof = s.stage === 2 ? 14 + 150 * clamp((1 - s.p) / .35, 0, 1) : 14, last = Span.full(v.on.left()); // у младшей единицы место всегда под две цифры
-        const w = 48 + this.text(last.replace(/\d+(?=\D*$)/, d => d.padStart(2, '0')), px), tx = v.sx(p.x), ty = v.sy(p.y - 30), out = tx < 0 || tx > v.w, cut = s.cut && !out ? 46 + this.text('−' + s.cut, px - 1) : 0;
+        const w = 48 + this.text(last.replace(/\d+(?=\D*$)/, d => d.padStart(2, '0')), px), tx = v.sx(p.x), ty = v.sy(p.y - 30), out = tx < 0 || tx > v.w, cut = out ? 0 : s.free ? 54 + this.text('Пнуть!', px) : s.cut ? 46 + this.text('−' + s.cut, px - 1) : 0;
         const q = this.dock('site', tx, v.sy(p.y + TOWN.BASE - (s.stage ? b.h : 70) - roof), w + (cut && cut + 6), 40, tx, ty); q.text = last; q.bar = w; if (cut) { if (q.away) q.w = w; else q.cut = { kind: 'cut', l: q.l + w + 6, t: q.t, w: cut, h: 40 }; }
       }
       // Деталь корабля: та же полоска, вместо молотка сама деталь. Готова: золотая плашка
@@ -63,7 +63,8 @@ const TimerView = (() => {
         const { l, t, h, bar: w } = q, run = this.run[q.kind], y = t + h / 2, x = l + (q.kind === 'site' ? 36 : 42); if (q.away || q.far) this.arrow({ ...q, w }, c.paper); this.plate(l, t, w, h, c.paper);
         g.save(); g.beginPath(); g.roundRect(l + 1.5, t + 1.5, w - 3, h - 3, h / 2); g.clip(); g.fillStyle = c.fill; g.fillRect(l, t, Math.max(8, w * clamp(run.p ?? 0, 0, 1)), h); g.restore(); g.strokeStyle = c.ink; g.lineWidth = 3; g.beginPath(); g.roundRect(l, t, w, h, h / 2); g.stroke();
         if (q.kind === 'part') this.thing(PartsArt.icon(v1(this)), l + 22, y, 36); else if (q.kind === 'tow') this.thing(HaulView.icon(this.v.tow.id), l + 22, y, 36); else this.hammer(l + 21, y); g.fillStyle = c.ink; this.text(q.text, c.px, x, y + 1);
-        if (q.cut) { const b = q.cut; g.save(); g.setLineDash([5, 5]); this.plate(b.l, b.t, b.w, b.h, c.soft, 2.4); g.restore(); g.fillStyle = c.ink; for (const dx of [13, 21]) { g.beginPath(); g.moveTo(b.l + dx, y - 7); g.lineTo(b.l + dx + 9, y); g.lineTo(b.l + dx, y + 7); g.fill(); } this.text('−' + this.v.site.cut, c.px - 1, b.l + 34, y + 1); }
+        if (q.cut && this.v.site.free) { const b = q.cut, hop = soft.matches ? 0 : Math.max(0, Math.sin(this.v.time * 5)) * 3; this.plate(b.l, b.t - hop, b.w, b.h, c.gold); this.boot(b.l + 23, y - hop, soft.matches ? 0 : Math.max(0, Math.sin(this.v.time * 5)) * .5); g.fillStyle = c.ink; this.text('Пнуть!', c.px, b.l + 41, y + 1 - hop); }
+        else if (q.cut) { const b = q.cut; g.save(); g.setLineDash([5, 5]); this.plate(b.l, b.t, b.w, b.h, c.soft, 2.4); g.restore(); g.fillStyle = c.ink; for (const dx of [13, 21]) { g.beginPath(); g.moveTo(b.l + dx, y - 7); g.lineTo(b.l + dx + 9, y); g.lineTo(b.l + dx, y + 7); g.fill(); } this.text('−' + this.v.site.cut, c.px - 1, b.l + 34, y + 1); }
         if (run.jump) this.leaped({ ...q, w }, run.jump); }
     }
     img(src) { if (this.pods[src]) return this.pods[src]; const im = this.pods[src] = new Image(); im.src = src; return im; }
@@ -74,6 +75,7 @@ const TimerView = (() => {
       pic(z.face, q.l + 4, y - 21, 40, 40); g.fillStyle = c.ink; if (z.free) this.text(String(z.free), c.px + 1, q.l + q.w1 + 54, y + 1); g.restore();
     }
     thing(src, x, y, r) { const im = this.img(src); if (im.complete && im.naturalWidth) this.g.drawImage(im, x - r / 2, y - r / 2, r, r); }
+    boot(x, y, a) { const g = this.g; g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = '#7a5a4a'; g.strokeStyle = this.css.ink; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-9, -13); g.lineTo(2, -13); g.lineTo(3, -1); g.quadraticCurveTo(14, 0, 14, 10); g.lineTo(-10, 10); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f6eadb'; g.beginPath(); g.roundRect(-12, -16, 17, 7, 3.5); g.fill(); g.stroke(); g.restore(); }
     hammer(x, y) { const g = this.g, t = soft.matches ? 0 : Math.max(0, Math.sin(this.v.time * 5)) * .5; g.save(); g.translate(x, y + 7); g.rotate(-.35 + t); g.drawImage(TownView.PIC.hammer, -12, -20, 24, 27); g.restore(); }
     leaped(q, j) {
       const g = this.g, k = j.t < .25 ? .6 + j.t * 1.8 : 1.05, up = q.t > this.v.on.keep().top + 78, go = soft.matches ? 26 : 16 + 34 * (1 - (1 - Math.min(1, j.t / 1.2)) ** 3), text = '−' + Span.full(j.ms), px = 27; if (!j.t) return;

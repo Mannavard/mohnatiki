@@ -9,13 +9,15 @@ const G = 78, BACK = .24; // клеток в секунду за секунду:
 
 let d = null, v = {}, back = null, T = 0, V = new Map(), Q = [], cur = null, turn = 0, hv = [], shown = {}, hold = null, sel = null, want = null, cursor = null, keyed = false, idle = 0, tip = null, ghosts = [], rags = [], rides = [], acts = [], host = null, leavers = [], bye = null, seen = 0, beat = false, key = '', later = [], glueV = 0, shakeT = 0, soon = [];
 
+const dig = typeof DIG !== 'undefined' && DIG || null, DONE = 1.9; // разбираем завал: куча участка, hub/rubble.js
+if (dig) document.body.classList.add('dig');
 const F = Frame({
-  id: 'troyka', title: 'Тройка носков', begin: 'Разобрать', prop: SOCK[0].joy, score: n => F.plural(n, ['очко', 'очка', 'очков']),
+  quick: !!dig, id: 'troyka', title: 'Тройка носков', begin: 'Разобрать', prop: SOCK[0].joy, score: n => F.plural(n, ['очко', 'очка', 'очков']),
   lead: 'Меняй соседние носки местами. Три одинаковых в ряд уходят сами.',
   trio: ['Зальёт кучу жижей, и она не растёт несколько ходов. Раз за партию.', 'Пнёт кучу, и бельё вылетит. Раз за партию.', 'Привезёт утюги. Раз за партию.'],
   keys: 'Тяни носок к соседу или нажми два соседних. Клавиши: стрелки водят рамку, пробел берёт носок, стрелка меняет его. 1, 2 и 3 зовут героев.', rest: 'Носки построились и молчат.',
   sound: on => Snd.set(on), scenes: lessons, busy: () => !!hold || !!bye || !!cur || Q.length > 0 || acts.length > 0, replay: () => F.hints.replay(),
-  start(kind, levels) { Snd.init(); S.clear(); fresh(new Field(Math.random() * 2 ** 32 >>> 0, levels)); if (F.teach) F.hints.guide.force = 'troyka.swap'; },
+  start(kind, levels) { Snd.init(); S.clear(); fresh(new Field(Math.random() * 2 ** 32 >>> 0, levels, dig?.heap)); if (F.teach) F.hints.guide.force = 'troyka.swap'; },
   pause() { drop(); want = null; }, resume() { Snd.init(); },
 });
 F.peek = () => ({ get d() { return d; }, v, V, get Q() { return Q; }, get cur() { return cur; }, call, go, fresh, spot, ms: () => ms }); // для проверок из консоли, как Frame.now
@@ -35,11 +37,19 @@ function layout() {
   v = { c, x, y, w: fw, h: fh, wide, side, gx: wide ? 14 + room / 2 + (side ? 0 : 34) : w / 2 + 32, gy: wide ? y + fh : y - 9, gs: tall, room: Math.min(room, 460) }; paint(); pics = {};
 }
 const X = a => v.x + a * v.c, Y = b => v.y + b * v.c, mid = i => [X(col(i) + .5), Y(row(i) + .5)];
+// Завал стоит на острове: тот же шерстяной лес и туман, что в городе (hub/land.js)
+function meadow(q, y) {
+  const w = S.W, sky = q.createLinearGradient(0, 0, 0, y); sky.addColorStop(0, '#8fa6e0'); sky.addColorStop(1, '#dfeafb'); q.fillStyle = sky; q.fillRect(0, 0, w, S.H); for (let i = 0, x = -60; x < w + 60; i++, x += 78) q.drawImage(Land.cloud(3), x - 40, y - 128 + i * 37 % 40, 210, 121);
+  const ground = q.createLinearGradient(0, y, 0, S.H); ground.addColorStop(0, '#6fae5c'); ground.addColorStop(1, '#4c9560'); const kinds = [[0, 'pine'], [1, 'moss'], [0, 'moss'], [1, 'rose'], [0, 'pine'], [2, 'amber']], row = []; for (let i = 0, x = 4; x < w + 50; i++, x += 46 + i * 31 % 20) row.push([x, y + 4 + i * 7 % 9, .62 + i * 29 % 30 / 100, ...kinds[i % 6], i]);
+  for (const p of row) Land.plant(q, p, 1); q.fillStyle = ground; q.fillRect(0, y + 6, w, S.H - y); for (let x = -6, i = 0; x < w + 10; x += 9, i++) Land.lock(q, x, y + 12, -Math.PI / 2 + (Land.rnd(i) - .5) * .8, 13 + Land.rnd(i + 9) * 9, 11, i % 3 ? '#6fae5c' : '#8cc46c', .4);
+  for (let i = 0; i < w * (S.H - y) / 2600; i++) { const x = Land.rnd(i + 50) * w, b = y + 26 + Land.rnd(i + 250) * Math.max(20, S.H - y - 20); for (const s of [-.5, 0, .5]) Land.lock(q, x + s * 7, b, -Math.PI / 2 + s, 9 + Land.rnd(i) * 7, 5, i % 2 ? '#86c26a' : '#3f8655', s); }
+  for (let i = 0, x = 30; x < w; i++, x += 120 + i * 47 % 60) Land.plant(q, [x, y + 20, .55, 3, i % 2 ? 'rose' : 'moss', i + 3], 1);
+}
 function paint() {
   const { c, x, y, w, h } = v; if (!c) return;
   back = S.layer(q => {
-    q.fillStyle = '#f5cfc0'; q.fillRect(0, 0, S.W, S.H); q.fillStyle = '#efc2b2'; for (let a = 20; a < S.W; a += 56) q.fillRect(a, 0, 20, S.H);
-    if (v.wide) { q.fillStyle = '#a987c9'; q.fillRect(0, y + h - 2, S.W, S.H); q.fillStyle = INK; q.fillRect(0, y + h - 3, S.W, 3); }
+    if (dig) meadow(q, v.wide ? y + h * .74 : y - 46); else { q.fillStyle = '#f5cfc0'; q.fillRect(0, 0, S.W, S.H); q.fillStyle = '#efc2b2'; for (let a = 20; a < S.W; a += 56) q.fillRect(a, 0, 20, S.H); }
+    if (v.wide && !dig) { q.fillStyle = '#a987c9'; q.fillRect(0, y + h - 2, S.W, S.H); q.fillStyle = INK; q.fillRect(0, y + h - 3, S.W, 3); }
     const box = (l, t, w, h, r, f, s = 3.5) => { q.fillStyle = f; q.beginPath(); q.roundRect(l, t, w, h, r); q.fill(); if (s) { q.lineWidth = s; q.strokeStyle = INK; q.stroke(); } };
     box(x - 7, y - 9, w + 14, h + 17, 14, '#c98d5a'); q.fillStyle = '#e2ad79'; q.beginPath(); q.roundRect(x - 2, y - 6.5, w + 4, 3.5, 2); q.fill(); box(x - 1.5, y - 1.5, w + 3, h + 3, 9, '#dbe9f6', 3);
     q.save(); q.beginPath(); q.roundRect(x, y, w, h, 8); q.clip(); q.fillStyle = '#cbdef0'; for (let r = 0; r < H; r++) for (let a = 0; a < W; a++) if ((a + r) % 2) q.fillRect(x + a * c, y + r * c, c, c); q.restore();
@@ -99,7 +109,7 @@ function begin(s) {
   if (e.t === 'mix') { Snd.play('mix'); s.dur = .36; for (const m of e.move) { const q = V.get(m.id); if (q) { q.i = m.j; glide(q, col(m.j), row(m.j), .36); } } }
   if (e.t === 'deal') { Snd.play('mix'); V.clear(); let most = 0; for (const f of e.fresh) { const q = put({ id: f.id, k: f.k }, f.j); q.y = f.from; most = Math.max(most, fall(q, row(f.j))); } s.dur = most; }
   if (e.t === 'grow') { Snd.play('grow'); for (const m of e.list) { const q = V.get(m.id); if (q) { q.sunk = 0; q.sp || (q.k >= 0 && sunk.push({ k: q.k, x: col(m.i), y: row(m.i), t: 0 })); V.delete(m.id); } } tower(e.h); const top = Math.max(...e.h); if (top >= H - 1 && top < H) Snd.play('fear'); s.dur = .06; }
-  if (e.t === 'end') finale(e.c);
+  if (e.t === 'end') finale(e.c); if (e.t === 'won') clean();
   if (e.gen) burst(s, e);
 }
 let sunk = []; const first = Array(W).fill(0);
@@ -112,15 +122,17 @@ function burst(s, e) {
   for (const m of e.gone) { const [x, y] = mid(m.i); cx += x; cy += y; const t = delay(m.i); far = Math.max(far, t); const q = V.get(m.id); if (q) { q.joy = 1; q.vs += 9; } later.push({ t: t + (boom ? 0 : .09), f() { V.delete(m.id); if (m.k >= 0) { leave(m.k, x, y, Math.random() * .08, boom && suck); S.spray(x, y, 2, [SOCK[m.k].col, '#fffaf0'], 120, { g: 260, r: 3.4 }); } } }); }
   for (const m of e.make) later.push({ t: .1, f() { const q = put(m, m.i); q.s = -.5; q.vs = 4; const [x, y] = mid(m.i); S.spray(x, y, 7, ['#fffaf0', '#ff7fae'], 170, { g: 200, r: 4 }); Snd.play('make'); } });
   for (const i of e.lumps) { const t = delay(i) * .9 + (boom ? 0 : .09); later.push({ t, f: () => ragAt(i) }); }
-  if (e.lumps.length) later.push({ t: .1, f: () => Snd.play('lump', e.lumps.length) }); if (!boom && e.gen) Snd.play('clear', e.gen, e.gone.length); if (e.t === 'kick') { Snd.play('kick'); S.shake = 1; for (const q of V.values()) q.vs += 7; }
-  const n = e.gone.length; if (n) { cx /= n; cy /= n; if (e.gen > 1 || n > 4) S.pop(cx, cy, '+' + e.pts, '#fffaf0', 17 + Math.min(15, e.gen * 2.5 + n * .5)); } if (e.gen === 4 || e.gen === 7) S.cry(e.gen === 4 ? 'НОСКОПАД!' : 'СТИХИЯ!', .34); S.shake = Math.max(S.shake, boom ? .45 : e.gen > 2 ? Math.min(.6, e.gen * .1) : 0);
+  if (e.lumps.length) later.push({ t: .1, f: () => Snd.play('lump', e.lumps.length) }); if (!boom && e.gen) Snd.play('clear', e.gen, e.gone.length); if (e.t === 'kick' || e.t === 'slip') { Snd.play('kick'); S.shake = 1; for (const q of V.values()) q.vs += 7; }
+  const n = e.gone.length; if (n) { cx /= n; cy /= n; if (!dig && (e.gen > 1 || n > 4)) S.pop(cx, cy, '+' + e.pts, '#fffaf0', 17 + Math.min(15, e.gen * 2.5 + n * .5)); } if (e.gen === 4 || e.gen === 7) S.cry(e.gen === 4 ? 'НОСКОПАД!' : 'СТИХИЯ!', .34); S.shake = Math.max(S.shake, boom ? .45 : e.gen > 2 ? Math.min(.6, e.gen * .1) : 0);
   if (e.found !== undefined) { const [x, y] = mid(e.found); Snd.play('sock'); S.spray(x, y, 1, ['#fff'], 200, { img: S.pic('coin', ICON['🧦'], 96, 96), vy: -260, r: 8, g: 500, l: 1.1 }); S.pop(x, y - 20, '+' + Math.round(Troyka.PAY.find * F.boost), '#9ddcff', 26); shown.found++; }
   for (const q of e.guests) { shown.guest = q.n + 1; later.push({ t: .12, f() { for (const i of q.lumps) { const [x, y] = mid(i); rags.push({ x, y, vx: 0, vy: 0, a: 0, w: 5, t: 0, v: i % 4, to: true }); } } }); }
   s.dur = boom ? .16 + far : .17; s.end = () => tower(e.h); shown.points = e.points;
 }
 // Носок дошёл и наделся. Последний: гость обулся и убегает
-function wear(k) { host.kinds.push(k); host.hop = .25; const q = GUESTS[Math.min(host.n, LAST)]; if (host.kinds.length < q.legs * 3) return; leavers.push({ ...host, t: 0 }); host = { n: host.n + 1, kinds: [], t: 0 }; Snd.play('guest'); if (host.n > seen) S.spray(v.gx, v.gy - v.gs * .5, 14, ['#ff7fae', '#fffaf0', '#5fc6fb'], 190, { g: 220, r: 5 }); }
+function wear(k) { if (dig) { host.hop = .25; return; } host.kinds.push(k); host.hop = .25; const q = GUESTS[Math.min(host.n, LAST)]; if (host.kinds.length < q.legs * 3) return; leavers.push({ ...host, t: 0 }); host = { n: host.n + 1, kinds: [], t: 0 }; Snd.play('guest'); if (host.n > seen) S.spray(v.gx, v.gy - v.gs * .5, 14, ['#ff7fae', '#fffaf0', '#5fc6fb'], 190, { g: 220, r: 5 }); }
 
+// Разобрали: записано сразу, дальше крик и дорога в город. Вторая вкладка успела раньше: просто уходим
+function clean() { bye = { won: true, t: 0 }; hold = sel = want = null; F.db.change(s => Rubble.clear(s, dig.plot)); Snd.play('guest'); S.shake = .6; S.cry('РАСЧИСТИЛИ!', .4); for (let i = 0; i < 5; i++) S.spray(v.x + v.w * (i + .5) / 5, v.y + v.h * .7, 9, ['#ff7fae', '#fffaf0', '#5fc6fb', '#ffc531'], 260, { g: 420, r: 6, vy: -160 }); for (const q of V.values()) { q.joy = 9; q.vs += 7; } }
 // Бельё победило: куча вылезла через край, потом итог
 function finale(c) { bye = { c, t: 0 }; hold = sel = want = null; Snd.play('fall'); S.shake = 1; S.cry('ЗАВАЛИЛО!', .4); if (d.guest > seen) F.save(m => { m.top = Math.max(Number.isFinite(m.top) ? m.top : 0, d.guest); }); }
 function done() {
@@ -180,7 +192,7 @@ function draw(dt) {
 // Куча: комья стопкой, снизу лезет следующий. Чем выше, тем злее
 function heap(dt) {
   const { c } = v, low = dt ? 1 - Math.exp(-dt * 16) : 0; for (let a = 0; a < W; a++) {
-    const goal = bye ? H + 1.2 : shown.h[a]; hv[a] += (goal - hv[a]) * (bye ? 1 - Math.exp(-dt * 5) : low); const peek = !bye && !Q.length && soon.includes(a) ? .2 + (S.calm ? 0 : Math.sin(T * 3 + a) * .03) : 0; pk[a] += (peek - pk[a]) * low; const h = hv[a] + pk[a], n = Math.ceil(h);
+    const goal = bye && !bye.won ? H + 1.2 : shown.h[a]; hv[a] += (goal - hv[a]) * (bye ? 1 - Math.exp(-dt * 5) : low); const peek = !bye && !Q.length && soon.includes(a) ? .2 + (S.calm ? 0 : Math.sin(T * 3 + a) * .03) : 0; pk[a] += (peek - pk[a]) * low; const h = hv[a] + pk[a], n = Math.ceil(h);
     for (let j = 0; j < n; j++) { const y = H - h + j, i = Math.abs((first[a] + shown.h[a] - 1 - j) * 5 + a * 3) % LUMP.length, s = c * 1.2; if (y < H + .2) g.drawImage(pic('l' + i, LUMP[i], 1.25), X(a + .5) - s / 2, Y(y + .5) - s / 2, s, s * 1.25); }
     tops[a] = H - h; if (a && Math.abs(tops[a] - tops[a - 1]) > .2) { g.strokeStyle = INK; g.lineWidth = c * .045; g.beginPath(); g.moveTo(X(a) + (tops[a] < tops[a - 1] ? -1 : 1) * c * .08, Y(Math.min(tops[a], tops[a - 1]) + .36)); g.lineTo(X(a) + (tops[a] < tops[a - 1] ? -1 : 1) * c * .08, Y(Math.max(tops[a], tops[a - 1]) + .24)); g.stroke(); }
   } for (let a = 0; a < W; a++) { const h = H - tops[a], hot = clamp((hv[a] - 5) / 2.6); if (hot > 0) { g.globalAlpha = hot * .34; g.fillStyle = '#e2374f'; g.fillRect(X(a), Y(H - h + .1), c + .5, h * c); g.globalAlpha = 1; } if (glueK > 0) { g.globalAlpha = glueK; const s = c * 1.24; g.drawImage(pic('goo' + a % 2, KNIT.GOO[a % 2]), X(a + .5) - s / 2, Y(H - h + .32) - s / 2, s, s); g.globalAlpha = 1; }
@@ -192,10 +204,13 @@ const pk = Array(W).fill(0), tops = Array(W).fill(H); let glueK = 0;
 function walk(dt) {
   const q = GUESTS[Math.min(host.n, LAST)], near = []; for (const e of ghosts) { e.t += dt; if (e.t < 0) continue; const p = clamp(e.t / (e.via ? .72 : .5)); if (p >= 1 || e.quiet && e.t > .2) { near.push(e); continue; } if (e.quiet) continue;
     let x0 = e.x, y0 = e.y, k = p; if (e.via) { if (p < .4) { const z = ease(p / .4), n = 1 - z * .5; knit({ k: e.k, sp: 0, s: 0 }, e.x + (e.via[0] - e.x) * z, e.y + (e.via[1] - e.y) * z, n, true, z * 4); continue; } x0 = e.via[0]; y0 = e.via[1]; k = (p - .4) / .6; }
-    const [lx, ly] = KNIT.leg(host.n, Math.min(q.legs - 1, Math.floor(host.kinds.length / 3)), v.gx, v.gy, v.gs, v.room), z = k * k * (2 - k), x = x0 + (lx - x0) * z + Math.sin(k * Math.PI) * e.side * 46, y = y0 + (ly - y0) * z - Math.sin(k * Math.PI) * 26, s = .92 - k * .5; if (!S.calm) KNIT.feet(g, x, y, v.c * s, e.t * 26 + e.w); knit({ k: e.k, sp: 0, s: 0 }, x, y, s, true, Math.sin(e.t * 26 + e.w) * .16); }
+    const [lx, ly] = dig ? [v.gx - (v.wide ? 56 : 32) + Math.min(v.gs, v.wide ? 190 : 150) * .56, v.gy - Math.min(v.gs, v.wide ? 190 : 150) * .5] : KNIT.leg(host.n, Math.min(q.legs - 1, Math.floor(host.kinds.length / 3)), v.gx, v.gy, v.gs, v.room), z = k * k * (2 - k), x = x0 + (lx - x0) * z + Math.sin(k * Math.PI) * e.side * 46, y = y0 + (ly - y0) * z - Math.sin(k * Math.PI) * 26, s = .92 - k * .5; if (!S.calm) KNIT.feet(g, x, y, v.c * s, e.t * 26 + e.w); knit({ k: e.k, sp: 0, s: 0 }, x, y, s, true, Math.sin(e.t * 26 + e.w) * .16); }
   if (near.length) { ghosts = ghosts.filter(e => !near.includes(e)); for (const e of near) wear(e.k); }
 }
+// Завал: вместо гостя Валенок, он забирает носки в мешок. Слева то, ради чего копаем: место под дом
+function digger(dt) { host.t += dt; host.hop = Math.max(0, (host.hop || 0) - dt); const h = Math.min(v.gs, v.wide ? 190 : 150), w = h * 72 / 92, up = S.calm ? 0 : Math.abs(Math.sin(host.hop * 12)) * 12, y = v.gy, x = v.gx - (v.wide ? 56 : 32); if (h < 64) return; /* на низком экране ему негде стоять */ g.drawImage(S.mon(MON[1]), x - w / 2, y - h - up, w, h); const b = h * .5; g.fillStyle = '#d99a58'; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(x + w * .42, y - b); g.quadraticCurveTo(x + w * .3, y, x + w * .5, y); g.lineTo(x + w * .95, y); g.quadraticCurveTo(x + w * 1.15, y, x + w * 1.02, y - b); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#7a5230'; g.beginPath(); g.ellipse(x + w * .72, y - b, w * .3, b * .14, 0, 0, TAU); g.fill(); g.stroke(); }
 function guests(dt) {
+  if (dig) return digger(dt);
   const show = (q, x, o) => KNIT.guest(g, q.n, x, v.gy, v.gs, v.room, { kinds: q.kinds, t: T, calm: S.calm, ...o }); if (!v.side && host.n < LAST) { const c = KNIT.shot(host.n + 1, host.n + 1 >= seen), k = Math.min(62 / c.width, 62 / c.height); g.drawImage(c, v.wide ? 10 : 6, v.gy - c.height * k, c.width * k, c.height * k); } host.t += dt; host.hop = Math.max(0, (host.hop || 0) - dt); const p = S.calm ? 1 : 1 - (1 - clamp(host.t / .45)) ** 3;
   if (v.wide) { g.save(); g.beginPath(); g.rect(0, 0, v.x - 8, S.H); g.clip(); } show(host, v.gx - (1 - p) * (v.room + 90), { hop: host.hop, run: p < 1 }); leavers = leavers.filter(q => (q.t += dt) < (S.calm ? .5 : .95)); for (const q of leavers) { const z = clamp((q.t - .3) / .65), dir = v.wide ? -1 : 1; if (!S.calm || q.t < .5) show(q, v.gx + dir * (S.calm ? 0 : z * z * (v.room + S.W * .6)), { happy: true, hop: .25 * Math.abs(Math.sin(q.t * 16)), run: true }); } if (v.wide) g.restore();
 }
@@ -213,8 +228,9 @@ S.loop(dt => {
     later = later.filter(l => (l.t -= dt * rate) > 0 || (l.f(), false)); for (let n = 0; n < 40 && (cur || Q.length); n++) { if (!cur) { cur = Q.shift(); begin(cur); if (bye) { cur = null; break; } } const s = Math.min(left, cur.dur - cur.t); cur.t += s; left -= s; if (cur.t < cur.dur - 1e-6) break; cur.end?.(); cur = null; }
     if (!Q.length && !cur) { soon = d.next; } if (want) { want.t -= dt; if (go(want.id, want.s) || want.t <= 0) want = null; }
     if (!tip && idle > 5.5 && !cur && !Q.length && !bye && !hold && !F.hints.now) { const h = d.hint(); if (h) tip = { a: d.g[h[0]].id, b: d.g[h[1]].id, t: idle }; }
-    if (bye) { bye.t += dt; if (bye.t > 1.5 && !ghosts.length || bye.t > 2.6) { done(); return; } }
-    const t = total({ points: shown.points, guest: shown.guest, found: shown.found }, F.boost), rec = F.best; shown.roll = S.calm ? t.points : Math.min(t.points, (shown.roll || 0) + Math.max(1, Math.ceil((t.points - (shown.roll || 0)) * dt * 12))); F.hud(String(shown.roll), t.points ? t.socks : 0, rec ? clamp(t.points / rec) : 0); buttons(); document.body.classList.toggle('first', !rec); if (rec && t.points > rec && !beat) { beat = true; Snd.play('fresh'); S.cry('РЕКОРД!', .34); } document.body.classList.toggle('beat', beat);
+    if (bye?.won) { bye.t += dt; if (bye.t > DONE && !bye.out) { bye.out = true; F.leave(); } }
+    else if (bye) { bye.t += dt; if (bye.t > 1.5 && !ghosts.length || bye.t > 2.6) { done(); return; } }
+    if (dig) { const left = shown.h.reduce((a, b) => a + b, 0); F.hud(left ? `Ещё ${left}` : 'Чисто!', 0, 1 - left / d.heap); buttons(); draw(dt); ms = performance.now() - t0; return; } const t = total({ points: shown.points, guest: shown.guest, found: shown.found }, F.boost), rec = F.best; shown.roll = S.calm ? t.points : Math.min(t.points, (shown.roll || 0) + Math.max(1, Math.ceil((t.points - (shown.roll || 0)) * dt * 12))); F.hud(String(shown.roll), t.points ? t.socks : 0, rec ? clamp(t.points / rec) : 0); buttons(); document.body.classList.toggle('first', !rec); if (rec && t.points > rec && !beat) { beat = true; Snd.play('fresh'); S.cry('РЕКОРД!', .34); } document.body.classList.toggle('beat', beat);
   }
   draw(F.mode === 'play' ? dt : 0); ms = performance.now() - t0;
 });

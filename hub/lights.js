@@ -26,16 +26,17 @@ const Lights = (() => {
     while (q.list.length < want) { const kinds = q.list.map(l => l.kind), kind = !q.n ? 'first' : !kinds.includes('far') ? 'far' : !kinds.includes('near') ? 'near' : 'mid', k = pick(s, q, kind === 'far' ? 2 : 1); if (!k.length) break;
       const m = q.n ? Math.max(CFG.MIN, way(q.lv) * (kind === 'far' ? CFG.FAR : kind === 'near' ? CFG.NEAR : 1)) : CFG.FIRST, id = q.next++;
       const L = { id, kind, k, way: round(m), left: round(m), land: (id - 1) % CFG.GROUNDS }; if (k.every(x => W.has(s, x))) L.twin = true; q.list.push(L); }
+    const seek = isObj(s.log) && !q.list.some(l => l.who === s.log.seek) ? s.log.seek : null; if (seek && q.n) { const l = q.list.find(l => l.kind === 'near' && !l.who) || q.list.find(l => !l.who); if (l) { l.who = seek; const she = seek === 'duty', fits = k => (k[1] === '2') === she; /* people.js: вторая цифра это лицо, с пучком дежурная */ if (!fits(l.k[0])) { const k = pick(s, q, 999).find(fits); if (k) l.k[0] = k; } } } // кого ищем по записке из журнала (log.js): он в ближнем огоньке
     return q.list;
   }
   const get = (s, id) => shelf(s).list.find(l => l.id === id) || null, aim = (s, id) => { const l = get(s, id); if (l) shelf(s).aim = id; return l; };
-  const near = s => [...fill(s)].sort((a, b) => a.left - b.left)[0] || null, target = s => { fill(s); return get(s, shelf(s).aim) || near(s); }; // никого не выбрал: летим к ближнему
+  const near = s => [...fill(s)].sort((a, b) => a.left - b.left)[0] || null, target = s => { fill(s); return get(s, shelf(s).aim) || q1(s) || near(s); }, q1 = s => shelf(s).list.find(l => l.who); // никого не выбрал: летим к ближнему
   // Самый первый огонёк: диван дотолкают, сколько бы раз он ни сел
   const sure = s => shelf(s).n === 0;
   // Не долетел. Пролетел dist метров: половина остаётся
   function miss(s, id, dist) { const q = shelf(s), l = get(s, id); if (!l) return null; const was = l.left; l.left = Math.max(CFG.MIN, Math.min(was, round(was - Math.max(0, num(dist)) * CFG.KEEP))); q.lv = Math.max(0, q.lv - .5); return { was, left: l.left, gain: was - l.left }; }
   // Долетел и открыл. Люди сразу в мире, а на берег сойдут, когда диван вернётся. Ответ: ключи
-  function win(s, id) { const q = shelf(s), l = get(s, id); if (!l) return null; q.list = q.list.filter(x => x !== l); q.aim = null; q.n++; q.lv += l.kind === 'far' ? 1.5 : l.kind === 'near' ? .5 : 1; const fresh = l.k.filter(k => !W.has(s, k)); for (const k of l.k) W.meet(s, W.toMon(k)); q.home.push(...l.k); fill(s); return { k: l.k, fresh }; }
+  function win(s, id) { const q = shelf(s), l = get(s, id); if (!l) return null; q.list = q.list.filter(x => x !== l); q.aim = null; q.n++; q.lv += l.kind === 'far' ? 1.5 : l.kind === 'near' ? .5 : 1; const fresh = l.k.filter(k => !W.has(s, k)); for (const k of l.k) W.meet(s, W.toMon(k)); q.home.push(...l.k); if (l.who && isObj(s.log)) { s.log.met = { ...s.log.met, [l.who]: l.k[0] }; if (s.log.seek === l.who) s.log.seek = null; } fill(s); return { k: l.k, fresh, who: l.who || null }; }
   const pay = l => Math.round((30 + l.way * .12) / 5) * 5; // носки, которые спали в камере вместе с хозяином
   const bring = (s, keys) => { const q = shelf(s); q.home.push(...keys.filter(k => isKey(k) && !q.home.includes(k))); }; // подобрали по дороге
   const waiting = s => isObj(s.lights) && Array.isArray(s.lights.home) ? s.lights.home : [], meet = s => { const q = shelf(s), a = q.home; q.home = []; return a; };
