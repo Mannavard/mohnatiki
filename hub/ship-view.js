@@ -1,5 +1,5 @@
 // Экран корабля: капсулы, кровати, пробуждение и переселение. Правила в ship.js, картинки в pods-art.js, первое пробуждение крупно в wake.js.
-// Сверху вниз: сколько спит и сколько свободных кроватей, капсулы, снизу одна жёлтая кнопка. Между кроватями и капсулами ремонт: yard-view.js. Что делает жёлтая кнопка, решает next.js.
+// Сверху вниз: кто ещё спит и сколько свободных кроватей, капсулы, снизу одна жёлтая кнопка. Между кроватями и капсулами ремонт: yard-view.js. Что делает жёлтая кнопка, решает next.js.
 const ShipView = (() => {
   const $ = id => document.getElementById(id), pick = a => a[Math.floor(Math.random() * a.length)], mon = k => monURL(World.toMon(k)), sr = t => `<span class="sr">${t}</span>`, many = (n, src, cls = '') => `<img src="${src}" alt="" class="${cls}">`.repeat(Math.max(0, n));
   const name = k => World.TRAITS.map((t, i) => `${t[0]}: ${t[1][k[i]]}`).join(', '), note = k => SHIP.SAY.note[parseInt(k, 3) % SHIP.SAY.note.length];
@@ -18,7 +18,7 @@ const ShipView = (() => {
   // ---- окно ----
   function strip(s, mute) {
     const b = Ship.beds(s), n = Ship.asleep(s).length, pics = b.free ? many(Math.min(b.free, 4), Pods.bed) : b.all ? many(Math.min(b.all, 3), Pods.busy, 'full') : many(1, Pods.none);
-    return `${n ? `<span class="ber"><img src="${Pods.face(Ship.asleep(s)[0])}" alt=""><b>${n}</b>${sr(' спят на корабле')}</span><svg class="arr" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 12H32M22 3L34 12L22 21"/></svg>` : ''}<span class="ber to ${b.free ? 'free' : 'zero'}"><b>${b.free}</b>${sr(` свободных кроватей, всего ${b.all}`)}<span class="row">${pics}</span></span><button type="button" class="chip" data-mute aria-label="${mute ? 'Включить звук' : 'Выключить звук'}"><img src="${svgURL(ICON[mute ? '🔇' : '🔊'])}" alt=""></button>`;
+    return `${n ? `<span class="ber"><img src="${Pods.face(Ship.asleep(s)[0])}" alt="">${sr('На корабле ещё спят')}</span><svg class="arr" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 12H32M22 3L34 12L22 21"/></svg>` : ''}<span class="ber to ${b.free ? 'free' : 'zero'}"><b>${b.free}</b>${sr(` свободных кроватей, всего ${b.all}`)}<span class="row">${pics}</span></span><button type="button" class="chip" data-mute aria-label="${mute ? 'Включить звук' : 'Выключить звук'}"><img src="${svgURL(ICON[mute ? '🔇' : '🔊'])}" alt=""></button>`;
   }
   const pod = (k, st, i) => `<li><button type="button" class="pod ${st}" data-pod="${k}" style="--d:${-(i * 7 % 10) / 3}s;--c:${['#ff8fc0', '#6cc6f5', '#ffcb3d'][k[0]]}" ${st === 'up' ? 'disabled' : ''} aria-label="${st === 'z' ? `Спит. Станет мохнатиком: ${name(k)}` : st === 'up' ? 'Капсула пуста: уже в городе' : 'Капсула пуста: вышел во сне сам'}"><span class="win"><img class="who" src="${st === 'z' ? Pods.face(k) : Pods.gone}" alt="" loading="lazy"><i class="lid"></i></span>${st.startsWith('walk') ? `<span class="note">${note(k)}<img src="${Pods.feet}" alt=""></span>` : ''}<img class="tag" src="${mon(k)}" alt="" loading="lazy"></button></li>`;
   // next: { id, plot } следующий дом или null. site: стройка идёт. wait: готовый дом под одеялом

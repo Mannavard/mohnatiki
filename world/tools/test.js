@@ -63,7 +63,7 @@ const tests = {
   },
   'версии 1-4 открываются в новой: всё нажитое цело, появились корабль и космос'() {
     for (let v = 1; v <= 4; v++) {
-      const old = { ...W.fresh(), v, socks: 77, heroes: { kisel: 30, valenok: 1, glaz: 2 }, residents: [...W.fresh().residents, { k: '1111', n: 4 }], day: { date: '2026-12-29', n: { flights: 3 } }, games: { divan: { best: 9 } }, later: 'да' }; delete old.ship; delete old.space; delete old.energy; delete old.till; if (v < 4) delete old.monster; if (v < 3) { delete old.total; delete old.daily; } else old.total = { flights: 50 }; if (v < 2) delete old.town; else old.town = { built: [{ b: 'box', plot: 0, at: 1 }], site: null, folk: 4 };
+      const old = { ...W.fresh(), v, socks: 77, heroes: { kisel: 30, valenok: 1, glaz: 2 }, residents: [...W.fresh().residents, { k: '1111', n: 4 }], day: { date: '2026-12-29', n: { flights: 3 } }, games: { divan: { best: 9 } }, later: 'да' }; delete old.ship; delete old.space; delete old.samovar; delete old.energy; delete old.till; if (v < 4) delete old.monster; if (v < 3) { delete old.total; delete old.daily; } else old.total = { flights: 50 }; if (v < 2) delete old.town; else old.town = { built: [{ b: 'box', plot: 0, at: 1 }], site: null, folk: 4 };
       const b = box({ [W.KEY]: old }), { s } = W.open(b); assert.equal(b.world.v, W.VERSION); for (const k of Object.keys(old)) if (!['v', 'games', 'imported'].includes(k)) assert.deepEqual(s[k], old[k], `${v}: ${k}`); assert.equal(s.games.divan.best, 9);
       assert.deepEqual([s.ship, s.space], [{}, { n: 1, bumps: 0, rare: 0, worlds: [], feats: [], album: {} }]); const one = b.m.get(W.KEY); W.open(b); assert.equal(b.m.get(W.KEY), one);
     }

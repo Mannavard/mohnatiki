@@ -4,8 +4,9 @@
 const Till = (() => {
   const T = typeof TOWN !== 'undefined' ? TOWN : require('./config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js');
   const beasts = () => typeof Monster !== 'undefined' ? Monster : require('./monster.js'); // спрашиваем, когда собирают: monster.js грузится позже
+  const warm = (typeof Samovar !== 'undefined' ? Samovar : require('./samovar.js')).warm; // чем горячее самовар, тем быстрее сохнет
   const { HOURS, FIRST, RATE } = T.TILL, HOUR = 36e5, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0, on = s => U.open(s, 'till');
-  const self = s => Array.isArray(s.space?.feats) && s.space.feats.includes('sofa') && U.open(s, 'divan'), each = (s, b) => RATE[b] * (b === 'sofa' ? 1 : W.rule(s, 'till')); // each: носков в час, у острова свои порядки
+  const self = s => Array.isArray(s.space?.feats) && s.space.feats.includes('sofa') && U.open(s, 'divan'), each = (s, b) => RATE[b] * (b === 'sofa' ? 1 : W.rule(s, 'till') * warm(s)); // each: носков в час, у острова свои порядки
   const homes = s => [...(isObj(s.town) && Array.isArray(s.town.built) ? s.town.built : []).filter(x => isObj(x) && x.wait !== true && x.b !== 'sofa' && RATE[x.b] > 0), ...(self(s) ? [{ b: 'sofa', plot: -1 }] : [])], rate = s => homes(s).reduce((n, x) => n + each(s, x.b), 0); // носков в час со всего города
   function shelf(s) { const q = s.till = isObj(s.till) ? s.till : {}, old = isObj(q.got) ? q.got : Object.fromEntries(homes(s).map(x => [x.b, each(s, x.b) * FIRST])); q.got = {}; for (const x of homes(s)) q.got[x.b] = Math.min(num(old[x.b]), each(s, x.b) * HOURS); q.last = Number.isFinite(q.last) ? q.last : null; q.owed = num(q.owed); return q; }
   function dry(s, now, live) { const q = shelf(s), { add, owed } = W.clock(q, now, live), got = {}; for (const b in q.got) got[b] = Math.min(each(s, b) * HOURS, q.got[b] + each(s, b) * add / HOUR); return { got, owed }; }

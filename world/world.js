@@ -1,7 +1,7 @@
 // Общий мир мохнатиков: жители, носки, герои, счётчики за день. Ни DOM, ни картинок.
 // Все игры читают db.s и меняют мир только через db.change(). На Flutter это обычный класс Dart.
 const World = (() => {
-  const KEY = 'mohnatiki-world', VERSION = 6;
+  const KEY = 'mohnatiki-world', VERSION = 7;
   const TRAITS = [['Шкурка', ['малиновая', 'голубая', 'жёлтая']], ['Уши', ['круглые', 'острые', 'длинные']], ['Глаза', ['один', 'два', 'три']], ['Ноги', ['лапки', 'сапожки', 'колёса']]];
   const HEROES = [{ id: 'kisel', name: 'Кисель', m: [0, 0, 1, 0] }, { id: 'valenok', name: 'Валенок', m: [1, 1, 2, 1] }, { id: 'glaz', name: 'Глазунья', m: [2, 2, 0, 2] }];
   const HERO_MAX = 15, heroNeed = l => 10 + l * 8; // опыта до следующего уровня
@@ -20,7 +20,7 @@ const World = (() => {
   const freshSpace = () => ({ n: 1, bumps: 0, rare: 0, worlds: [], feats: [], album: {} });
   // energy: каша, пустая полка значит полная плита (energy.js). till: носки, которые насушили дома (hub/till.js)
   // residents в порядке прихода: { k: ключ вида, n: сколько раз встречен }. games: личное каждой мини-игры.
-  const fresh = () => ({ v: VERSION, socks: 0, heroes: Object.fromEntries(HEROES.map(h => [h.id, 0])), residents: HEROES.map(h => ({ k: toKey(h.m), n: 1 })), day: { date: '', n: {} }, total: {}, town: freshTown(), monster: freshMonster(), ship: {}, space: freshSpace(), daily: {}, bonus: {}, energy: {}, till: {}, games: {}, imported: {} });
+  const fresh = () => ({ v: VERSION, socks: 0, heroes: Object.fromEntries(HEROES.map(h => [h.id, 0])), residents: HEROES.map(h => ({ k: toKey(h.m), n: 1 })), day: { date: '', n: {} }, total: {}, town: freshTown(), samovar: { lv: 1 }, monster: freshMonster(), ship: {}, space: freshSpace(), daily: {}, bonus: {}, energy: {}, till: {}, games: {}, imported: {} });
 
   // ---- правила: функции меняют переданное состояние ----
   const has = (s, k) => s.residents.some(r => r.k === toKey(k));
@@ -56,7 +56,7 @@ const World = (() => {
     { id: 'washer',  at: 'divan', gives: 'Первый удар дивана о пол не считается', short: 'баня' },
     { id: 'tv',      at: 'games', gives: 'В мини-играх зрители кидают носки', short: 'зрители' },
     { id: 'lamp',    at: 'pohod', gives: 'На карте похода видно носки, и их втрое больше', short: 'маяк светит на карту' },
-    { id: 'samovar', at: 'divan', gives: 'Диван встал? Самовар несёт его дальше', short: 'самовар' },
+    { id: 'samovar', at: 'divan', gives: 'Диван встал? Ратуша поддаст пару', short: 'ратуша' },
   ];
   // Ответ: false нет дома, true есть, 2 есть и дружит с соседом (ставит hub/pals.js). Во сколько раз друг усиливает пользу, решает сама игра
   const perk = (s, id) => { const x = isObj(s.town) && Array.isArray(s.town.built) && s.town.built.find(x => x?.b === id); return !!x && (x.pal === true ? 2 : true); };
@@ -90,10 +90,12 @@ const World = (() => {
   // 1 → 2: появился город. Он начинается с пустыря, а жители, носки и герои остаются как были
   // 2 → 3: вечные счётчики и ежедневное. То, что наиграно сегодня до обновления, тоже засчитывается
   const seen = o => isObj(o.daily) && Number.isFinite(o.daily.seen) ? o.daily.seen : null, road = o => { const g = isObj(o.games) ? o.games : {}, p = g.pohod; return isObj(p) && isObj(p.road) ? { ...g, pohod: { ...p, road: { ...p.road, paid: true } } } : g; };
-  const STEPS = { 1: o => ({ ...o, town: isObj(o.town) ? o.town : freshTown() }), 2: o => ({ ...o, total: isObj(o.total) ? o.total : isObj(o.day) && isObj(o.day.n) ? { ...o.day.n } : {}, daily: isObj(o.daily) ? o.daily : {} }), 3: o => ({ ...o, monster: isObj(o.monster) ? o.monster : freshMonster() }), 4: o => ({ ...o, ship: isObj(o.ship) ? o.ship : {}, space: isObj(o.space) ? o.space : freshSpace() }), 5: o => ({ ...o, energy: {}, till: { last: seen(o) }, games: road(o) }) };
+  const hot = o => Math.min(10, Math.max(1 + (isObj(o.town) && Array.isArray(o.town.built) ? o.town.built : []).filter(x => isObj(x) && x.wait !== true).length, isObj(o.space) && Array.isArray(o.space.worlds) && o.space.worlds.length ? 6 : 1)); // то же правило, что Samovar.from, за этим следит тест
+  const STEPS = { 1: o => ({ ...o, town: isObj(o.town) ? o.town : freshTown() }), 2: o => ({ ...o, total: isObj(o.total) ? o.total : isObj(o.day) && isObj(o.day.n) ? { ...o.day.n } : {}, daily: isObj(o.daily) ? o.daily : {} }), 3: o => ({ ...o, monster: isObj(o.monster) ? o.monster : freshMonster() }), 4: o => ({ ...o, ship: isObj(o.ship) ? o.ship : {}, space: isObj(o.space) ? o.space : freshSpace() }), 5: o => ({ ...o, energy: {}, till: { last: seen(o) }, games: road(o) }), 6: o => ({ ...o, samovar: { lv: hot(o) } }) };
   // 3 → 4: монстр. Считаются только те, кто придёт после него, поэтому старые жители ополчение не наполняют
   // 4 → 5: корабль. Город, жители и носки не меняются. Спящих рассадит Ship.land: рядом со старым городом спят только те, кого в нём ещё нет
   // 5 → 6: каша и носки с домов. Плита полная, поход, который уже начат, каши не просит. Дома сушат носки с той минуты, когда город видели в последний раз: раньше за это время был подарок за отсутствие
+  // 6 → 7: самовар, главное здание. Уровень по числу домов: кто строил, тот и грел. Остальное не меняется
   function migrate(o, steps = STEPS, to = VERSION) { while (o.v < to) { const v = o.v; o = steps[v](o); o.v = v + 1; } return o; }
   function tidy(o) { // чинит недостающие и битые поля, незнакомые не трогает
     const s = { ...fresh(), ...o }, list = Array.isArray(o.residents) ? o.residents : [];
@@ -101,7 +103,7 @@ const World = (() => {
     s.residents = []; for (const r of list) if (isObj(r)) note(s, r.k, num(r.n) || 1);
     for (const h of HEROES) if (!has(s, h.m)) note(s, h.m);
     s.day = isObj(o.day) && isObj(o.day.n) ? o.day : fresh().day;
-    if (!isObj(s.town)) s.town = freshTown(); if (!isObj(s.monster)) s.monster = freshMonster(); if (!isObj(s.space)) s.space = freshSpace();
+    if (!isObj(s.town)) s.town = freshTown(); if (!isObj(s.samovar)) s.samovar = { lv: 1 }; if (!isObj(s.monster)) s.monster = freshMonster(); if (!isObj(s.space)) s.space = freshSpace();
     for (const k of ['games', 'imported', 'total', 'daily', 'bonus', 'ship', 'energy', 'till']) if (!isObj(s[k])) s[k] = {};
     return s;
   }

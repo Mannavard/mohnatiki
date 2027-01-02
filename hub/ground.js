@@ -1,92 +1,103 @@
-// Земля города: ковёр, подушки мха, мостики, тропинки, трава и хлам. Рисуется один раз в большой холст и заново, когда что-то построили.
-// Правил нет: на входе список построек, на выходе холст и расставленные предметы.
+// Земля города: море, изломанный берег, песок, низина и поднятые поляны с обрывом, мостики, тропинки, шерстяной лес. Рисуется один раз в большой холст и заново, когда что-то построили.
+// Правил нет: на входе список построек, на выходе холст и расставленные предметы. Из чего всё сделано (пряди, камни, грани), знает land.js. Этот же остров видит новичок во вступлении: start.js.
 const Ground = (() => {
-  const { W, H } = TOWN.CFG, { LANDS, PLOTS, FOOT, FIRE, FRIDGE, NODES, EDGES, BRIDGES, GATE } = TOWN, SQ = .6, DEEP = 46;
+  const { W, H } = TOWN.CFG, { LANDS, PLOTS, FIRE, FRIDGE, NODES, EDGES, BRIDGES, GATE, WRECK, WAY, NOSE } = TOWN, SQ = .6, DEEP = 46, TAU = Math.PI * 2, rnd = Land.rnd;
   const seeded = n => () => (n = n * 16807 % 2147483647) / 2147483647, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
-  // Край подушки: овал с мягкими неровностями и мхом по кромке
-  const edge = (l, a, k = 1) => { const s = l.x * .01, r = k * (1 + .028 * Math.sin(3 * a + s) + .018 * Math.sin(5 * a + s * 2)); return [l.x + Math.cos(a) * l.rx * r, l.y + Math.sin(a) * l.ry * r]; };
-  function blob(l, k = 1, fur = 0) {
-    const p = new Path2D(), n = fur ? Math.round((l.rx + l.ry) / 6) : 60, d = Math.PI * 2 / n; p.moveTo(...edge(l, 0, k));
-    for (let i = 0; i < n; i++) { const a = i * d; if (fur) { const o = 1 + fur * (1 + .5 * Math.sin(i * 7.3)) / Math.min(l.rx, l.ry) * 1.6, m = edge(l, a + d * .2, k * o), t = edge(l, a + d * .95, k * o), e = edge(l, a + d, k); p.quadraticCurveTo(...m, ...t); p.quadraticCurveTo(...edge(l, a + d * .7, k), ...e); } else p.lineTo(...edge(l, a + d, k)); }
-    p.closePath(); return p;
-  }
-  const BLOB = Object.fromEntries(LANDS.map(l => [l.id, { flat: blob(l), fur: blob(l, 1, 9), inner: blob(l, .955) }]));
+  // Поляны: верхняя кромка и подошва обрыва. fur и flat: силуэт, по нему же трясётся земля при открытии (isles-view.js)
+  const RING = Object.fromEntries(LANDS.map((l, i) => [l.id, Land.shore(l.x, l.y, l.rx, l.ry, i * 31 + 5, l.rx > 400 ? 24 : 18, .13)])), FOOT = Object.fromEntries(LANDS.map(l => [l.id, Land.shift(RING[l.id], [l.x, l.y], 1.02, DEEP)]));
+  const BLOB = Object.fromEntries(LANDS.map(l => { const p = Land.smooth(RING[l.id]); return [l.id, { flat: p, fur: p, inner: Land.smooth(Land.shift(RING[l.id], [l.x, l.y], .95)) }]; }));
+  // Весь остров: берег держится внутри карты, за ним море
+  const CX = W / 2, CY = H / 2 + 10, COAST = Land.shore(CX, CY, W * .5, H * .485, 77, 30, .1).map(([x, y]) => { const a = Math.atan2((y - CY) / H, (x - CX) / W), q = Math.pow(Math.pow(Math.abs(Math.cos(a)), 4) + Math.pow(Math.abs(Math.sin(a)), 4), -.25) * .93; return [CX + (x - CX) * q, CY + (y - CY) * q]; }); // почти прямоугольник с мятыми углами: так на нём помещается всё
+  const coast = (k, dy = 0) => Land.smooth(Land.shift(COAST, [CX, CY], k, dy));
 
   // Чья земля насколько приведена в порядок: 0 пустырь, 1 город
   function tidy(land, built) { const all = PLOTS.filter(p => p.land === land).length, here = built.filter(b => PLOTS[b.plot].land === land).length; return clamp(.75 * here / all + .25 * built.length / PLOTS.length, 0, 1); }
-  // Мощёные тропинки: от каждого дома до костра
-  function paved(built) { const out = new Set(); for (const b of built) { const r = Folk.route('d' + b.plot, 'c', k => k !== GATE && !!NODES[k]); for (let i = 1; r && i < r.length; i++) out.add([r[i - 1], r[i]].sort().join(' ')); } if (built.length > 1) for (const e of ['a c', 'b c', 'a d', 'b d']) out.add(e); if (built.length > 1) { out.add('d in1'); out.add('in0 in1'); } return out; }
+  // Хоженые тропинки: от каждого дома до костра. Они шире и с камешками
+  function paved(built) { const out = new Set(); for (const b of built) { const r = Folk.route('d' + b.plot, 'c', k => k !== GATE && !!NODES[k]); for (let i = 1; r && i < r.length; i++) out.add([r[i - 1], r[i]].sort().join(' ')); } if (built.length > 1) for (const e of ['a c', 'b c', 'a d', 'b d', 'd in1', 'in0 in1']) out.add(e); return out; }
 
   // ---- предметы: у каждого места две жизни, хлам на пустыре и зелень в городе ----
   const WILD = ['dry1', 'dry2', 'bump1', 'bump2', 'dry1', 'dry2', 'bump1', 'dry2', 'can', 'twig', 'sock', 'cup', 'trash', 'dry1', 'spring', 'fork', 'twig', 'chair', 'dry2', 'bump2'];
   const CITY = ['tree1', 'flower1', 'bush', 'tree2', 'flower2', 'grass', 'light', 'tree3', 'flower1', 'bench', 'fir', 'bush', 'tree4', 'shroom', 'flower2', 'tree1', 'light', 'line', 'fir', 'flower1'], TALL = /tree|fir|light|line|twig|chair/;
+  // Что из предметов шерстяное: [порода из land.js, расцветка, насколько крупно]
+  const WOOL = { tree1: [1, 'moss', .95], tree2: [1, 'rose', .95], tree3: [2, 'amber', 1], tree4: [0, 'moss', .95], fir: [0, 'pine', 1], bush: [3, 'moss', 1], dry1: [3, 'amber', .62], dry2: [3, 'moss', .58], bump1: [3, 'pine', .8], bump2: [3, 'rose', .7], grass: [3, 'pine', .6] };
+  const seg = EDGES.map(e => e.map(k => NODES[k])), dist = (x, y, [a, b]) => { const dx = b[0] - a[0], dy = (b[1] - a[1]) / SQ, px = x - a[0], py = (y - a[1]) / SQ, t = clamp((px * dx + py * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - dx * t, py - dy * t); };
   const SPOTS = (() => {
-    const r = seeded(4242), out = [], seg = EDGES.map(e => e.map(k => NODES[k])), dist = (x, y, [a, b]) => { const dx = b[0] - a[0], dy = (b[1] - a[1]) / SQ, px = x - a[0], py = (y - a[1]) / SQ, t = clamp((px * dx + py * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - dx * t, py - dy * t); };
+    const r = seeded(4242), out = [];
     for (const l of LANDS) { const want = Math.round(l.rx * l.ry / 2150); let i = 0;
       for (let q = 0; q < 1500 && i < want; q++) {
-        const a = r() * 7, k = Math.sqrt(r()) * .93, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k;
-        if (PLOTS.some(p => ((x - p.x) / 150) ** 2 + ((y - p.y - 14) / 74) ** 2 < 1) || ((x - FIRE.x) / 165) ** 2 + ((y - FIRE.y) / 92) ** 2 < 1 || seg.some(s => dist(x, y, s) < 44) || out.some(o => Math.abs(o.x - x) < 46 && Math.abs(o.y - y) < 21)) continue;
+        const a = r() * 7, k = Math.sqrt(r()) * .88, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k;
+        if (PLOTS.some(p => ((x - p.x) / 150) ** 2 + ((y - p.y - 14) / 74) ** 2 < 1) || ((x - FIRE.x) / 200) ** 2 + ((y - FIRE.y) / 105) ** 2 < 1 || Object.values(TOWN.HEARTH).some(h => ((x - h.x) / 130) ** 2 + ((y - h.y) / 70) ** 2 < 1) || seg.some(s => dist(x, y, s) < 44) || out.some(o => Math.abs(o.x - x) < 46 && Math.abs(o.y - y) < 21)) continue;
         // высокое не ставим там, где оно закроет калитку, тропинку или участок
         const hides = PLOTS.some(p => Math.abs(p.x - x) < 135 && y > p.y && y - 150 < p.y + 70) || seg.some(s => dist(x, y - 60, s) < 40), low = list => { let k = list[Math.floor(r() * list.length)]; for (let t = 0; hides && TALL.test(k) && t < 30; t++) k = list[Math.floor(r() * list.length)]; return hides && TALL.test(k) ? 'grass' : k; };
         const plot = PLOTS.filter(p => p.land === l.id).sort((a, b) => Math.hypot(a.x - x, (a.y - y) / SQ) - Math.hypot(b.x - x, (b.y - y) / SQ))[0];
         out.push({ x, y, land: l.id, plot: plot.id, rank: 3 + Math.floor(r() * 6), wild: low(WILD), city: (() => { let k; for (let t = 0; t < 12; t++) { k = low(CITY); if (!out.some(o => o.city === k && Math.hypot(o.x - x, o.y - y) < 210)) break; } return k; })(), k: .85 + r() * .3, flip: r() < .5 }); i++;
       } }
-    return out.filter(o => Math.abs(o.x - FRIDGE.x) > 88 || o.y < FRIDGE.y - 40 || o.y > FRIDGE.y + 46); // у холодильника чисто
+    return out.filter(o => Math.hypot((o.x - 1290) / 260, (o.y - 1140) / 90) > 1 /* у костра, самовара и дивана чисто */ && (Math.abs(o.x - FRIDGE.x) > 88 || o.y < FRIDGE.y - 40 || o.y > FRIDGE.y + 46)); // у холодильника чисто
   })();
   // Что стоит на каждом месте сейчас. isles: ступени из isles.js, на невидимых землях пусто
   const seen = isles => new Set([...isles.open, isles.next?.id]);
   const props = (built, isles) => SPOTS.map(s => { if (!seen(isles).has(s.land)) return { ...s, kind: null }; const n = built.length, neat = built.some(b => b.plot === s.plot) || n >= s.rank && PLOTS.some(p => p.land === s.land && built.some(b => b.plot === p.id)); return { ...s, kind: neat ? s.city : s.wild }; });
 
-  // skin: окраска острова из planet.js
-  function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1), isles = Isles.look({ built })) {
-    const { rug, dry, wet, lawn } = skin;
-    canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), here = LANDS.filter(l => seen(isles).has(l.id)), isOpen = id => isles.open.includes(id); // here: открытые и следующая. Облака рисует isles-view.js, об остальных холст не знает
-    g.scale(scale, scale); g.lineJoin = g.lineCap = 'round';
-    const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
-    // бабушкин ковёр
-    g.fillStyle = rug[0]; g.fillRect(0, 0, W, H); const dia = (x, y, q, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - q * .56); g.lineTo(x + q, y); g.lineTo(x, y + q * .56); g.lineTo(x - q, y); g.fill(); };
-    for (let y = -40, j = 0; y < H + 90; y += 112, j++) for (let x = j % 2 ? 0 : 200; x < W + 200; x += 400) { [170, 120, 74, 30].forEach((q, i) => dia(x, y, q, rug[i + 1])); }
-    const segs = keys => { const p = new Path2D(); for (const e of keys) { const [a, b] = e.split(' ').map(k => NODES[k]); p.moveTo(a[0], a[1] / SQ); p.lineTo(b[0], b[1] / SQ); } return p; };
-    const flat = f => { g.save(); g.scale(1, SQ); f(); g.restore(); };
-    // половик: контур, полотно, цветные полоски поперёк
-    const runner = p => flat(() => { const s = (c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(d || []); g.lineCap = d ? 'butt' : 'round'; g.stroke(p); }; s(INK, 58); s('#fff1d2', 50); s('#ff8f7a', 50, [11, 45]); g.lineDashOffset = -20; s('#5fc3b8', 50, [7, 49]); g.lineDashOffset = -36; s('#ffd15c', 50, [9, 47]); g.lineDashOffset = 0; s('#fff1d2', 7, [4, 10]); g.setLineDash([]); g.lineCap = 'round'; });
+  // ---- лес: рощи в низине и по кромкам полян. Стоит там, где никто не ходит, поэтому нарисован прямо на земле ----
+  const KEEP = [[WRECK.x - 40, WRECK.y - 60, 330, 190], [NOSE.x, NOSE.y - 30, 170, 120], ...WAY.map(([x, y]) => [x, y, 95, 62]), [2030, 1400, 380, 170], [2085, 640, 250, 130], [1980, 668, 420, 60], ...[...MONSTER.LIST.filter(m => m.x), SLICK.AT].map(m => [m.x, m.y, 190, 110]), [1520, 1215, 150, 110], [1735, 1215, 130, 60]];
+  const inland = (l, x, y, k = 1) => Math.hypot((x - l.x) / (l.rx * k), (y - l.y) / (l.ry * k)), sock = document.createElement('canvas').getContext('2d');
+  const tree = (x, y, i) => { const grove = Math.sin(x * .009 + 1) + Math.cos(y * .012), pal = grove > .8 && rnd(i + 3) > .4 ? 'rose' : grove < -.2 && rnd(i + 3) > .55 ? 'amber' : rnd(i + 4) > .45 ? 'pine' : 'moss', r = rnd(i + 6), kind = r < .46 ? 0 : r < .72 ? 1 : r < .84 ? 2 : 3; return [x, y, .8 + rnd(i + 8) * .5, kind, pal, i % 3]; };
+  let forest = null; function wood() { // [дерево, земля или null]
+    if (forest) return forest; const out = [], inner = coast(.955), free = (x, y, d) => !out.some(([o]) => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < d);
+    for (let i = 0; i < 5200 && out.length < 210; i++) { const x = 70 + rnd(i) * (W - 140), y = 90 + rnd(i + 9000) * (H - 150); if (!sock.isPointInPath(inner, x, y) || KEEP.some(([a, b, p, q]) => Math.hypot((x - a) / p, (y - b) / q) < 1) || LANDS.some(l => inland(l, x, y) < 1.16 || inland(l, x, y - DEEP) < 1.16 || inland(l, x, y - 105) < 1.02) || seg.some(s => dist(x, y, s) < 70 || dist(x, y - 60, s) < 50)) continue; if (Math.sin(x * .011 + 2) + Math.cos(y * .013 + x * .004) < -.15 && rnd(i + 7) > .16 || !free(x, y, 50)) continue; out.push([tree(x, y, i), null]); }
+    for (const l of LANDS) for (let i = 0, n = 0; i < 400 && n < l.rx / 22; i++) { const a = rnd(i + l.x) * TAU, k = .8 + rnd(i + l.y) * .13, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k; if (y > l.y + l.ry * .55 && rnd(i) > .35 || PLOTS.some(p => Math.hypot((x - p.x) / 150, (y - p.y) / 74) < 1 || Math.abs(p.x - x) < 130 && y > p.y && y - 130 < p.y + 74) || Math.hypot((x - FIRE.x) / 230, (y - FIRE.y) / 130) < 1 || Object.values(TOWN.HEARTH).some(h => Math.hypot((x - h.x) / 130, (y - h.y) / 80) < 1) || Math.hypot((x - FRIDGE.x) / 130, (y - FRIDGE.y) / 80) < 1 || seg.some(s => dist(x, y, s) < 56 || dist(x, y - 55, s) < 50) || SPOTS.some(s => Math.hypot(s.x - x, (s.y - y) * 1.6) < 30) || !free(x, y, 40)) continue; n++; out.push([tree(x, y, i + l.x), l.id]); }
+    return forest = out.sort((a, b) => a[0][1] - b[0][1]);
+  }
 
-    // тени подушек на ковре
-    for (const l of here) { g.save(); g.translate(16, DEEP + 26); g.fillStyle = skin.shade; g.fill(BLOB[l.id].flat); g.restore(); }
-    for (const l of [...here].sort((a, b) => a.y - b.y)) {
-      const on = isOpen(l.id), t = on ? tidy(l.id, built) : 0, P = BLOB[l.id], top = on ? mix(dry[0], wet[0], t) : '#b7aebf', lit = on ? mix(dry[1], wet[1], t) : '#c6bdce', side = on ? mix(dry[2], wet[2], t) : '#8d809f';
-      const layer = (c, w) => { for (let d = DEEP; d >= 0; d -= 4) { g.save(); g.translate(0, d); if (w) { g.strokeStyle = c; g.lineWidth = w; g.stroke(P.flat); } else { g.fillStyle = c; g.fill(P.flat); } g.restore(); } };
-      layer(INK, 11); layer(side); g.lineWidth = 4; for (const [d, c] of [[17, mix(side, '#ffffff', .3)], [32, mix(side, '#33253f', .28)]]) { g.save(); g.translate(0, d); g.strokeStyle = c; g.setLineDash([13, 11]); g.stroke(P.flat); g.restore(); } g.setLineDash([]);
-      g.fillStyle = top; g.strokeStyle = INK; g.lineWidth = 7; g.stroke(P.fur); g.fill(P.fur); g.save(); g.clip(P.flat);
-      g.strokeStyle = lit; g.lineWidth = 9; g.stroke(P.inner);
+  // skin: окраска острова из planet.js. trees: false, когда деревья поставят потом стоймя (вид с неба, tilt)
+  function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1), isles = Isles.look({ built }), trees = true) {
+    canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), here = LANDS.filter(l => seen(isles).has(l.id)).sort((a, b) => a.y - b.y), isOpen = id => isles.open.includes(id); // here: открытые и следующая. Облака рисует isles-view.js, об остальных холст не знает
+    g.scale(scale, scale); g.lineJoin = g.lineCap = 'round'; const fade = (x0, y0, x1, y1, c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => q.addColorStop(i / (c.length - 1), v)); return q; };
+    // море и мель
+    const { sea, sand, low } = skin; g.fillStyle = sea[0]; g.fillRect(0, 0, W, H); g.lineWidth = 5; for (let i = 0; i < 150; i++) { const x = rnd(i) * W, y = rnd(i + 99) * H; g.strokeStyle = sea[3] + '55'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 18, y - 8, x + 36, y); g.stroke(); }
+    for (const [k, c, a] of [[1.05, sea[1], .45], [1.03, sea[1], .8], [1.016, sea[2], 1], [1.003, sea[3], 1]]) { g.globalAlpha = a; g.fillStyle = c; g.fill(coast(k, 8)); } g.globalAlpha = 1;
+    // песок и низина: светлая кайма, внутри мятая трава
+    g.fillStyle = fade(0, 100, 0, H - 80, [sand[1], sand[0], sand[0]]); g.fill(coast(.99)); const meadow = coast(.945, -6); g.save(); g.translate(10, 12); g.globalAlpha = .28; g.fillStyle = sand[2]; g.fill(meadow); g.restore(); g.fillStyle = fade(200, 100, W - 300, H - 100, low); g.fill(meadow); g.save(); g.clip(meadow);
+    for (let i = 0; i < 46; i++) { const x = rnd(i + 11) * W, y = rnd(i + 71) * H, q = 90 + rnd(i) * 130; g.globalAlpha = .3; Land.patch(g, x, y, q * 1.3, q * .6, i % 3 ? i % 2 ? low[0] : low[2] : sand[0], i * 13); } g.globalAlpha = 1;
+    for (let i = 0; i < 900; i++) { const x = rnd(i + 500) * W, y = rnd(i + 2500) * H; for (const s of [-.5, 0, .5]) Land.lock(g, x + s * 6, y, -Math.PI / 2 + s, 9 + rnd(i) * 7, 4.5, i % 2 ? skin.tuft[0] : skin.tuft[1], s); } g.restore();
+    // протоптанное. Рисуется в сплющенной плоскости, как всё, что лежит на земле
+    const flat = f => { g.save(); g.scale(1, SQ); f(); g.restore(); }, segs = keys => { const p = new Path2D(); for (const e of keys) { const [a, b] = e.split(' ').map(k => NODES[k]), bend = (rnd(a[0] + b[1]) - .5) * 34; p.moveTo(a[0], a[1] / SQ); p.quadraticCurveTo((a[0] + b[0]) / 2 + bend * .4, (a[1] + b[1]) / 2 / SQ + bend, b[0], b[1] / SQ); } return p; };
+    const road = (p, wide, c, a = 1) => flat(() => { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = wide; g.lineCap = 'round'; g.stroke(p); g.globalAlpha = 1; });
+    { const p = segs(['in0 in1']); road(p, 74, sand[1], .6); road(p, 48, sand[0]); const q = new Path2D(); WAY.forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](x, y / SQ)); road(q, 54, sand[1], .55); road(q, 34, sand[0], .9); }
+
+    for (const l of here) {
+      const on = isOpen(l.id), t = on ? tidy(l.id, built) : 0, a = RING[l.id], P = BLOB[l.id], col = i => on ? mix(skin.worn[i], skin.top[i], .35 + t * .65) : ['#d3cad9', '#bdb3c6', '#a79bb2'][i];
+      g.save(); g.translate(30, DEEP + 22); g.globalAlpha = .24; g.fillStyle = '#12352a'; g.fill(P.flat); g.restore(); g.globalAlpha = .55; g.fillStyle = sand[1]; g.fill(Land.smooth(Land.shift(a, [l.x, l.y], 1.06, DEEP + 2))); g.globalAlpha = 1; // тень и осыпь под обрывом
+      Land.cliff(g, a, FOOT[l.id], on ? skin.cliff : ['#6f6580', '#a99fb8'], l.x); g.fillStyle = fade(l.x - l.rx, l.y - l.ry, l.x + l.rx * .5, l.y + l.ry, [col(0), col(1), col(2)]); g.fill(P.flat);
+      g.save(); g.clip(P.flat);
       if (on) {
-        // проплешины пустыря бледнеют, светлые полянки прибавляются
-        for (let i = 0; i < l.rx / 26; i++) { const a = r() * 7, k = Math.sqrt(r()) * .9, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k, q = 34 + r() * 62; g.globalAlpha = i % 2 ? (1 - t) * .75 : .25 + t * .5; oval(x, y, q, q * .42, i % 2 ? skin.patch : lit); } g.globalAlpha = 1;
-        for (const b of built) { const p = PLOTS[b.plot]; if (p.land !== l.id) continue; g.fillStyle = lawn[0]; g.fill(new Path2D(FLUFF(p.x, p.y + 12, 186, 98, 44, 1.05))); g.fillStyle = lawn[1]; g.fill(new Path2D(FLUFF(p.x, p.y + 10, 160, 80, 40, 1.04))); }
-        // травинки
-        g.lineWidth = 3; for (let i = 0; i < l.rx * l.ry / 330; i++) { const a = r() * 7, k = Math.sqrt(r()) * .95, x = l.x + Math.cos(a) * l.rx * k, y = l.y + Math.sin(a) * l.ry * k, green = r() < t; g.strokeStyle = (green ? skin.blades : skin.wilt)[i % 3 ? 0 : 1]; g.beginPath(); g.moveTo(x - 5, y - 6); g.lineTo(x, y); g.lineTo(x + 5, y - 8); g.stroke(); }
+        for (let i = 0; i < l.rx / 30; i++) { const u = r() * 7, k = Math.sqrt(r()) * .9, x = l.x + Math.cos(u) * l.rx * k, y = l.y + Math.sin(u) * l.ry * k, q = 50 + r() * 70; g.globalAlpha = i % 2 ? .1 + (1 - t) * .22 : .32; Land.patch(g, x, y, q * 1.4, q * .6, i % 2 ? skin.sand[1] : col(0), i * 17 + l.x); } g.globalAlpha = 1;
+        // у готового дома трава гуще
+        for (const b of built) { const p = PLOTS[b.plot]; if (p.land !== l.id) continue; g.globalAlpha = .5; Land.patch(g, p.x, p.y + 14, 190, 92, skin.top[1], b.plot * 9); Land.patch(g, p.x, p.y + 12, 150, 70, skin.top[0], b.plot * 9 + 40); g.globalAlpha = 1; }
       }
       g.restore();
+      if (on) { // шерсть свисает с обрыва, по верху пучки
+        a.forEach((p, i) => { const q = a[(i + 1) % a.length]; for (let j = 0; j < 7; j++) { const u = j / 7, x = p[0] + (q[0] - p[0]) * u, y = p[1] + (q[1] - p[1]) * u; Land.lock(g, x + (rnd(i * 4 + j) - .5) * 10, y - 3, Math.PI / 2 + (rnd(i + j) - .5) * .8, 15 + rnd(i * 3 + j) * 13, 12, j % 3 ? col(1) : col(2), .3); } });
+        for (let i = 0; i < l.rx * l.ry / 1500; i++) { const u = r() * 7, k = Math.sqrt(r()) * .93, x = l.x + Math.cos(u) * l.rx * k, y = l.y + Math.sin(u) * l.ry * k; if (Math.hypot((x - FIRE.x) / 150, (y - FIRE.y) / 82) < 1) continue; const c = r() < .3 + t ? skin.tuft : [skin.worn[2], skin.worn[0]]; for (const s of [-.5, 0, .5]) Land.lock(g, x + s * 6, y, -Math.PI / 2 + s, 10 + rnd(i) * 7, 5, c[i % 2], s); if (i % 9 === 0 && t > .1) for (let j = 0; j < 4; j++) { g.fillStyle = ['#fff6e0', '#ffd76a', '#f79cbd'][i % 27 / 9]; g.beginPath(); g.arc(x + 10 + rnd(i + j) * 26, y - rnd(i + j * 5) * 14, 3, 0, TAU); g.fill(); } }
+      }
+      const inside = EDGES.filter(([p, q]) => NODES[p][2] === l.id && NODES[q][2] === l.id && p !== GATE).map(e => [...e]); if (!on || !inside.length) continue;
+      const keys = inside.map(e => e.join(' ')), worn = inside.filter(e => pave.has([...e].sort().join(' '))).map(e => e.join(' ')); road(segs(keys), 50, skin.worn[2], .34); road(segs(keys), 30, sand[1], .75); if (worn.length) { road(segs(worn), 58, sand[1], .9); road(segs(worn), 42, sand[0]); }
+      if (worn.length) for (const e of worn) { const [p, q] = e.split(' ').map(k => NODES[k]), L = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let i = 0; i < L / 15; i++) { const u = rnd(i + p[0]), s = i % 2 ? 1 : -1, d = 16 + rnd(i + q[0]) * 7, nx = -(q[1] - p[1]) / L, ny = (q[0] - p[0]) / L; g.fillStyle = i % 3 ? sand[2] : '#fff6df'; g.beginPath(); g.ellipse(p[0] + (q[0] - p[0]) * u + nx * d * s, p[1] + (q[1] - p[1]) * u + ny * d * s * .7, 4.5, 3, 0, 0, TAU); g.fill(); } }
+      if (l.id === 'mid') { Land.patch(g, FIRE.x, FIRE.y + 4, 176, 92, sand[1], 300); Land.patch(g, FIRE.x, FIRE.y, 156, 80, sand[0], 300); Land.patch(g, FIRE.x - 8, FIRE.y - 6, 104, 52, mix(sand[0], '#ffffff', .35), 340); for (let i = 0; i < 46; i++) { const u = rnd(i) * TAU, d = .35 + rnd(i + 60) * .7; g.fillStyle = i % 3 ? sand[2] : '#f6e8c4'; g.fillRect(FIRE.x + Math.cos(u) * d * 138, FIRE.y + Math.sin(u) * d * 72, 4 + rnd(i) * 4, 3); } }
     }
-    // протоптанное: пока тут пустырь, это просто пыльные следы
-    const inside = ([a, b]) => isOpen(NODES[a][2]) && isOpen(NODES[b][2]) && !Object.values(BRIDGES).some(q => q[0] === a && q[1] === b);
-    const dirt = segs(EDGES.filter(inside).filter(e => !e.includes(GATE)).map(e => e.join(' '))); flat(() => { g.globalAlpha = .55; g.strokeStyle = mix(skin.path[0], skin.path[1], n / 10); g.lineWidth = 34; g.stroke(dirt); g.globalAlpha = .6; g.strokeStyle = skin.path[2]; g.lineWidth = 6; g.setLineDash([3, 21]); g.stroke(dirt); g.setLineDash([]); g.globalAlpha = 1; });
     // мостики: линейка, с делениями
-    for (const [land, [a, b]] of Object.entries(BRIDGES)) if (isOpen(land)) { const A = NODES[a], B = NODES[b], L = Math.hypot(B[0] - A[0], (B[1] - A[1]) / SQ); g.save(); g.translate(0, 12); flat(() => { g.strokeStyle = INK; g.lineCap = 'butt'; g.lineWidth = 76; g.beginPath(); g.moveTo(A[0], A[1] / SQ); g.lineTo(B[0], B[1] / SQ); g.stroke(); }); g.restore();
-      flat(() => { g.translate(A[0], A[1] / SQ); g.rotate(Math.atan2((B[1] - A[1]) / SQ, B[0] - A[0])); g.lineWidth = 6; g.strokeStyle = INK; g.fillStyle = '#ffd968'; g.beginPath(); g.rect(-6, -36, L + 12, 72); g.fill(); g.stroke(); g.lineWidth = 3; g.beginPath(); for (let i = 0, x = 6; x < L; x += 13, i++) { g.moveTo(x, -34); g.lineTo(x, i % 5 ? -24 : -14); } g.stroke(); g.strokeStyle = '#fff0b0'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 26); g.lineTo(L, 26); g.stroke(); }); }
-    // трап для новеньких
-    { const [a, b] = [NODES.in1, NODES[GATE]]; if (!pave.has('in0 in1')) flat(() => { g.lineCap = 'butt'; for (const [c, w] of [[INK, 58], ['#c9a878', 50]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0] + 40, (a[1] + 46) / SQ); g.lineTo(b[0], b[1] / SQ); g.stroke(); } g.strokeStyle = INK; g.lineWidth = 50; g.setLineDash([4, 18]); g.stroke(); g.setLineDash([]); }); }
-    // дощечка от корабля
-    { const [, , , a, b] = TOWN.WAY; flat(() => { g.lineCap = 'butt'; for (const [c, w] of [[INK, 56], ['#e0a868', 48]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1] / SQ); g.lineTo(b[0], b[1] / SQ); g.stroke(); } g.strokeStyle = '#8a5a2c'; g.lineWidth = 48; g.setLineDash([4, 26]); g.stroke(); g.setLineDash([]); }); }
-    if (pave.size) runner(segs([...pave]));
-    // круглый коврик у костра: на пустыре зола, в городе вязаный
-    if (n > 1) { const rings = ['#e8576a', '#fff1d2', '#5fc3b8', '#ffd15c', '#fff1d2', '#c79be8']; oval(FIRE.x, FIRE.y, 176, 98, INK); rings.forEach((c, i) => oval(FIRE.x, FIRE.y, 171 - i * 21, 94 - i * 11.6, c)); g.strokeStyle = '#33253f44'; g.lineWidth = 3; g.setLineDash([9, 9]); for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(FIRE.x, FIRE.y, 161 - i * 21, 88 - i * 11.6, 0, 0, 7); g.stroke(); } g.setLineDash([]); }
-    else { oval(FIRE.x, FIRE.y, 150, 82, skin.ash[0]); oval(FIRE.x, FIRE.y, 92, 48, skin.ash[1]); }
-    oval(FIRE.x, FIRE.y + 2, 58, 30, '#57506e');
+    for (const [land, [a, b]] of Object.entries(BRIDGES)) if (isOpen(land)) { const A = NODES[a], B = NODES[b], L = Math.hypot(B[0] - A[0], (B[1] - A[1]) / SQ); g.save(); g.translate(14, 30); g.globalAlpha = .25; flat(() => { g.strokeStyle = '#12352a'; g.lineCap = 'butt'; g.lineWidth = 76; g.beginPath(); g.moveTo(A[0], A[1] / SQ); g.lineTo(B[0], B[1] / SQ); g.stroke(); }); g.restore();
+      flat(() => { g.translate(A[0], A[1] / SQ); g.rotate(Math.atan2((B[1] - A[1]) / SQ, B[0] - A[0])); g.fillStyle = '#c98f2c'; g.fillRect(-6, -28, L + 12, 76); g.fillStyle = '#f2c65a'; g.fillRect(-6, -36, L + 12, 72); g.lineWidth = 3; g.strokeStyle = '#7a5418'; g.beginPath(); for (let i = 0, x = 6; x < L; x += 13, i++) { g.moveTo(x, -34); g.lineTo(x, i % 5 ? -24 : -14); } g.stroke(); g.strokeStyle = '#ffe9a6'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 26); g.lineTo(L, 26); g.stroke(); }); }
+    for (let i = 0; i < 26; i++) { const p = COAST[i * 7 % COAST.length]; Land.rock(g, CX + (p[0] - CX) * .965, CY + (p[1] - CY) * .965, .7 + rnd(i) * 1, i); }
+    if (trees) { const list = wood().filter(([, land]) => !land || isOpen(land)); for (const q of [0, 1]) for (const [p] of list) Land.plant(g, p, q, skin); }
     return canvas;
   }
-  // Кайма ковра: едет вместе с краем карты, поэтому рисуется каждый кадр, а не в холст
-  function hem(g, skin, [y0, y1]) { const r = [34, y0 + 34, W - 68, y1 - y0 - 68]; g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = skin.edge; g.lineWidth = 26; g.strokeRect(...r); g.strokeStyle = skin.trim; g.lineWidth = 7; g.setLineDash([22, 22]); g.strokeRect(...r); g.setLineDash([]); }
-  return { paint, hem, props, tidy, BLOB, DEEP };
+  // Остров сверху под углом: земля ложится, деревья стоят. base: холст от paint(..., false) в масштабе s
+  function tilt(g, base, x, y, k, f, skin) { g.drawImage(base, x, y, W * k, H * k * f); for (const [p] of wood()) Land.plant(g, [x + p[0] * k, y + p[1] * k * f, p[2] * k * 1.5, p[3], p[4], p[5]], 1, skin); }
+  // Край того, что видно: туман вместо пустоты. Едет вместе с краем карты, поэтому рисуется каждый кадр, а не в холст
+  function hem(g, skin, [y0, y1]) { const D = 110, T = skin.fog; for (const [y, d] of [[y0, 1], [y1, -1]]) { if (d > 0 && y <= 0 || d < 0 && y >= H) continue; const q = g.createLinearGradient(0, y, 0, y + d * D); q.addColorStop(0, T); q.addColorStop(1, T + '00'); g.fillStyle = q; g.fillRect(0, d > 0 ? y : y - D, W, D); } }
+  // Шерстяной предмет стоит на карте сам: за ним можно пройти
+  function wool(g, p, k, skin) { const [kind, pal, s] = WOOL[p.kind]; for (const q of [0, 1]) Land.plant(g, [0, 0, k * s, kind, pal, p.plot % 3], q, skin); }
+  return { paint, hem, props, tidy, tilt, wood, wool, WOOL, BLOB, DEEP };
 })();

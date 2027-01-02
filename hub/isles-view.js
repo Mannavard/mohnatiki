@@ -76,8 +76,6 @@ const IslesView = (() => {
   const inside = (l, x, y) => l && Math.hypot((x - l.x) / l.rx, (y - l.y) / l.ry) < 1;
   const hit = (v, x, y) => v.shift ? null : inside(v.isles.next, x, y) ? ['land', v.isles.next] : inside(v.isles.cloud, x, y) ? ['cloud', v.isles.cloud] : null;
   // Облако говорит тем же облачком реплики, что и все
-  const talk = v => v.murmur && v.isles.cloud && v.time < v.murmur.end ? [v.murmur] : [];
-  function say(v, l, text) { v.murmur = { st: 'cloud', x: l.x, y: l.y - l.ry * .2, z: 0, tall: 30, end: v.time + 3.2, say: { text, t: 3 } }; }
   function sneeze(v, l) { if (!calm.matches) for (let i = 0; i < 18; i++) v.bits.push({ x: l.x + l.rx * .5, y: l.y, vx: 110 + Math.random() * 220, vy: (Math.random() - .5) * 130, t: .7 + Math.random() * .6, c: v.skin.cloud[1], r: 8 + Math.random() * 10, a: 0, w: 0, puff: true }); }
-  return { T, PUFF, collect, rattle, open, step, nudge, hit, talk, say, sneeze };
+  return { T, PUFF, collect, rattle, open, step, nudge, hit, sneeze };
 })();

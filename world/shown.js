@@ -13,6 +13,7 @@ const Shown = (() => {
     'city.part': [1, mended], 'city.mend': [1, mended], 'city.fit': [1, s => list(s.ship?.parts) > 0], 'city.haul': [1, s => s.ship?.hauled === true],
     'city.divan': [1, s => flights(s) > 0], 'city.scout': [1, () => false], 'city.send': [1, () => false], 'city.pohod': [1, walked], 'city.games': [1, s => total(s, 'games') > 0 || rounds(s, 'orkestr') + rounds(s, 'institut') > 0], 'city.more': [1, s => rounds(s, 'institut') > 0], 'city.lint': [1, s => rounds(s, 'katyshki') > 0], 'city.trio': [1, s => rounds(s, 'troyka') > 0], 'city.case': [1, s => rounds(s, 'chemodan') > 0],
     'city.open': [1, s => built(s) > 1], 'city.site': [1, s => built(s) > 2], 'city.ask': [1, s => built(s) > 2], 'city.cut': [1, s => built(s) > 3],
+    'city.sam': [1, () => false], 'city.samup': [1, () => false], // самовар: открыть и согреть
     'city.till': [1, () => false], 'city.goal': [1, () => false], 'city.meal': [1, () => false], 'city.fridge': [1, s => isObj(s.daily) && num(s.daily.cal) > 1], 'city.take': [1, s => isObj(s.daily) && num(s.daily.cal) > 1],
     'city.army': [1, s => s.monster?.st === 'friend'], 'city.tickle': [1, s => s.monster?.st === 'friend'],
     'city.mob': [1, () => false], 'city.treat': [1, () => false], // новые местные: нажать на него и угостить

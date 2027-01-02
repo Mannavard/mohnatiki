@@ -19,7 +19,7 @@ const tests = {
   },
   'край ковра: растёт, держит всё видимое и не показывает пустоту после него'() {
     let was = null; for (let n = 0; n <= 10; n++) { const q = I.look(town(n)), [a, b] = I.box(q); assert(a >= 0 && b <= T.CFG.H); for (const l of I.shown(q)) assert(l.y - l.ry >= a && l.y + l.ry <= b, n + l.id); if (was) assert(a <= was[0] && b >= was[1], 'назад не сжимается'); was = [a, b]; }
-    const [a, b] = I.box(I.look(town(0))); assert(b - a < T.CFG.H, 'вначале край ближе'); assert(b - a >= 1400, 'но не тесно'); assert(800 / (b - a) < .61, 'на телефоне стоя можно отъехать'); for (const y of [T.WRECK.y + 45, T.BOATS[0].y + 45, T.NODES[T.GATE][1]]) assert(y > a && y < b);
+    const [a, b] = I.box(I.look(town(0))); assert(b - a < T.CFG.H, 'вначале край ближе'); assert(b - a >= 1400, 'но не тесно'); assert(800 / (b - a) < .61, 'на телефоне стоя можно отъехать'); for (const y of [T.WRECK.y + 45, T.NOSE.y + 30, T.NODES[T.GATE][1]]) assert(y > a && y < b);
   },
   'последнее облако ничего не закрывает'() { const m = T.MIST; for (const l of T.LANDS) { let hit = false; for (let a = 0; a < 6.3; a += .05) hit ||= ((l.x + Math.cos(a) * l.rx - m.x) / m.rx) ** 2 + ((l.y + Math.sin(a) * l.ry - m.y) / m.ry) ** 2 < 1; assert(!hit, l.id); } },
   'то же правило для любого списка: разведка и полка «Игры»'() { const L = ['a', 'b', 'c', 'd'], s = k => I.steps(L, x => k.includes(x)); assert.deepEqual(s(''), { open: [], next: 'a', cloud: 'b' }); assert.deepEqual(s('ab'), { open: ['a', 'b'], next: 'c', cloud: 'd' }); assert.deepEqual(s('abc'), { open: ['a', 'b', 'c'], next: 'd', cloud: null }); assert.equal(I.steps(L, () => true, 'e').cloud, 'e'); assert.deepEqual(s('ac'), { open: ['a', 'c'], next: 'b', cloud: 'd' }); },

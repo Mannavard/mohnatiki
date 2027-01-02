@@ -5,7 +5,8 @@ const Folk = (() => {
   const { CFG, NODES, EDGES, PLOTS, LANDS, FOOT, FIRE, BASE, GATE, FRIDGE, WAY, AWAY } = T, SEATS = 12, SQUASH = .62; // SQUASH: по вертикали карта сплющена, шаг туда короче
   const next = {}; for (const [a, b] of EDGES) { (next[a] ??= []).push(b); (next[b] ??= []).push(a); }
   const far = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) / SQUASH);
-  const inFoot = (x, y, q = 1) => ((x - FRIDGE.x) / (62 * q)) ** 2 + ((y - FRIDGE.y) / (34 * q)) ** 2 < 1 || PLOTS.some(p => ((x - p.x) / (FOOT.rx * q)) ** 2 + ((y - p.y) / (FOOT.ry * q)) ** 2 < 1);
+  const SPOTS = [[T.HEARTH.samovar, 66, 26], [T.HEARTH.sofa, 84, 26]]; // самовар и диван: сквозь них не ходят
+  const inFoot = (x, y, q = 1) => SPOTS.some(([p, a, b]) => ((x - p.x) / (a * q)) ** 2 + ((y - p.y) / (b * q)) ** 2 < 1) || ((x - FRIDGE.x) / (62 * q)) ** 2 + ((y - FRIDGE.y) / (34 * q)) ** 2 < 1 || PLOTS.some(p => ((x - p.x) / (FOOT.rx * q)) ** 2 + ((y - p.y) / (FOOT.ry * q)) ** 2 < 1);
   const nearFire = (x, y) => ((x - FIRE.x) / 105) ** 2 + ((y - FIRE.y) / 58) ** 2 < 1;
   const onLand = (x, y, id, m = 30) => { const l = LANDS.find(l => l.id === id); return ((x - l.x) / (l.rx - m)) ** 2 + ((y - l.y) / (l.ry - m * .7)) ** 2 < 1; };
   function route(from, to, ok) { // кратчайшая дорога по открытым узлам

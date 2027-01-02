@@ -35,15 +35,15 @@ const TimerView = (() => {
         const q = this.dock('site', tx, v.sy(p.y + TOWN.BASE - (s.stage ? b.h : 70) - roof), w + (cut && cut + 6), 40, tx, ty); q.text = last; q.bar = w; if (cut) { if (q.away) q.w = w; else q.cut = { kind: 'cut', l: q.l + w + 6, t: q.t, w: cut, h: 40 }; }
       }
       // Деталь корабля: та же полоска, вместо молотка сама деталь. Готова: золотая плашка
-      const y = v.yard; if (y && v.ship && !v.hid && !v.carry) { const { x, y: Y } = TOWN.WRECK, tx = v.sx(x), ty = v.sy(Y - 60);
+      const y = v.yard; if (y && v.ship && !v.carry) { const { x, y: Y } = TOWN.WRECK, tx = v.sx(x), ty = v.sy(Y - 60);
         if (y.wait) this.dock('fit', v.sx(x + 40), v.sy(Y - 232), 58 + this.text('Готово!', px + 2), 50, tx, ty).b = { p: y.wait, lift: soft.matches ? 0 : Math.abs(Math.sin(v.time * 3.4)) * 12 };
         else if (y.now) { const last = Span.full(v.on.partLeft()), w = 54 + this.text(last.replace(/\d+(?=\D*$)/, d => d.padStart(2, '0')), px), q = this.dock('part', v.sx(x - 40), v.sy(Y - 226), w, 40, tx, ty); q.text = last; q.bar = w; } }
       // Корабль везут: кусок приехал, золотая плашка над кучкой. Ещё едет: полоска у края ковра, за край экрана она не цепляется
-      const u = v.tow; if (u && !v.hid && !v.carry) { const pile = HaulView.pile(v);
+      const u = v.tow; if (u && !v.carry) { const pile = HaulView.pile(v);
         if (pile) { const tx = v.sx(pile[0]), ty = v.sy(pile[1] - 50); this.dock('haul', tx, v.sy(pile[1] - 128), 58 + this.text('Готово!', px + 2), 50, tx, ty).b = { img: HaulView.icon(u.here[0]), lift: soft.matches ? 0 : Math.abs(Math.sin(v.time * 3.4)) * 12 }; }
         else if (u.id) { const on = HaulView.pulling(v), tx = v.sx(on ? HaulView.at(v) + 60 : 60), ty = v.sy(HaulView.LANE.y - 40), k = v.on.keep(); if (tx > 0 && tx < v.w && ty > k.top && ty < v.h - k.bottom) { const last = Span.full(v.on.haulLeft()), w = 54 + this.text(last.replace(/\d+(?=\D*$)/, d => d.padStart(2, '0')), px), q = this.dock('tow', tx, v.sy(HaulView.LANE.y - (on ? 176 : 40)), w, 40, tx, ty); q.text = last; q.bar = w; if (!on) { q.tx = -99; q.ty = q.t + 20; q.far = true; } } } }
       // Корабль: кто ждёт и сколько кроватей свободно. Ушёл за край: метка остаётся у края и показывает, где он
-      const z = v.wait; if (z && v.ship && !v.hid && !v.carry?.haul) { const { x, y } = TOWN.WRECK, px1 = px + 1, w1 = 54 + this.text(String(z.n), px1), w = w1 + (z.free ? 62 + this.text(String(z.free), px1) : 12), q = this.dock('ship', v.sx(x + 40), v.sy(y - 268), w, 46, v.sx(x), v.sy(y - 60)); q.w1 = w1; q.z = z; }
+      const z = v.wait; if (z && v.ship && !v.carry?.haul) { const { x, y } = TOWN.WRECK, px1 = px + 1, w1 = z.free ? 46 : 36 /* сколько их спит, не говорим */, w = w1 + (z.free ? 62 + this.text(String(z.free), px1) : 12), q = this.dock('ship', v.sx(x + 40), v.sy(y - 268), w, 46, v.sx(x), v.sy(y - 60)); q.w1 = w1; q.z = z; }
       for (const q of this.list) v.tags.push({ l: q.l, t: q.t - 6, w: q.w, h: q.h + 6 });
     }
     // Что под пальцем. Цель не меньше 44 точек
@@ -71,7 +71,7 @@ const TimerView = (() => {
     ship(q) {
       const g = this.g, c = this.css, z = q.z, y = q.t + q.h / 2, t = soft.matches ? 0 : this.v.time, hop = z.free && t % 3.2 < .6 ? Math.sin(t % 3.2 / .6 * Math.PI) * 7 : 0, pic = (src, x, y, w, h) => { const im = this.img(src); if (im.complete && im.naturalWidth) g.drawImage(im, x, y, w, h); }; g.save(); g.translate(0, -hop); if (q.away) this.arrow(q, c.paper); this.plate(q.l, q.t, q.w, q.h, c.paper);
       if (z.free) { g.save(); g.beginPath(); g.roundRect(q.l, q.t, q.w, q.h, q.h / 2); g.clip(); g.fillStyle = '#ffb3d5'; g.fillRect(q.l + q.w1 + 6, q.t, q.w, q.h); g.restore(); g.strokeStyle = c.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(q.l + q.w1 + 6, q.t); g.lineTo(q.l + q.w1 + 6, q.t + q.h); g.roundRect(q.l, q.t, q.w, q.h, q.h / 2); g.stroke(); pic(Pods.bed, q.l + q.w1 + 11, y - 13, 41, 26); }
-      pic(z.face, q.l + 4, y - 21, 40, 40); g.fillStyle = c.ink; this.text(String(z.n), c.px + 1, q.l + 49, y + 1); if (z.free) this.text(String(z.free), c.px + 1, q.l + q.w1 + 54, y + 1); g.restore();
+      pic(z.face, q.l + 4, y - 21, 40, 40); g.fillStyle = c.ink; if (z.free) this.text(String(z.free), c.px + 1, q.l + q.w1 + 54, y + 1); g.restore();
     }
     thing(src, x, y, r) { const im = this.img(src); if (im.complete && im.naturalWidth) this.g.drawImage(im, x - r / 2, y - r / 2, r, r); }
     hammer(x, y) { const g = this.g, t = soft.matches ? 0 : Math.max(0, Math.sin(this.v.time * 5)) * .5; g.save(); g.translate(x, y + 7); g.rotate(-.35 + t); g.drawImage(TownView.PIC.hammer, -12, -20, 24, 27); g.restore(); }

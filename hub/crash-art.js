@@ -166,39 +166,6 @@ const CrashArt = (() => {
     }, r / 100);
   }
 
-  // ---- спасательная шлюпка. Ширина около 130, середина в нуле. Окно в спасательном круге: сразу видно, зачем она ----
-  const POD = 'M-60 46Q-70 -12 -38 -50Q0 -78 38 -50Q70 -12 60 46Q0 70 -60 46Z';
-  // o: { men: [куда смотрят] или null, look, fire: 0..1, broken }
-  function boat(ctx, x, y, k = 1, a = 0, o = {}) {
-    start(ctx); put(x, y, () => {
-      if (o.fire) put(0, 56, () => { shape(`M-26 0Q-30 ${26 * o.fire} 0 ${60 * o.fire}Q30 ${26 * o.fire} 26 0Z`, '#ffb52e', 4); });
-      for (const s of [-1, 1]) line([[s * 44, 48], [s * 58, 72], [s * 70, 72]], 9); for (const s of [-1, 1]) line([[s * 44, 48], [s * 58, 72], [s * 70, 72]], 3.6, '#cfd8ee');
-      const c = g.createLinearGradient(-60, 0, 60, 0); c.addColorStop(0, '#ffffff'); c.addColorStop(.6, '#f1f5ff'); c.addColorStop(1, '#b9c7e4'); shape(POD, c, 5.5); g.save(); g.clip(P(POD)); fill('#2f9fa6'); g.fillRect(-80, 36, 160, 12); fill('#e8472b'); g.fillRect(-80, -62, 160, 9); g.restore(); shape(POD, null, 5.5);
-      oval(0, -4, 40, 40, '#fffaf0', 5); for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(0, -4, 34, i * TAU / 4 + .45, i * TAU / 4 + 1.12); pen(11, '#e8472b'); g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round'; } oval(0, -4, 40, 40, null, 4);
-      oval(0, -4, 28, 28, o.broken ? '#3b2a52' : '#5cc4ee', 4);
-      if (o.men) { g.save(); g.beginPath(); g.arc(0, -4, 27, 0, TAU); g.clip(); for (const [id, dx, dy] of [['kisel', -17, 0], ['glaz', 17, -1], ['valenok', 0, 7]]) man(g, id, { x: dx, y: 41 + dy, k: .36, look: o.look || [0, 0], brow: o.brow || 0, mouth: o.mouth || 'flat' }); start(ctx); g.restore(); oval(0, -4, 28, 28, null, 4); }
-      if (o.broken) { shape('M-20 -12L-6 -10L-10 2L4 6L-4 20Q-26 16 -27 -4Z', '#8fd0f0', 3); line([[28, 20], [40, 8], [48, 20], [58, 8]], 3.6, '#8a93b8'); put(-44, 14, () => { for (const b of [.7, -.7]) put(0, 0, () => rect(-13, -4.5, 26, 9, 4, '#ffe3b8', 3), 1, b); }); }
-    }, k, a);
-  }
-  // Парашют шлюпки после облака: семейные трусы. Низ строп в (0, 150)
-  function pants(ctx, x, y, k = 1, t = 0, a = 0, ropes = true) {
-    start(ctx); put(x, y, () => {
-      const w = Math.sin(t * 6) * 4; if (ropes) for (const s of [-106, -24, 24, 106]) line([[s, 48], [0, 150]], 3.2);
-      const d = new Path2D(`M-74 -62Q0 -84 74 -62Q112 -20 ${120 + w} 46Q70 ${70 + w} 16 48L0 4L-16 48Q-70 ${70 - w} ${-120 + w} 46Q-112 -20 -74 -62Z`); shape(d, '#ffd6e8', 5.5); g.save(); g.clip(d); for (const [p, q] of [[-78, -12], [-42, -34], [-44, 20], [-92, 30], [0, -30], [44, -34], [78, -12], [46, 20], [94, 30]]) oval(p, q, 9, 9, '#ff4f9a', 0); line([[-16, 48], [-10, 30]], 4); g.restore(); shape(d, null, 5.5);
-      const b = new Path2D('M-74 -62Q0 -84 74 -62L78 -44Q0 -66 -78 -44Z'); shape(b, '#5cc4ee', 5); line([[-4, -62], [-12, -40]], 4, '#fffaf0'); line([[4, -62], [12, -42]], 4, '#fffaf0');
-    }, k, a);
-  }
-  // Она же разбитая, на карте: лежит в складках, на мачте сушатся трусы. i: которое из мест, kick: подпрыгнула
-  let nudged = -9; const nudge = t => { nudged = t; };
-  function stranded(ctx, i, t, calm) {
-    const { x, y } = TOWN.BOATS[i], s = t - nudged, hop = !calm && s >= 0 && s < .5 ? Math.sin(s * TAU) : 0; start(ctx); put(x, y, () => { fill(skin.shade); g.beginPath(); g.ellipse(4, 8, 150, 30, 0, 0, TAU); g.fill(); });
-    const sway = calm ? .05 : Math.sin(t * 1.5) * .06; put(x + 52, y - 6 - Math.max(0, hop) * 14, () => { for (const [w, c] of [[11, INK], [5, '#cfd8ee']]) line([[0, 0], [30, -196]], w, c); put(30, -190, () => { start(ctx); pants(ctx, 46, 26, .46, calm ? 0 : t * .5, .28, false); line([[0, 0], [16, 2]], 5); }, 1, sway); start(ctx); });
-    boat(ctx, x - 6, y - 72 - Math.max(0, hop) * 18, 1.28, -.3 + hop * .06, { broken: true }); start(ctx); put(x, y + 2, () => ground(ctx), .52); start(ctx);
-  }
-
-  // Её столкнули: перелетает с места корабля к краю ковра. q от 0 до 1
-  function flung(ctx, q, t) { const [a, b] = TOWN.BOATS; ctx.save(); ctx.translate(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q - 72 - Math.sin(q * Math.PI) * 300); ctx.rotate(-.3 - q * TAU); ctx.scale(1.28, 1.28); pants(ctx, 30, -150, .5, t, .28, false); boat(ctx, 0, 0, 1, 0, { broken: true }); ctx.restore(); }
-
   // Парашют: был белый купол в полоску, стал ковёр. wave: как полощется
   function chute(ctx, x, y, k, wave) { start(ctx); put(x, y, () => { for (const s of [-1, -.35, .35, 1]) line([[s * 150, 4], [0, 190]], 3.4, '#33253f'); shape(new Path2D(`M-170 10Q-160 ${-130 + wave * 6} 0 -134Q160 ${-130 - wave * 6} 170 10Q142 -14 113 8Q85 -16 57 8Q28 -16 0 8Q-28 -16 -57 8Q-85 -16 -113 8Q-142 -14 -170 10Z`), '#fffaf0', 5); for (const s of [-1, 1]) shape(new Path2D(`M${s * 57} 8Q${s * 62} -90 ${s * 14} -132Q${s * 120} -126 ${s * 113} 8Q${s * 85} -16 ${s * 57} 8Z`), '#ff6a5a', 4); }, k); }
   function rug(ctx, x, y, k, t) {
@@ -293,5 +260,5 @@ const CrashArt = (() => {
   }
   // Под нос подложили книги и чемодан: чем ровнее корабль, тем выше стопка
   function props(ctx) { const [x, top] = spot(206, 92), y0 = TOWN.WRECK.y + 12, C = [['#e8472b', 84], ['#2f9fa6', 74], ['#ffc531', 80], ['#a893cf', 70], ['#ff7fb0', 76], ['#5cc4ee', 68]]; start(ctx); for (let i = 0, y = y0; y > top + 2 && i < C.length; i++, y -= 13) { const h = Math.min(13, y - top), [c, w] = C[i], d = (i % 2 ? 5 : -4); rect(x - w / 2 + d, y - h, w, h, 3, c, 3.4); if (h > 8) line([[x - w / 2 + d + 9, y - h / 2], [x - w / 2 + d + 22, y - h / 2]], 3, '#fffaf0'); } }
-  return { wear, get skin() { return skin; }, ground, left, stick, knobs, knob: (c, ...a) => { start(c); knob(...a); }, dented, DENTS, folk, bunting: (c, t) => { start(c); bunting(t); }, flame: (c, k, t) => { start(c); flame(k, t); }, MEN, man, helmet, mon, load, comb, ship, pod, button, sewn, chute, rug, cloud, puff, crate, planet, target, boat, pants, stranded, chunk, chunkIcon, remains, CX, flung, nudge, POD: [134, 130], wreck, body, pose, thud, hop, spot, AT, ink: { shape, oval, rect, line, put, pen, fill, ball, start, washer, sewn }, cap: (c, ...a) => { start(c); cap(...a); }, sleeper: (c, ...a) => { start(c); sleeper(...a); } };
+  return { wear, get skin() { return skin; }, ground, left, stick, knobs, knob: (c, ...a) => { start(c); knob(...a); }, dented, DENTS, folk, bunting: (c, t) => { start(c); bunting(t); }, flame: (c, k, t) => { start(c); flame(k, t); }, MEN, man, helmet, mon, load, comb, ship, pod, button, sewn, chute, rug, cloud, puff, crate, planet, target, chunk, chunkIcon, remains, CX, POD: [134, 130], wreck, body, pose, thud, hop, spot, AT, ink: { shape, oval, rect, line, put, pen, fill, ball, start, washer, sewn }, cap: (c, ...a) => { start(c); cap(...a); }, sleeper: (c, ...a) => { start(c); sleeper(...a); } };
 })();

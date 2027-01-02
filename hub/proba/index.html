@@ -1,15 +1,12 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Проба: новое начало</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Bitter:wght@900&display=swap">
-<link rel="stylesheet" href="proba.css"></head><body>
-<canvas id="c" aria-label="Остров"></canvas>
-<header id="top" hidden><div id="folk" role="status"><i></i><span>Спасено</span><b>0</b></div><div id="goal" role="status"><i></i><span></span><em><u></u></em></div></header>
-<div id="cry" aria-live="polite"></div>
-<div id="alt" hidden><b></b><span>метров до земли</span></div>
-<button id="act" hidden></button>
-<section id="talk" hidden aria-live="polite"><canvas width="440" height="440" aria-hidden="true"></canvas><div class="box"><h2></h2><p></p><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M2 2h16l-8 9z"/></svg></div><nav></nav></section>
-<section id="ice" hidden><canvas></canvas><p>Сотри иней</p></section>
+<link rel="stylesheet" href="../start.css"><link rel="stylesheet" href="../chat.css">
+<style>html,body{height:100%;margin:0;overflow:hidden;background:#120d24;color:#33253f;font:500 18px/1.35 Rubik,system-ui,sans-serif}#end{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#120d24}#end[hidden]{display:none}#end div{background:#fffaf0;border:3.5px solid #33253f;border-radius:24px;padding:22px;max-width:420px;text-align:center}#end h1{font:900 26px/1.15 Bitter,Georgia,serif;margin:0 0 8px}#end p{margin:0}#end button{margin-top:16px;min-height:56px;padding:8px 22px 12px;border:3px solid #33253f;border-radius:16px;background:#ffc93c;font:900 18px Bitter,Georgia,serif;color:#33253f;cursor:pointer}</style></head><body>
 <section id="end" hidden><div><h1>Дальше первый полёт</h1><p>Диван летит к ближайшему огоньку. Там следующий, кого надо спасти.</p><button>Сыграть пробу ещё раз</button></div></section>
+<!-- Проба показывает то же начало, что и игра, теми же файлами. Мир игры не читает и не пишет -->
 <script src="../../world/world.js"></script><script src="../../world/mon.js"></script><script src="../../divan/js/icons.js"></script><script src="../../divan/js/art.js"></script>
-<script src="../config.js"></script><script src="../art.js"></script><script src="../planet.js"></script><script src="../crash-art.js"></script><script src="people.js"></script><script src="space.js"></script><script src="land.js"></script><script src="proba.js"></script>
+<script src="../config.js"></script><script src="../monster-config.js"></script><script src="../slick-config.js"></script><script src="../isles.js"></script><script src="../rules.js"></script><script src="../talk.js"></script><script src="../folk.js"></script><script src="../art.js"></script><script src="../beast-art.js"></script><script src="../mob-art.js"></script><script src="../land.js"></script><script src="../planet.js"></script><script src="../ground.js"></script><script src="../crash-art.js"></script>
+<script src="../people.js"></script><script src="../space.js"></script><script src="../hearth.js"></script><script src="../chat.js"></script><script src="../start.js"></script>
+<script>Start.play({ calm: matchMedia('(prefers-reduced-motion:reduce)').matches, skip: true, done() { document.getElementById('end').hidden = false; } }); document.querySelector('#end button').onclick = () => location.reload();</script>
 </body></html>

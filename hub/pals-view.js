@@ -51,8 +51,7 @@ const PalsView = (() => {
   }
   function item(v) { const k = v.skit, p = k && PALS.pair(k.id); if (!k || k.row || k.t < FLY[0] || k.t > LEN - .4) return; const g = v.g, q = line(v.built, k.r, v.time); if (!q) return; const e = calm.matches ? .5 : ease((k.t - FLY[0]) / (FLY[1] - FLY[0])); let [x, y] = q.at(Math.min(.96, .04 + e * .92)), rot = 0;
     if (p.way === 'toss') { y -= Math.sin(e * Math.PI) * 120; rot = e * TAU * 1.5; } if (p.way === 'flit') { y -= 46 + Math.sin(e * 15) * 16; x += Math.sin(e * 11) * 12; } if (p.way === 'roll') { y -= 20; rot = e * TAU * 2; } if (p.way === 'slide') y += p.item === 'towel' ? 4 : -16; if (calm.matches) rot = 0; const out = k.t > FLY[1] + .5 && !calm.matches ? Math.max(0, 1 - (k.t - FLY[1] - .5) / .3) : 1; if (!out) return; g.save(); g.translate(x, y); g.rotate(rot); g.scale(1.25 * out, 1.25 * out); g.lineJoin = g.lineCap = 'round'; ITEM[p.item](g, v.time); g.restore(); }
-  // Облачка домов: те же, что у жителей, только растут от крыши
-  function talk(v) { const k = v.skit; if (!k) return []; return [[k.r.a, 0, 0, 2.5], [k.r.b, 1, 2.3, LEN]].flatMap(([plot, i, from, to]) => { const h = v.built.find(q => q.plot === plot); if (!h || k.t < from || k.t > to) return []; const a = (k.who ??= [])[i] ??= { st: 'roof', roof: true, x: PLOTS[plot].x, y: PLOTS[plot].y + BASE, z: 0, tall: size(h.b).h - 6, say: { text: k.say[i], t: 9 } }; return [a]; }); }
+
 
   // ---- на карту ----
   function collect(v, all) {
@@ -68,5 +67,5 @@ const PalsView = (() => {
   function hit(v, x, y) { let top = null, d = 1; for (const s of v.place.spots) { const p = PLOTS[s.id], q = Math.hypot((x - p.x) / 150, (y - (p.y - 30)) / 120); if (q < d) { d = q; top = s.id; } } return top; }
   const ropeAt = (v, x, y, near) => (v.ropes || []).find(r => { const q = line(v.built, r, v.time), [mx, my] = q ? q.at(.5) : [1e9, 0]; return Math.hypot(x - mx, y - my) < Math.max(36, near * 1.2); });
   const middle = (v, r) => line(v.built, r, v.time)?.at(.5);
-  return { EYES, collect, pins, face, toy, step, play, mood, talk, hit, ropeAt, middle, rope, eyes, ITEM };
+  return { EYES, collect, pins, face, toy, step, play, mood, hit, ropeAt, middle, rope, eyes, ITEM };
 })();
