@@ -104,7 +104,7 @@ function claim() {
 // Палец на нужном месте: key из teach.js, at: где оно. Второе нажатие на полоску делает это само
 function lead(key, at, then) { if (want && want.key === key && performance.now() < want.until) { const f = want.then; want = null; return f(); } want = { key, at, then, until: performance.now() + 9000 }; if (hints) hints.guide.force = key; }
 addEventListener('pointerdown', () => { if (want) want.off = true; }, true);
-const TOOTH = { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio' };
+const TOOTH = { divan: 'city.divan', pohod: 'city.pohod', orkestr: 'city.games', institut: 'city.more', katyshki: 'city.lint', troyka: 'city.trio', chemodan: 'city.case' };
 // Отвести туда, где это делают. a: действие из quest.js или шаг из next.js, слова у них одни
 function act(a) {
   const d = a?.do; if (d === 'open') return unwrap(a.b); if (d === 'fit') return fit(a.p); if (d === 'fly') return fly(); if (d === 'mend') hints?.did('city.part'); if (['mend', 'up', 'part', 'savePart'].includes(d)) return home1.go(); if (d === 'army') return army(); if (d === 'gifts') return $('daily').onclick();
@@ -487,7 +487,7 @@ function route() {
   unplace(); WonderView.close(); if (!g) { cameFromHub = false; if (ready && due()) { view.start(); story(false); } else if (ready && landing()) { view.start(); arrive(); } else if (ready) { back(); view.start(); } else { db.reload(); draw(); } return; }
   view?.stop(); $('veil').hidden = true; $('playname').textContent = g.name; const f = document.createElement('iframe'); f.title = g.name; f.allow = 'autoplay'; f.src = g.frame; $('play').append(f); f.focus();
 }
-for (const id of ['games', 'sheet']) $(id).addEventListener('click', e => { const to = e.target.closest('a')?.getAttribute('href'); if (to) hints?.did(to === '#pohod' ? e.target.closest('.ask') ? 'city.ask' : 'city.pohod' : to.startsWith('divan') ? 'city.divan' : to.includes('institut') ? 'city.more' : to.includes('katyshki') ? 'city.lint' : to.includes('troyka') ? 'city.trio' : 'city.games'); if (e.target.closest('a[href^="#"]')) cameFromHub = true; if (e.target.closest('#more')) arcade(); });
+for (const id of ['games', 'sheet']) $(id).addEventListener('click', e => { const to = e.target.closest('a')?.getAttribute('href'); if (to) hints?.did(to === '#pohod' ? e.target.closest('.ask') ? 'city.ask' : 'city.pohod' : to.startsWith('divan') ? 'city.divan' : to.includes('institut') ? 'city.more' : to.includes('katyshki') ? 'city.lint' : to.includes('troyka') ? 'city.trio' : to.includes('chemodan') ? 'city.case' : 'city.games'); if (e.target.closest('a[href^="#"]')) cameFromHub = true; if (e.target.closest('#more')) arcade(); });
 $('back').onclick = () => { if (leaving) return; leaving = true; if (cameFromHub) history.back(); else location.replace('#'); };
 addEventListener('hashchange', route);
 addEventListener('message', e => { if (e.data === 'mohnatiki:home' && e.source === $('play').querySelector('iframe')?.contentWindow) $('back').click(); }); // кнопка «В город» внутри игры

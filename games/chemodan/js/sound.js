@@ -1,0 +1,19 @@
+// Звуки «Чемодана»: чавк, который с каждым звеном и с каждой серией выше, стук вещей, скрип, пинок, жижа. Синтезируются на лету.
+const Snd = (() => {
+  let ac, out, buf, on = true; const last = {};
+  function init() { try { if (!ac) { ac = new (window.AudioContext || webkitAudioContext)(); out = ac.createGain(); out.gain.value = on ? .7 : 0; out.connect(ac.createDynamicsCompressor()).connect(ac.destination); buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} }
+  function tone(type, a, b, len, vol, at = 0) { const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + len); v.gain.setValueAtTime(.001, t); v.gain.exponentialRampToValueAtTime(vol, t + .008); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v).connect(out); o.start(t); o.stop(t + len); }
+  function noise(a, b, len, vol, at = 0, q = 1.5) { const t = ac.currentTime + at, n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); n.buffer = buf; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + len); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + len); n.connect(f).connect(v).connect(out); n.start(t, Math.random() * .4); n.stop(t + len); }
+  const STEP = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26], hz = m => 440 * 2 ** ((m - 69) / 12), note = n => 57 + STEP[Math.max(0, Math.min(STEP.length - 1, n))];
+  const fx = {
+    grab: n => tone('sine', 420 - n * 18, 560 - n * 20, .06, .09), put: n => { tone('sine', 210 - n * 11, 70, .09, .2 + n * .02); noise(700 - n * 40, 220, .05, .16); }, no: () => { tone('sine', 230, 190, .09, .16); tone('sine', 200, 150, .12, .16, .1); }, snap: () => tone('sine', 620, 680, .03, .035),
+    // Чавк: челюсти сошлись, внутри хрустнуло. n: какой по счёту в серии плюс звено цепочки
+    chomp: (n, many) => { const h = hz(note(n)); noise(1900, 380, .09, .5, 0, 2.5); noise(520, 170, .13, .5, .035, 2); tone('sine', 150, 55, .14, .4); tone('triangle', h, h * 1.5, .15, .2, .05); for (let i = 1; i < many; i++) { noise(1700, 420, .08, .45, .1 * i, 2.5); tone('triangle', h * 1.5 ** i, h * 1.5 ** i * 1.2, .14, .17, .05 + .1 * i); } },
+    pop: n => { const h = hz(note(n) + 12); tone('sine', h * .6, h * 1.3, .09, .26); noise(2600, 900, .05, .2); tone('triangle', h, h, .13, .1, .05); },
+    deal: () => [0, 1, 2].forEach(i => { tone('sine', 240 + i * 40, 150, .06, .1, i * .07); noise(900, 400, .04, .07, i * .07); }), fresh: () => [72, 76, 79, 84].forEach((m, i) => tone('triangle', hz(m), hz(m), .2, .13, .06 + i * .07)),
+    creak: () => { tone('sawtooth', 190, 130, .28, .07); tone('sawtooth', 150, 230, .3, .06, .3); noise(900, 1400, .3, .08, .1, 8); }, cool: () => tone('sine', 300, 180, .18, .06),
+    kasha: () => { noise(300, 140, .4, .7, 0, 4); tone('sine', 90, 210, .25, .35); }, kick: () => { noise(160, 60, .3, .9); tone('sine', 150, 38, .35, .7); noise(2600, 1800, .12, .2, .05); }, bring: () => [64, 71, 76].forEach((m, i) => tone('square', hz(m), hz(m + 2), .1, .06, i * .09)),
+    sock: () => [79, 83, 86, 91].forEach((m, i) => tone('square', hz(m), hz(m), .13, .06, i * .06)), burst: () => { noise(3200, 500, .25, .6); noise(140, 60, .9, .9, .05); tone('sine', 120, 34, .8, .6); for (let i = 0; i < 7; i++) tone('triangle', 500 + i * 90, 250 + i * 40, .1, .08, .1 + i * .06); },
+  };
+  return { init, set(v) { on = v; if (ac) out.gain.setTargetAtTime(v ? .7 : 0, ac.currentTime, .02); }, play(k, ...a) { if (!on || !ac || ac.state !== 'running') return; const t = performance.now(); if (t - (last[k] || 0) < 40) return; last[k] = t; try { fx[k](...a); } catch (e) {} } };
+})();

@@ -1,5 +1,5 @@
 // Боты разной ловкости для всех игр. Ими пользуются balance.js и test.js
-const O = require('../orkestr/js/rules.js'), I = require('../institut/js/sim.js'), K = require('../katyshki/js/sim.js'), T = require('../troyka/js/sim.js'), P = require('../purse.js');
+const O = require('../orkestr/js/rules.js'), I = require('../institut/js/sim.js'), K = require('../katyshki/js/sim.js'), T = require('../troyka/js/sim.js'), C = require('../chemodan/js/sim.js'), P = require('../purse.js');
 const gauss = r => Math.sqrt(-2 * Math.log(1 - r() * .999)) * Math.cos(6.283 * r());
 // Оркестр: рука дрожит на jitter секунд, часть нот бот прозевал
 function orkestr({ song, seed = 1, jitter = .05, skip = .05, levels = [1, 1, 1], mash = 0 }) {
@@ -51,6 +51,18 @@ function troyka({ seed = 1, smart = .35, pause = 1.4, help = true, levels = [1, 
   }
   return { ...T.total(d, P.boost(levels)), sec, score: d.points, xp: T.xp(d), moves: d.moves, guests: d.guest, chain: d.top, mixes: d.mixes, made: d.made, combos: d.combos, over: d.over, d };
 }
+// Чемодан: с вероятностью smart бот примеряет все места на копии чемодана (будущих вещей она не знает) и берёт то, после которого просторнее и ровнее, иначе кладёт наугад. pause: секунд на вещь. help: зовёт героев, когда тесно
+function chemodan({ seed = 1, smart = .5, pause = 1.5, help = true, levels = [1, 1, 1], limit = 1500, log = null }) {
+  const d = new C.Case(seed, levels), r = C.rng(seed * 7 + 1), { W, N } = C; let sec = 2;
+  const worth = c => { let free = 0, rough = 0; for (let i = 0; i < N; i++) { const e = !c.g[i]; if (e) free++; if (i % W < W - 1 && e !== !c.g[i + 1]) rough++; if (i + W < N && e !== !c.g[i + W]) rough++; } return free * 1.2 - rough * .8; };
+  while (!d.over && d.moves < limit) {
+    if (d.stuck || help && d.fill > .7) { const w = [0, 2, 1].find(w => d.can(w) && (help === true || d.stuck || help.includes?.(w))); if (w !== undefined) { d.use(w); sec += 1.5; log?.(d); continue; } }
+    const o = d.tray.flatMap((q, s) => q ? d.spots(q).map(p => [s, ...p]) : []); let b = o[Math.floor(r() * o.length)];
+    if (r() < smart) { let most = -1e9; for (const m of o) { const c = d.copy(); c.place(...m); const v = worth(c) + Math.min(12, (c.points - d.points) / 120) + r() * .5; if (v > most) { most = v; b = m; } } }
+    const p = d.place(...b).find(e => e.t === 'pack'); sec += pause * (.7 + r() * .6) + .35 + (p ? .25 + p.steps.length * .12 : 0); log?.(d, p);
+  }
+  return { ...C.total(d, P.boost(levels)), sec, score: d.points, xp: C.xp(d), moves: d.moves, packed: d.packed, fresh: d.known - C.FIRST, long: d.long, chain: d.chain, many: d.best, over: d.over, d };
+}
 const LEVELS = { новичок: [1, 1, 1], середина: [5, 5, 5], взрослые: [9, 9, 9] };
-const HANDS = [['неловкий', { jitter: .1, skip: .3 }, { looks: 1, wobble: .14, tap: .1 }, { smart: .2, aim: 6, pause: 1.1 }, { smart: 0, pause: 2.2 }], ['обычный', { jitter: .055, skip: .08 }, { looks: 3, wobble: .06, tap: .4 }, { smart: .7, aim: 3, pause: .8 }, { smart: .35, pause: 1.4 }], ['ловкий', { jitter: .025, skip: .01 }, { looks: 14, wobble: .02, tap: .3 }, { smart: 1, aim: 1, pause: .5 }, { smart: .85, pause: .9 }]];
-module.exports = { orkestr, institut, katyshki, troyka, LEVELS, HANDS };
+const HANDS = [['неловкий', { jitter: .1, skip: .3 }, { looks: 1, wobble: .14, tap: .1 }, { smart: .2, aim: 6, pause: 1.1 }, { smart: 0, pause: 2.2 }, { smart: .2, pause: 2.1 }], ['обычный', { jitter: .055, skip: .08 }, { looks: 3, wobble: .06, tap: .4 }, { smart: .7, aim: 3, pause: .8 }, { smart: .35, pause: 1.4 }, { smart: .7, pause: 1.6 }], ['ловкий', { jitter: .025, skip: .01 }, { looks: 14, wobble: .02, tap: .3 }, { smart: 1, aim: 1, pause: .5 }, { smart: .85, pause: .9 }, { smart: 1, pause: 1.1 }]];
+module.exports = { orkestr, institut, katyshki, troyka, chemodan, LEVELS, HANDS };

@@ -32,6 +32,7 @@ const Unlock = (() => {
     { id: 'monster', when: s => fitted(s) >= 1 && open(s, 'institut') },            // сам приход в monster.js, показывает его herald() в hub.js
     { id: 'katyshki', door: true, late: true, when: s => homes(s) >= 5 && open(s, 'institut') }, // с Институтом хватает новостей, поэтому ждёт пятый дом. Старое сохранение получит в свою очередь
     { id: 'troyka', door: true, late: true, when: s => homes(s) >= 6 && open(s, 'katyshki') }, // на дом позже Катышков: сначала наиграться в них
+    { id: 'chemodan', door: true, late: true, when: s => homes(s) >= 7 && open(s, 'troyka') }, // и ещё на дом позже: новинки по одной
     // экран дивана: своя очередь
     { id: 'shop', at: 'divan', door: true, when: (s, c) => flights(s) > 1 && !!c.rich }, // c.rich: хватает хотя бы на одну покупку
     { id: 'crew', at: 'divan', door: true, when: s => flights(s) > 2 && folk(s) > 0 },

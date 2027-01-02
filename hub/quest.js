@@ -52,6 +52,7 @@ const Quest = (() => {
       { id: 'band', who: 'valenok', text: 'Собери ополчение', n: 10, pay: 30, slow: true, have: band, can: s => M.here(s) && M.shelf(s).shown || M.friend(s), act: ['army'], gone: s => parts(s) >= 4 },
     ] },
     { id: 'fly', name: 'Взлететь', next: '?', from: s => parts(s) >= 4, rows: [
+      game('chemodan', 'valenok', 'Собери чемодан', 30, 5),
       house('tv', 'tv', 'glaz', 'Построй Телетеатр'), fix('glass', 'glass', 'kisel', 'Вставь лобовой телевизор'), house('lamp', 'lamp', 'glaz', 'Построй Торшер'), fix('button', 'button', 'valenok', 'Пришей пуговицу'),
       { id: 'fly', who: 'kisel', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }, // кончается отлётом: платит он сам
     ] },

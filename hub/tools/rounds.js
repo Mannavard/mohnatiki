@@ -14,7 +14,7 @@ function play({ visits, flights, trips, rounds, share, skill, seed, circles }) {
   const buy = () => { for (;;) { const u = UPS.filter(u => up[u.id] < UP_MAX).sort((a, b) => upCost(a, up[a.id]) - upCost(b, up[b.id]))[0]; if (!u || upCost(u, up[u.id]) > sofa) return; sofa -= upCost(u, up[u.id]); up[u.id]++; } };
   // Проводник, quest.js: забрать награды. Бот идёт своей дорогой, а цепочка обязана идти следом: главы закрываются по порядку, и в любой миг есть что делать или чего ждать
   const guide = now => { for (;;) { Q.sweep(s); const p = Q.take(s); if (!p) break; cur.paid += p.socks; if (p.end) cur.ch[p.end] = (now - cur.from) / DAY; } const q = Q.look(s, now); if (q.act.do === 'soon') cur.lost++; if (q.id === 'shop' && U.open(s, 'shop')) { const d = s.games.divan ??= {}; (d.up ??= {}).bot = 1; } };
-  const flew = () => { const d = s.games.divan ??= {}; d.flights = (d.flights || 0) + 1; }, other = date => { const id = ['institut', 'katyshki', 'troyka'].find(x => U.open(s, x) && !s.total['play:' + x]); if (id) W.count(s, 'play:' + id, 1, date); }; // новую игру один раз пробуют
+  const flew = () => { const d = s.games.divan ??= {}; d.flights = (d.flights || 0) + 1; }, other = date => { const id = ['institut', 'katyshki', 'troyka', 'chemodan'].find(x => U.open(s, x) && !s.total['play:' + x]); if (id) W.count(s, 'play:' + id, 1, date); }; // новую игру один раз пробуют
   let did = false; const eat = now => { const ok = E.spend(s, 'p' + sets++, now).ok; if (!ok) cur.hungry++; return ok; };
   function city(now) { // всё, что игрок делает в городе, пока есть что делать. Первые дома строятся минутами, их он дожидается
     for (;;) {
@@ -34,7 +34,7 @@ function play({ visits, flights, trips, rounds, share, skill, seed, circles }) {
     const p = POST.look(s, need), t = p && (p.boxes.find(x => x.t === 'guest' && R.crew(s) < 50) || p.boxes.find(x => x.t === 'silly' && !s.town.built.find(h => h.b === x.b)?.pal) || p.boxes[0]); if (t && POST.take(s, t.t, p.key, now, need)) cur.posts++;
     cur.glad = Math.max(cur.glad, s.town.built.filter(x => x.pal).length);
   }
-  const daily = (now, date, end) => { const was = s.socks; TL.take(s, now); Y.visit(s, now, date, ['orkestr', 'institut', 'katyshki', 'troyka']); Y.takeCal(s); if (!OFF) wonders(now); if (end && Y.active(s)) { for (const q of s.daily.set || []) W.count(s, DTASK(q.id).key, q.n, date); Y.openChest(s); } regot(was); };
+  const daily = (now, date, end) => { const was = s.socks; TL.take(s, now); Y.visit(s, now, date, ['orkestr', 'institut', 'katyshki', 'troyka', 'chemodan']); Y.takeCal(s); if (!OFF) wonders(now); if (end && Y.active(s)) { for (const q of s.daily.set || []) W.count(s, DTASK(q.id).key, q.n, date); Y.openChest(s); } regot(was); };
   for (let d = 0; d < MAX_DAYS && out.length < circles; d++) {
     const date = W.today(new Date(2026, 0, 1 + d)); did = false; let now = 0;
     for (let v = 0; v < visits && out.length < circles; v++) {

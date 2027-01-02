@@ -5,8 +5,9 @@ const store = (o = {}) => ({ o, getItem: k => k in o ? o[k] : null, setItem(k, v
 const tests = {
   ...require('./katyshki-test.js'),
   ...require('./troyka-test.js'),
+  ...require('./chemodan-test.js'),
   'список: формат ждёт город, страницы на месте'() {
-    const window = {}; new Function('window', fs.readFileSync(path.join(root, 'games/list.js'), 'utf8'))(window); assert.equal(window.GAMES.length, 4);
+    const window = {}; new Function('window', fs.readFileSync(path.join(root, 'games/list.js'), 'utf8'))(window); assert.equal(window.GAMES.length, 5);
     for (const g of window.GAMES) { assert.deepEqual(Object.keys(g), ['id', 'title', 'path', 'icon']); assert(/^games\/[a-z]+\/$/.test(g.path)); assert(g.icon.startsWith('<svg ') && g.icon.endsWith('</svg>')); const html = fs.readFileSync(path.join(root, g.path, 'index.html'), 'utf8'); for (const [, f] of html.matchAll(/(?:src|href)="(\.\.\/[^"]+|js\/[^"]+|style\.css)"/g)) assert(fs.existsSync(path.join(root, g.path, f)), f); }
   },
   'кошелёк: партия платит один раз, даже после перезагрузки и в двух вкладках'() {
