@@ -3,7 +3,7 @@ const assert = require('assert'), W = require('../../world/world.js'), T = requi
 const box = (o = {}) => { const m = new Map(Object.entries(o).map(([k, v]) => [k, JSON.stringify(v)])); return { m, getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); } }; };
 const date = n => W.today(new Date(2026, 0, 5 + n)), visit = (s, n = 0) => Y.visit(s, T0 + n * DAY, date(n), []), HERO = W.HEROES.map(h => W.toKey(h.m));
 const colony = (n, o = {}) => ({ n, name: 'Мир ' + n, from: 1, at: 2, built: T.BUILDS.map((b, i) => ({ b: b.id, plot: i })), wear: {}, site: null, folk: [...HERO, '0000', '1111', '2222', '0121', '1200'], friend: true, socks: 900, bumps: 9, ...o });
-// мир на планете feats+1. built: { дом: участок }
+// мир на острове feats+1. built: { дом: участок }
 function world(feats = 3, built = { box: 0 }, folk = ['0000', '0102', '1210', '2121', '0220', '1011']) {
   const s = W.fresh(); s.space = { n: feats + 1, bumps: 30, worlds: Array.from({ length: feats }, (_, i) => colony(i + 1)), feats: S.FEATS.slice(0, feats).map(f => f.id), album: {} }; for (const k of folk) W.meet(s, k);
   s.town = { built: Object.entries(built).map(([b, plot]) => ({ b, plot, at: 1 })), site: null, folk: s.residents.length }; s.ship = { asleep: [] }; s.socks = 500; visit(s); return s;
@@ -16,7 +16,7 @@ module.exports = {
     for (const p of PC.PAIRS) { assert(T.build(p.a) && T.build(p.b)); assert(p.say.length >= 2); for (const t of [...p.say, ...(p.row || [])].flat()) assert(t.length <= 32 && !/[—–]/.test(t), t); }
     for (const t of [...Object.values(Q.HELLO).flat(), ...Object.values(Q.SILLY).flat()]) assert(t.length <= 46 && !/[—–]/.test(t), t); for (const b of T.BUILDS) assert(Q.SILLY[b.id], b.id);
   },
-  'дружба: первые два дома могут подружиться, и до второй планеты её нет'() {
+  'дружба: первые два дома могут подружиться, и до второго острова её нет'() {
     const s = world(0, { box: 0, boot: 1 }); assert.deepEqual(P.tick(s, T0), []); assert(!pal(s, 'box')); assert.equal(W.perk(s, 'box'), true); assert.equal(s.town.pals, undefined, 'на первой планете даже следа нет'); assert.deepEqual(P.show(s), []); assert.equal(P.why(s, 'box', 2), 'nothing');
     const t = world(1, { box: 0, boot: 1 }); assert.deepEqual(P.tick(t, T0), [{ t: 'pals', id: 'box+boot' }]); assert.equal(W.perk(t, 'box'), 2); assert.equal(W.perk(t, 'boot'), 2); assert.deepEqual(P.tick(t, T0 + 1), [], 'рассказали один раз');
   },
@@ -74,7 +74,7 @@ module.exports = {
     const s = world(3); Q.take(s, 'socks', Q.look(s).key, T0); s.ship.parts = S.PARTS.map(p => ({ p: p.id, at: 1 })); assert(K.depart(s, T0 + MIN, 4)); s.town.built.push({ b: 'box', plot: 0, at: 1 }); visit(s); assert(!Q.ready(s), 'тот же день'); visit(s, 1); assert(Q.ready(s)); assert.equal(Q.look(s).boxes.length, 3);
   },
   'чудеса: открытие показывают по одному и один раз, будущие молчат'() {
-    const s = world(5); assert.equal(N.fresh(s).id, 'pals'); assert(N.met(s, 'pals')); assert(!N.met(s, 'pals')); assert.equal(N.fresh(s).id, 'ears'); N.met(s, 'ears'); N.met(s, 'parcel'); assert.equal(N.fresh(s), null); assert.equal(N.fresh(world(0)), null); assert(!N.met(world(0), 'pals')); assert.deepEqual(S.FEATS.filter(f => f.soon).map(f => f.id), ['rider', 'choice']);
+    const s = world(5); assert.equal(N.fresh(s).id, 'pals'); assert(N.met(s, 'pals')); assert(!N.met(s, 'pals')); assert.equal(N.fresh(s).id, 'ears'); N.met(s, 'ears'); N.met(s, 'parcel'); assert.equal(N.fresh(s).id, 'rider'); assert.equal(N.fresh(world(0)), null); assert(!N.met(world(0), 'pals')); N.met(s, 'rider'); N.met(s, 'choice'); const all = world(9); for (const f of S.FEATS) { assert.equal(N.fresh(all)?.id, f.id); assert(N.met(all, f.id)); } assert.equal(N.fresh(all), null);
   },
   'чудеса: битое чинится, отлёт всё начинает заново, открытое остаётся'() {
     for (const bad of [null, 5, [], { spat: 3, peace: {}, told: 'x', fun: [1], day: 7 }, { spat: { 'clock+tv': { need: 'x', last: null }, 'нет': {} }, fun: { box: 4, дом: {} } }]) { const s = world(3, { clock: 0, tv: 1 }); s.town.pals = bad; P.tick(s, T0); P.tick(s, T0 + 9 * DAY); assert(pal(s, 'tv')); }

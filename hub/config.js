@@ -16,6 +16,7 @@ const TOWN = (() => {
     TWIN: 15,       // Огуречная контора: столько минут работы делает каждый двойник
     TWIN_MAX: .15,  // но за раз не больше этой доли стройки
     TWIN_PAL: 2,    // у конторы есть друг: во столько раз больше и то и другое
+    PAIR: .5,       // вторая бригада (улучшение) строит запасной дом с такой скоростью, а когда первый готов, берётся вся
     BORROW: 3,      // житель с чужими ушами на их деле идёт за стольких умельцев
     WEAR: 300, WEAR_STEP: 100, WEAR_MAX: 2000, // наряд для дома, когда стоит весь город: первый, каждый следующий дороже, и потолок цены
     TALK: 3,        // облачков одновременно
@@ -94,7 +95,7 @@ const TOWN = (() => {
   const GATE = 'in0'; // отсюда, с ковра, по трапу приходят новенькие
   const BRIDGES = { west: ['w1', 'w2'], east: ['e1', 'e2'], north: ['h', 'n1'], south: ['s1', 's2'] };
   // Носки, которые дома сушат сами: RATE в час, не больше чем за HOURS часов. FIRST: в самый первый раз корзины уже столько часов полные, чтобы было что забрать. За самое долгое отсутствие весь город даёт меньше, чем пара полётов
-  const TILL = { HOURS: 8, FIRST: 4, RATE: { box: 2, boot: 2, teapot: 2, yarn: 3, jar: 4, clock: 5, washer: 6, tv: 8, lamp: 10, samovar: 12 } };
+  const TILL = { HOURS: 8, FIRST: 4, RATE: { box: 2, boot: 2, teapot: 2, yarn: 3, jar: 4, clock: 5, washer: 6, tv: 8, lamp: 10, samovar: 12, sofa: 40 /* диван, который летает сам: улучшение */ } };
   return { CFG, TILL, BUILDS, WEAR, WORK, workOf, LANDS, MIST, RUG, PLOTS, FOOT, YARD, BASE, FIRE, FRIDGE, WRECK, BOATS, WAY, AWAY, GATE, NODES, EDGES, BRIDGES, build: id => BUILDS.find(b => b.id === id) };
 })();
 if (typeof module !== 'undefined') module.exports = TOWN;

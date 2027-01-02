@@ -2,11 +2,11 @@
 const QuestView = (() => {
   const $ = id => document.getElementById(id), CLOUD = `<svg viewBox="0 0 48 40"><path d="M10 34Q2 34 3 26Q3 19 10 19Q11 8 21 8Q29 7 32 15Q44 14 45 25Q45 34 36 34Z"/></svg>`;
   // Что делать, пока ждём. Говорит мелкая строка, нажатие ведёт туда же
-  const MEAN = { up: 'Пока разбуди соседей', mend: 'Пока чини корабль', build: 'Пока построй дом', till: 'Пока собери носки', gifts: 'Пока забери подарки', pohod: 'Пока сходи в поход', scout: 'Пока отправь отряд', haul: 'Пока собери корабль', divan: 'Пока слетай на диване', meal: 'Каша ещё варится' }, mean = a => a && (MEAN[a.do === 'go' ? a.to : a.do] || '');
+  const MEAN = { up: 'Пока разбуди соседей', mend: 'Пока чини корабль', build: 'Пока построй дом', till: 'Пока собери носки', gifts: 'Пока забери подарки', pohod: 'Пока сходи в поход', scout: 'Пока отправь отряд', haul: 'Пока собери корабль', divan: 'Пока слетай на диване', stars: 'Пока собери полоски', meal: 'Каша ещё варится' }, mean = a => a && (MEAN[a.do === 'go' ? a.to : a.do] || '');
   // c: { s, house(b), game(id), sofa, sock, face(), army(), part(look детали), need(w) } картинки и счёт от хаба
   function pic(q, c) {
     const [kind, x] = Quest.row(q.id).act, a = q.act, [what, id] = (a.pic || '').split(':'); if (a.do === 'open') return c.house(TOWN.build(a.b)); if (a.do === 'fit') return PartsArt.icon(a.p); if (['haul', 'tow'].includes(a.do) || kind === 'haul') return HaulView.icon(c.haul()); if (kind === 'home') { const b = x || a.b || (what === 'house' && id) || TOWN.BUILDS[0].id; return c.house(TOWN.build(b)); }
-    return { part: () => PartsArt.icon(x), parts: () => PartsArt.icon(a.p || (what === 'part' ? id : SHIP.PARTS[0].id)), go: () => x === 'divan' ? c.sofa : c.game(x), till: () => c.sock, gifts: () => Fridge.img('fridge'), army: c.army, wake: c.face, scout: () => x === 'ship' ? Depart.ship() : ScoutView.icon(), fly: () => Depart.ship() }[kind]();
+    return { part: () => PartsArt.icon(x), parts: () => PartsArt.icon(a.p || (what === 'part' ? id : SHIP.PARTS[0].id)), go: () => x === 'divan' ? c.sofa : c.game(x), till: () => c.sock, gifts: () => Fridge.img('fridge'), army: c.army, wake: c.face, stars: () => Depart.sock(Ship.stripes(c.s).length), post: () => ParcelArt.crate, ears: () => Depart.door('ears'), pair: () => a.b ? c.house(TOWN.build(a.b)) : Depart.door('twin'), scout: () => x === 'ship' ? Depart.ship() : ScoutView.icon(), fly: () => Depart.ship() }[kind]();
   }
   const sum = (c, a, b) => `<span class="sum"><img src="${c.sock}" alt="Носки:"><b>${Kit.num(a)}</b> из ${Kit.num(b)}</span>`, tick = `<i class="tick">${Kit.TICK}</i>`;
   // Полоска: { img, title, text, bar, time, go (можно сделать сейчас), more (нажатие куда-то ведёт) }

@@ -52,7 +52,7 @@ const Quest = (() => {
       house('washer', 'washer', 'valenok', 'Построй Баню'),
       game('troyka', 'glaz', 'Разбери носки', 30, 4),
       fix('motor', 'motor', 'valenok', 'Поставь мотор'),
-      { id: 'band', who: 'valenok', text: 'Собери ополчение', n: 10, pay: 30, slow: true, have: band, can: s => M.here(s) && M.shelf(s).shown || M.friend(s), act: ['army'], gone: s => parts(s) >= 4 },
+      { id: 'band', who: 'valenok', text: 'Собери ополчение', n: 10, pay: 30, slow: true, have: band, can: s => M.here(s) && M.shelf(s).shown || M.friend(s), act: ['army'], gone: s => parts(s) >= 4 || M.friend(s) },
     ] },
     { id: 'fly', name: 'Взлететь', next: '?', from: s => parts(s) >= 4, rows: [
       game('chemodan', 'valenok', 'Собери чемодан', 30, 5),
@@ -60,16 +60,37 @@ const Quest = (() => {
       { id: 'fly', who: 'kisel', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }, // кончается отлётом: платит он сам
     ] },
   ];
-  // ---- новые острова: всё уже умеют, поэтому коротко. Шаг 14 разведёт острова по-разному: впиши условие в chapters() ----
+  // ---- новые острова: всё уже умеют, поэтому коротко. На каждом своя первая цель: попробовать улучшение, с которым тут проснулись ----
+  // Ключ: сколько отлётов позади. gone: не захотел, глава не держит
+  const late = s => parts(s) >= 3, since = (s, k) => total(s, k) > 0;
+  const NEW = {
+    1: { id: 'new1', who: 'kisel', text: 'Подружи четыре дома', n: 4, pay: 20, have: s => R.shelf(s).built.filter(x => x.pal).length, act: ['more'], gone: late },
+    2: { id: 'new2', who: 'glaz', text: 'Поменяй двоим уши', pay: 20, have: s => +since(s, 'swaps'), can: s => U.open(s, 'folk') && homes(s) > 0, act: ['ears'], gone: late },
+    3: { id: 'new3', who: 'glaz', text: 'Открой посылку', pay: 20, have: s => +since(s, 'parcels'), can: s => Y.active(s), act: ['post'], gone: late },
+    4: { id: 'new4', who: 'valenok', text: 'Посади Ужасия', pay: 20, have: s => +since(s, 'seats'), act: ['army'], gone: late },
+    5: { id: 'new5', who: 'glaz', text: 'Построй пять домов', n: 5, pay: 40, have: homes, act: ['more'], gone: late },
+    6: { id: 'new6', who: 'valenok', text: 'Строй два дома сразу', pay: 40, have: s => +since(s, 'second'), act: ['pair'], gone: late },
+    7: { id: 'new7', who: 'kisel', text: 'Разбуди двадцать', n: 20, pay: 40, have: woke, act: ['wake'], gone: s => !K.asleep(s).length },
+    8: { id: 'new8', who: 'kisel', text: 'Встреть диван', pay: 40, have: s => +since(s, 'sofa'), can: s => !!s.till, act: ['till'], gone: late },
+    9: { id: 'new9', who: 'glaz', text: 'Собери полоски', n: S.STRIPES, pay: 100, have: s => K.ended(s) ? S.STRIPES : K.stripes(s).length, act: ['stars'] },
+  };
+  const bare = s => K.last(s) && !K.ended(s) && !K.sock(s); // последний носок ещё не собран: старое сохранение эту главу не перепрыгнет
   const AGAIN = [
     { id: 'camp2', name: 'Новый лагерь', cry: 'ЛАГЕРЬ!', next: 'patch', pay: 40, from: () => true, rows: [
       { id: 'again3', who: 'valenok', text: 'Построй три дома', n: 3, have: homes, act: ['home'] },
       { id: 'again10', who: 'kisel', text: 'Разбуди десятерых', n: 10, have: woke, act: ['wake'], gone: s => !K.asleep(s).length },
     ] },
-    { id: 'build2', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 100, from: s => parts(s) > 0, rows: [{ id: 'parts5', who: 'glaz', text: 'Почини корабль', n: 5, have: parts, act: ['parts'] }] },
-    { id: 'fly2', name: 'Взлететь', next: '?', from: s => parts(s) >= 5, rows: [fix('button2', 'button', 'valenok', 'Пришей пуговицу'), { id: 'fly2', who: 'valenok', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }] },
+    { id: 'new', name: 'Новое дело', cry: 'ОГО!', next: 'glass', pay: 30, from: s => homes(s) >= 3, rows: Object.values(NEW) },
+    { id: 'build2', name: 'Собрать корабль', cry: 'СОБРАЛИ!', next: 'glass', pay: 100, from: s => parts(s) > 0 && !bare(s), rows: [{ id: 'parts5', who: 'glaz', text: 'Почини корабль', n: 5, have: parts, act: ['parts'] }] },
+    { id: 'fly2', name: 'Взлететь', next: '?', from: s => parts(s) >= 5 && !bare(s), rows: [fix('button2', 'button', 'valenok', 'Пришей пуговицу'), { id: 'fly2', who: 'valenok', text: 'Взлетай!', have: () => 0, can: K.ready, act: ['fly'] }] },
   ];
-  const lap = s => K.space(s).worlds.length, chapters = s => lap(s) ? AGAIN : FIRST, ALL = [...FIRST, ...AGAIN], row = id => ALL.flatMap(c => c.rows).find(r => r.id === id) || null;
+  // ---- после концовки: торопиться некуда, улетать больше не надо ----
+  const PEACE = [{ id: 'peace', name: 'Просто жить', cry: 'ДОМА!', next: 'till', pay: 300, from: () => true, rows: [
+    { id: 'all10', who: 'valenok', text: 'Построй весь город', n: T.BUILDS.length, have: homes, act: ['home'] },
+    { id: 'all81', who: 'kisel', text: 'Собери всех за стол', n: 81, have: s => s.residents.length, can: s => U.open(s, 'pohod'), act: ['go', 'pohod'] },
+  ] }, { id: 'tea', name: 'Просто жить', next: 'till', from: () => false, rows: [{ id: 'nap', who: 'glaz', text: 'Покатай диван', have: () => 0, act: ['go', 'divan'] }] }];
+  const lap = s => K.space(s).worlds.length, ALL = [...FIRST, ...AGAIN, ...PEACE], mine = {};
+  const again = n => mine[n] ||= AGAIN.map(c => c.id === 'new' ? { ...c, rows: [NEW[n]] } : c), chapters = s => K.ended(s) ? PEACE : lap(s) ? again(Math.min(lap(s), 9)) : FIRST, row = id => ALL.flatMap(c => c.rows).find(r => r.id === id) || null;
 
   // ---- что сделано ----
   const need = r => r.n || 1, have = (s, r) => Math.max(0, Math.min(need(r), Math.floor(num(r.have(s))))), full = (s, r) => r.have(s) >= need(r), past = (s, r) => !!r.gone?.(s);
@@ -99,18 +120,18 @@ const Quest = (() => {
 
   // ---- что делать ----
   // DO: open { b }, fit { p }, build { b }, mend { p }, up { n }, go { to: divan, pohod или игра }, till, gifts, army, fly, scout { st }, haul (поставить приехавший кусок): можно сейчас. save { cost, have }: копим. site, part, trek (отряд в пути), tow (корабль тащат), soon: само дойдёт. meal: каша варится
-  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
+  const READY = ['open', 'fit', 'build', 'mend', 'up', 'go', 'till', 'gifts', 'fly', 'scout', 'haul', 'stars', 'post', 'ears', 'seat'], rank = (r, a, fed = true) => r.slow ? 3 : a.do === 'go' && !fed ? 2 : READY.includes(a.do) ? 1 : a.do === 'save' ? 2 : 4;
   const save = (s, cost, pic) => ({ do: 'save', cost, have: s.socks, pic });
   function raise(s, b) { // дом b, а если его пока нельзя или он не назван, то следующий по цене
-    const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site) return { do: 'site', b: t.site.b }; const want = b && !R.has(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (!want) return { do: 'soon' };
+    const t = R.shelf(s), w = R.waiting(s)[0]; if (w) return { do: 'open', b: w.b }; if (t.site && !R.idle(s)) return { do: 'site', b: t.site.b }; const want = b && !R.taken(s, b) && R.buildOpen(s, T.build(b)) ? T.build(b) : N.house(s); if (!want) return t.site ? { do: 'site', b: t.site.b } : { do: 'soon' };
     return s.socks >= R.price(s, want) ? { do: 'build', b: want.id } : save(s, R.price(s, want), 'house:' + want.id);
   }
   function repair(s, id) {
     const f = K.waiting(s)[0], p = S.part(id), why = K.why(s, id); if (f) return { do: 'fit', p: f.p }; if (!why) return { do: 'mend', p: id }; if (why === 'busy') return { do: 'part', p: K.shelf(s).work.p };
-    if (why === 'house') return raise(s, p.house); if (why === 'poor') return save(s, p.cost, 'part:' + id); if (why === 'apart') return DO.haul(s); if (why === 'last') return repair(s, K.missing(s).find(x => x !== id)); return { do: 'soon' };
+    if (why === 'house') return raise(s, p.house); if (why === 'poor') return save(s, K.cost(s, p), 'part:' + id); if (why === 'apart') return DO.haul(s); if (why === 'last') return repair(s, K.missing(s).find(x => x !== id)); return { do: 'soon' };
   }
   const DO = {
-    home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: 'army' }), fly: s => ({ do: 'fly' }), haul: s => ({ do: H.waiting(s).length ? 'haul' : 'tow' }),
+    home: (s, b) => raise(s, b), part: (s, p) => repair(s, p), parts: s => repair(s, (N.part(s) || { id: K.missing(s)[0] }).id), go: (s, to) => ({ do: 'go', to }), till: s => ({ do: 'till' }), gifts: s => ({ do: 'gifts' }), army: s => ({ do: M.friend(s) ? 'seat' : 'army' }), stars: () => ({ do: 'stars' }), post: () => ({ do: 'post' }), ears: () => ({ do: 'ears' }), pair: s => DO.more(s), more: s => { const a = raise(s); return a.do === 'soon' ? DO.parts(s) : a; }, /* строить пока нечего: чиним, глава не стоит */ fly: s => ({ do: 'fly' }), haul: s => ({ do: H.waiting(s).length ? 'haul' : 'tow' }),
     wake: s => K.beds(s).free && K.asleep(s).length ? { do: 'up', n: Math.min(K.beds(s).free, K.asleep(s).length) } : raise(s),
     scout: s => { const st = C.look(s, 0).st; return st === 'away' ? { do: 'trek' } : ['idle', 'back'].includes(st) ? { do: 'scout', st } : { do: 'soon' }; }, // st: idle отправить, back забрать находку
   };
@@ -131,6 +152,6 @@ const Quest = (() => {
   const say = (s, id) => { const q = shelf(s); if (q.said[id]) return false; q.said[id] = 1; return true; }; // герой сказал. Второй раз сам не повторит
   // Вернулся в город: насколько цель продвинулась с прошлого раза. Записывает, что игрок это увидел
   function news(s, q) { const o = shelf(s), was = o.told.id === q.id ? num(o.told.n) : null, up = was != null && q.have > was ? q.have - was : 0; if (o.told.id !== q.id || o.told.n !== q.have) o.told = { id: q.id, n: q.have }; return up; }
-  return { FIRST, AGAIN, chapters, chapter, row, shelf, land: shelf, look, prize, take, sweep, due, say, news };
+  return { FIRST, AGAIN, PEACE, chapters, chapter, row, shelf, land: shelf, look, prize, take, sweep, due, say, news };
 })();
 if (typeof module !== 'undefined') module.exports = Quest;

@@ -16,7 +16,7 @@ const World = (() => {
   const freshTown = () => ({ built: [], site: null, folk: 0 });
   // monster: Ужасий и ополчение. Что внутри, знает hub/monster.js
   const freshMonster = () => ({ st: 'none', band: [] });
-  // ship: корабль на этой планете, space: какая планета по счёту, шишки, редкий предмет и прошлые миры. Что внутри, знает hub/ship.js
+  // ship: корабль на этом острове, space: какой остров по счёту, шишки, редкий предмет и прошлые миры. Что внутри, знает hub/ship.js
   const freshSpace = () => ({ n: 1, bumps: 0, rare: 0, worlds: [], feats: [], album: {} });
   // energy: каша, пустая полка значит полная плита (energy.js). till: носки, которые насушили дома (hub/till.js)
   // residents в порядке прихода: { k: ключ вида, n: сколько раз встречен }. games: личное каждой мини-игры.
@@ -61,6 +61,19 @@ const World = (() => {
   // Ответ: false нет дома, true есть, 2 есть и дружит с соседом (ставит hub/pals.js). Во сколько раз друг усиливает пользу, решает сама игра
   const perk = (s, id) => { const x = isObj(s.town) && Array.isArray(s.town.built) && s.town.built.find(x => x?.b === id); return !!x && (x.pal === true ? 2 : true); };
   const perks = (s, at) => PERKS.filter(p => p.at === at && perk(s, p.id));
+
+  // ---- то, что зависит от острова: место Ужасия и порядки. Спрашивают город, диван и поход, открывает hub/ship.js ----
+  // Где сегодня сидит Ужасий: помогает он только там. SEAT: во сколько раз быстрее дом или деталь, LOOT: во сколько раз больше носков из похода. Диван он просто толкает, сила в divan/js/config.js
+  const POSTS = [{ id: 'town', name: 'На стройке', gives: 'Дома быстрее на треть' }, { id: 'ship', name: 'У корабля', gives: 'Детали быстрее на треть' }, { id: 'pohod', name: 'В походе', gives: 'Носков вдвое больше' }, { id: 'sofa', name: 'На диване', gives: 'Толкает: летит дальше' }], SEAT = 1.35, LOOT = 2;
+  const post = s => s.monster?.st === 'friend' && Array.isArray(s.space?.feats) && s.space.feats.includes('rider') ? (POSTS.some(p => p.id === s.monster.post) ? s.monster.post : 'town') : null; // null: он ещё не летает с нами
+  // Порядки острова за дверью. Числа это множители: price цена дома, town и ship скорость дома и детали, part цена детали, sofa и till носки дивана и домов
+  const DOORS = [
+    { id: 'soup', name: 'Пахнет супом',       good: 'Сытые чинят корабль в полтора раза быстрее', bad: 'Дома сушат вдвое меньше носков', ship: 1.5, till: .5 },
+    { id: 'nap',  name: 'Все спят до обеда',  good: 'Дома вполцены',                              bad: 'Строят дома в полтора раза дольше', price: .5, town: 2 / 3 },
+    { id: 'wind', name: 'Сквозняк',           good: 'Диван приносит вдвое больше носков',         bad: 'Дома на четверть дороже', sofa: 2, price: 1.25 },
+    { id: 'damp', name: 'Мокро по колено',    good: 'Дома сушат втрое больше носков',             bad: 'Детали на четверть дороже', till: 3, part: 1.25 },
+  ];
+  const law = s => DOORS.find(d => d.id === s.space?.order) || null, rule = (s, key) => law(s)?.[key] ?? 1;
 
   // ---- часы: одни правила для стройки, каши и носков с домов ----
   // q: { last, owed }. Сколько мс засчитать к моменту now. live: сколько мс игра была открыта с прошлого раза (по часам, которые не переводят).
@@ -170,6 +183,6 @@ const World = (() => {
     db.settle = also => { db.reload(); if (db.locked || Object.hasOwn(db.s.imported, 'crowd')) return null; return db.change(s => { const c = settle(s, read); if (c && also) also(s, c); return c; }); };
     load(); return db;
   }
-  return { KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, VILLAGE, queue, settle, has, met, meet, earn, pay, train, level, count, counted, clock, migrate, tidy, importOld, open };
+  return { KEY, VERSION, TRAITS, HEROES, HERO_MAX, heroNeed, heroLevel, toKey, toMon, today, fresh, PERKS, perk, perks, POSTS, SEAT, LOOT, post, DOORS, law, rule, VILLAGE, queue, settle, has, met, meet, earn, pay, train, level, count, counted, clock, migrate, tidy, importOld, open };
 })();
 if (typeof module !== 'undefined') module.exports = World;

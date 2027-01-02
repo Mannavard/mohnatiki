@@ -9,7 +9,7 @@ const Isles = (() => {
   function steps(list, isOpen, edge = null) { const open = list.filter(isOpen), rest = list.filter(l => !isOpen(l)); return { open, next: rest[0] || null, cloud: rest[1] || edge }; }
   // Сколько домов показывает карта: открытые игроком. Но где уже стоит дом или стройка, та земля открыта, что бы ни говорил счёт
   function count(town) {
-    const built = town?.built || [], used = [...built, ...(town?.site ? [town.site] : [])].map(x => LANDS.find(l => l.id === PLOTS[x.plot]?.land)?.open || 0); return Math.max(built.filter(x => !x.wait).length, ...used);
+    const built = town?.built || [], used = [...built, ...(town?.site ? [town.site] : []), ...(town?.more ? [town.more] : [])].map(x => LANDS.find(l => l.id === PLOTS[x.plot]?.land)?.open || 0); return Math.max(built.filter(x => !x.wait).length, ...used);
   }
   // n: счёт домов, open: id открытых. need: по месту на каждый дом до следующей земли: 'on' стоит, 'gift' ждёт, когда распакуют, 'off' ещё не построен
   function look(town) {
@@ -18,7 +18,7 @@ const Isles = (() => {
   }
   const shown = q => [...LANDS.filter(l => q.open.includes(l.id)), q.next, q.cloud].filter(Boolean);
   const box = q => shown(q).reduce(([a, b], l) => [Math.max(0, Math.min(a, l.y - l.ry - RUG.up)), Math.min(CFG.H, Math.max(b, l.y + l.ry + RUG.down))], [RUG.top, RUG.bottom]);
-  // Сдвиг на одну ступень празднуем. Всё остальное (старое сохранение, другая вкладка, новая планета) показываем сразу
+  // Сдвиг на одну ступень празднуем. Всё остальное (старое сохранение, другая вкладка, новый остров) показываем сразу
   const opened = (a, b) => a && b && b.open.length === a.open.length + 1 ? b.open.find(id => !a.open.includes(id)) : null;
   return { steps, count, look, shown, box, opened };
 })();

@@ -16,6 +16,8 @@ const Monster = (() => {
   function news(s) { const m = shelf(s), n = m.st === 'here' ? m.band.length - m.told : 0; if (n) m.told = m.band.length; return n; }
   // Защекотали. Досмотрел, пропустил, вторая вкладка: дорога одна, второй раз вернётся false
   function win(s, now) { if (!ready(s)) return false; const m = shelf(s); m.st = 'friend'; m.won = now; return true; }
-  return { shelf, here, friend, count, ready, arrive, news, win };
+  // Посадить Ужасия, когда он летает с нами. Сколько раз за день пересядет, столько и пересядет
+  const seat = (s, id) => { const W = typeof World !== 'undefined' ? World : require('../world/world.js'); if (W.post(s) === null || !W.POSTS.some(p => p.id === id)) return false; if (s.monster.post !== id) s.monster.post = id; W.count(s, 'seats'); return true; };
+  return { seat, shelf, here, friend, count, ready, arrive, news, win };
 })();
 if (typeof module !== 'undefined') module.exports = Monster;

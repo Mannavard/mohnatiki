@@ -26,7 +26,7 @@ const TownView = (() => {
     layer(q => { q.fillStyle = '#ff8fb5'; q.fillRect(0, 0, w, h); q.fillStyle = '#fff4dc'; for (let y = 20, i = 0; y < h; y += 46, i++) for (let x = i % 2 ? 30 : 58; x < w; x += 58) { q.beginPath(); q.arc(x, y, 11, 0, TAU); q.fill(); } q.strokeStyle = '#d9628c'; q.lineWidth = 7; for (let i = 1; i < 5; i++) { q.beginPath(); q.moveTo(w * i / 5, h * .55); q.quadraticCurveTo(w * i / 5 + 14, h * .8, w * i / 5 - 6, h); q.stroke(); } for (const [col, k] of [[INK, 46], ['#ffc531', 34]]) { q.fillStyle = col; q.fillRect(w / 2 - k / 2, 0, k, h); q.fillRect(0, h * .56 - k / 2, w, k); } }, 7); return c;
   }
 
-  const NOBODY = { list: [], beast: null, top: 1, step() {}, talking: () => [], canSay: () => false }, REAL = ['ground', 'props', 'key', 'built', 'site', 'can', 'cool', 'life', 'yard', 'ropes', 'toys', 'post', 'ship', 'boat', 'tow'], MINE = [...REAL, 'planet', 'skin', 'wear', 'on', 'wait', 'isles', 'rug', 'shift', 'murmur', 'nudge', 'fade', 'born', 'glow', 'off', 'bits', 'cheer', 'carry', 'poked', 'box1', 'bumps', 'place', 'skit'];
+  const NOBODY = { list: [], beast: null, top: 1, step() {}, talking: () => [], canSay: () => false }, REAL = ['ground', 'props', 'key', 'built', 'site', 'site2', 'can', 'cool', 'life', 'yard', 'ropes', 'toys', 'post', 'ship', 'boat', 'tow'], MINE = [...REAL, 'planet', 'skin', 'wear', 'on', 'wait', 'isles', 'rug', 'shift', 'murmur', 'nudge', 'fade', 'born', 'glow', 'off', 'bits', 'cheer', 'carry', 'poked', 'box1', 'bumps', 'place', 'skit'];
 
   class View {
     // on: { ship(): нажали на корабль, plot(id), house(x), folk(a), site(), land(l): остров под пылью, cloud(l): облако, empty(), timer(q), cut(), ready(q), left(): сколько мс осталось, clear(): карту ничто не закрывает, keep(): поля для таймера }, safe(): сколько пикселей сверху и снизу занято кнопками
@@ -53,17 +53,17 @@ const TownView = (() => {
     sx(x) { return (x - this.cam.x) * this.cam.z + this.w / 2; } sy(y) { return (y - this.cam.y) * this.cam.z + this.h / 2; }
 
     // ---- состояние мира ----
-    // site: { b, plot, p, stage, cut (сколько снимет ускорение, текст или null) }; built: у неоткрытого дома wait; can: участки, где можно строить; isles: ступени островов от Isles.look; planet: номер планеты, от него окраска
+    // site: { b, plot, p, stage, cut (сколько снимет ускорение, текст или null) }; built: у неоткрытого дома wait; can: участки, где можно строить; isles: ступени островов от Isles.look; planet: номер острова, от него окраска. site2: дом второй бригады
     set(state) {
       if (state.planet) this.skin = Planet.look(state.planet); const q = state.isles, key = this.skin.id + ':' + state.built.map(b => b.b + b.plot).join() + ':' + q.open.length, sail = this.yard === undefined; Object.assign(this, state); if (state.yard && !this.carry) CrashArt.pose(state.yard.parts.length, sail);
       if (key !== this.key) { const old = this.props, first = this.key === undefined; this.key = key; this.scale ??= Math.min(1.5, Math.max(1.15, this.dpr * .75)); this.ground = Ground.paint(this.built, this.scale, this.ground, this.skin, q); this.props = Ground.props(this.built, q); if (!first) this.props.forEach((p, i) => { if (old[i] && old[i].kind !== p.kind) p.t = -Math.random() * .8; }); }
       for (const l of LANDS) if (q.next?.id === l.id) this.fade[l.id] = 1; else if (!this.shift || !q.open.includes(l.id)) this.fade[l.id] = 0; // пыль сдувает только открытие
       this.can = (this.can || []).filter(id => q.open.includes(PLOTS[id].land)); if (!this.shift && !this.still) this.rug = Isles.box(q);
-      if (state.site && this.site) wooden(state.site.b);
+      if (state.site && this.site) wooden(state.site.b); if (state.site2) wooden(state.site2.b);
     }
     // Вступление: на время спрятать город, останется пустырь без жителей. Потом вернуть всё как было, дома выскакивают по одному
     bare(on) {
-      if (on === !!this.hid) return; if (on) { this.hid = Object.fromEntries(REAL.map(k => [k, this[k]])); this.life = NOBODY; if (this.built.length) { this.ground = undefined; this.key = undefined; } this.set({ built: [], site: null, can: [], cool: null, isles: this.isles, yard: null, ropes: [], toys: null, post: false, ship: false, boat: null, tow: null }); CrashArt.pose(0, true); return; }
+      if (on === !!this.hid) return; if (on) { this.hid = Object.fromEntries(REAL.map(k => [k, this[k]])); this.life = NOBODY; if (this.built.length) { this.ground = undefined; this.key = undefined; } this.set({ built: [], site: null, site2: null, can: [], cool: null, isles: this.isles, yard: null, ropes: [], toys: null, post: false, ship: false, boat: null, tow: null }); CrashArt.pose(0, true); return; }
       const mine = this.ground; Object.assign(this, this.hid); this.hid = null; CrashArt.pose(this.yard?.parts.length || 0); if (mine && mine !== this.ground) mine.width = 0; /* второй холст земли большой, память отдаём сразу */ if (!soft.matches) [...this.built].sort((a, b) => a.plot - b.plot).forEach((b, i) => { this.born[b.plot] = this.time + .35 + i * .13; });
     }
     // В гости: на время показать город колонии вместо своего. q: { state, life, on } или null, тогда всё своё возвращается. Своё в это время не трогает никто
@@ -71,7 +71,7 @@ const TownView = (() => {
       const drop = c => { if (c && c !== this.mine?.ground) c.width = 0; }; // холст земли большой, память отдаём сразу
       if (!q) { if (!this.mine) return; const old = this.ground; Object.assign(this, this.mine); this.mine = null; if (old !== this.ground && old) old.width = 0; this.trip = this.chase = this.vel = null; CrashArt.pose(this.yard?.parts.length || 0, true); return; }
       if (this.mine) drop(this.ground); else this.mine = Object.fromEntries(MINE.map(k => [k, this[k]])); this.trip = this.chase = this.vel = null; this.marks.list = [];
-      Object.assign(this, { ground: undefined, key: undefined, fade: {}, shift: null, murmur: null, nudge: null, born: {}, glow: {}, off: {}, bits: [], cheer: null, carry: null, poked: null, wait: null, box1: null, bumps: 0, place: null, skit: null, ropes: [], toys: null, post: false, ship: false, boat: null, tow: null, life: q.life || NOBODY, on: q.on || {} }); this.set(q.state);
+      Object.assign(this, { ground: undefined, key: undefined, fade: {}, shift: null, murmur: null, nudge: null, born: {}, glow: {}, off: {}, bits: [], cheer: null, carry: null, poked: null, wait: null, box1: null, bumps: 0, place: null, skit: null, ropes: [], toys: null, post: false, ship: false, boat: null, tow: null, site2: null, life: q.life || NOBODY, on: q.on || {} }); this.set(q.state);
     }
     // Открытка: весь город сверху на своём холсте шириной px. Экран не трогает
     photo({ state, life }, px) {
@@ -110,7 +110,7 @@ const TownView = (() => {
       const world = this.world = () => g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k), [by0, by1] = this.rug; world(); IslesView.rattle(this); Ground.hem(g, this.skin, this.rug); if (y0 < by0) { g.fillStyle = this.skin.deep; g.fillRect(x0, y0, vw, by0 - y0); } if (y0 + vh > by1) { g.fillStyle = this.skin.deep; g.fillRect(x0, by1, vw, y0 + vh - by1); g.fillStyle = '#33253f'; g.fillRect(x0, by1 - 3, vw, 7); } g.lineJoin = g.lineCap = 'round'; const seen = (x, y, w, h) => x + w > x0 && x - w < x0 + vw && y > y0 && y - h < y0 + vh;
       // тени и круги под ногами, потом всё по порядку снизу вверх экрана
       const all = []; for (const p of this.props) if (p.kind) { const q = PROP[p.kind]; if (seen(p.x, p.y + 10, q.w, q.h)) all.push([p.y, 0, p]); }
-      const fit = this.place; if (!this.hid) PalsView.collect(this, all); TillView.collect(this, all); if (this.post) all.push([FRIDGE.y + 16, 8, () => this.parcel()]); for (const b of fit ? fit.list : this.built) if (seen(PLOTS[b.plot].x, PLOTS[b.plot].y + 60, 150, 460)) all.push([PLOTS[b.plot].y + 5, 1, b]); if (this.site) all.push([PLOTS[this.site.plot].y + 5, 2, this.site], [PLOTS[this.site.plot].y + 33, 6, this.site]);
+      const fit = this.place; if (!this.hid) PalsView.collect(this, all); TillView.collect(this, all); if (this.post) all.push([FRIDGE.y + 16, 8, () => this.parcel()]); for (const b of fit ? fit.list : this.built) if (seen(PLOTS[b.plot].x, PLOTS[b.plot].y + 60, 150, 460)) all.push([PLOTS[b.plot].y + 5, 1, b]); if (this.site2 && !fit) all.push([PLOTS[this.site2.plot].y + 5, 2, this.site2]); if (this.site) all.push([PLOTS[this.site.plot].y + 5, 2, this.site], [PLOTS[this.site.plot].y + 33, 6, this.site]);
       g.fillStyle = '#33253f38'; g.beginPath(); for (const a of this.life.list) if (a.st !== 'in' && !HaulView.took(this, a.k) && seen(a.x, a.y + 10, 50, 130)) { all.push([a.y, 3, a]); const r = (a.hero ? 27 : 20) * (a.z ? .7 : 1); if (a.job !== 'nap' || a.st !== 'work') { g.moveTo(a.x + r, a.y); g.ellipse(a.x, a.y, r, r * .42, 0, 0, TAU); } } g.fill();
       g.lineWidth = 5; g.strokeStyle = '#ffd23f'; g.beginPath(); HaulView.collect(this, all); for (const a of this.life.list) if (a.hero && a.st !== 'in' && !a.z && !HaulView.took(this, a.k)) { g.moveTo(a.x + 31, a.y + 1); g.ellipse(a.x, a.y + 1, 31, 13, 0, 0, TAU); } g.stroke();
       if (!fit) BeastView.collect(this, all, seen); // на примерке Ужасий отходит: он закрывал бы участки
@@ -239,7 +239,7 @@ const TownView = (() => {
       if (this.post && Math.abs(x - FRIDGE.x + 96) < Math.max(56, near) && y < FRIDGE.y + 30 && y > FRIDGE.y - 92) return ['post']; const tie = !this.mine && PalsView.ropeAt(this, x, y, near); if (tie) return ['rope', tie];
       if (this.cool && Math.abs(x - FRIDGE.x) < Math.max(46, near) && y < FRIDGE.y + 10 && y > FRIDGE.y - 134 - (this.cool.ready ? 44 : 0)) return ['fridge'];
       if (BeastView.camp(this, x, y)) return ['camp'];
-      if (this.site && (over(this.site) || Math.hypot(x - PLOTS[this.site.plot].x, (y - PLOTS[this.site.plot].y) * 2) < 125)) return ['site']; const h = [...this.built].sort((p, q) => PLOTS[q.plot].y - PLOTS[p.plot].y).find(over); if (h) return ['house', h];
+      if (this.site && (over(this.site) || Math.hypot(x - PLOTS[this.site.plot].x, (y - PLOTS[this.site.plot].y) * 2) < 125)) return ['site']; if (this.site2 && (over(this.site2) || Math.hypot(x - PLOTS[this.site2.plot].x, (y - PLOTS[this.site2.plot].y) * 2) < 125)) return ['site2', this.site2]; const h = [...this.built].sort((p, q) => PLOTS[q.plot].y - PLOTS[p.plot].y).find(over); if (h) return ['house', h];
       for (const id of this.can || []) { const p = PLOTS[id]; if (Math.hypot((x - p.x) / 118, (y - p.y) / 60) < 1) return ['plot', id]; } if (this.ship && this.wrecked(x, y, 0)) return ['ship']; if (this.boat != null && Math.abs(x - TOWN.BOATS[this.boat].x) < 105 && y < TOWN.BOATS[this.boat].y + 24 && y > TOWN.BOATS[this.boat].y - 175) return ['boat']; return IslesView.hit(this, x, y) || ['empty'];
     }
     input() {

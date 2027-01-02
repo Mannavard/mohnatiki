@@ -36,14 +36,14 @@ const Pals = (() => {
   // Что выйдет, если дом b встанет на plot. Там уже кто-то живёт: меняются местами. mine: верёвки этого дома, lost: какие порвутся, swap: с кем меняется.
   // Стройка тоже сосед: дом на ней скоро появится
   function preview(s, b, plot) {
-    const t = R.shelf(s), list = [...t.built, ...(t.site ? [t.site] : [])].map(({ b, plot }) => ({ b, plot })), me = list.find(x => x.b === b), who = list.find(x => x.plot === plot && x.b !== b), after = [...list.filter(x => x !== me && x !== who), { b, plot }, ...(me && who ? [{ b: who.b, plot: me.plot }] : [])];
+    const t = R.shelf(s), list = [...t.built, ...(t.site ? [t.site] : []), ...(t.more ? [t.more] : [])].map(({ b, plot }) => ({ b, plot })), me = list.find(x => x.b === b), who = list.find(x => x.plot === plot && x.b !== b), after = [...list.filter(x => x !== me && x !== who), { b, plot }, ...(me && who ? [{ b: who.b, plot: me.plot }] : [])];
     const was = ropes(list).map(r => r.id), now = ropes(after), q = shelf(s), cold = id => !!P.pair(id).row && !q.peace.includes(id); return { mine: now.filter(r => r.id.split('+').includes(b)).map(r => ({ ...r, row: cold(r.id) })), all: now.map(r => ({ ...r, row: cold(r.id) })), gain: now.filter(r => !was.includes(r.id)).length, lost: was.filter(id => !now.some(r => r.id === id)), swap: who?.b || null };
   }
   // Переставить: дом встаёт и идёт сам, поэтому раз в день. day: игровой день из daily.js, за часами следит он
   const day = s => Y.shelf(s).date;
   function why(s, b, plot) {
     const t = R.shelf(s), me = t.built.find(x => x.b === b), p = T.PLOTS[plot], who = t.built.find(x => x.plot === plot), today = day(s); if (!on(s) || !me || !p) return 'nothing';
-    return me.wait || who?.wait ? 'wait' : !today || shelf(s).day === today ? 'tired' : me.plot === plot ? 'same' : t.site?.plot === plot ? 'site' : !R.landOpen(s, p.land) ? 'plot' : null;
+    return me.wait || who?.wait ? 'wait' : !today || shelf(s).day === today ? 'tired' : me.plot === plot ? 'same' : t.site?.plot === plot || t.more?.plot === plot ? 'site' : !R.landOpen(s, p.land) ? 'plot' : null;
   }
   const rested = s => on(s) && !!day(s) && shelf(s).day !== day(s), spots = (s, b) => T.PLOTS.filter(p => !why(s, b, p.id)).map(p => p.id);
   function move(s, b, plot) {
@@ -52,7 +52,7 @@ const Pals = (() => {
   // ---- советчик: для проверочного бота и для пальца, который показывает первый раз ----
   // Лучше место, где друг уже есть. Иначе то, где рядом останется место для друзей, которых ещё не построили
   function best(s, b, plots = R.free(s).map(p => p.id)) {
-    const t = R.shelf(s), soon = friends(b).filter(f => !R.has(s, f.b) && t.site?.b !== f.b).length, rate = plot => { const q = preview(s, b, plot), room = near(plot).filter(p => !t.built.some(x => x.plot === p) && t.site?.plot !== p).length; return q.mine.reduce((n, r) => n + (r.row ? 7 : 10), 0) + Math.min(soon, room) * 2; };
+    const t = R.shelf(s), soon = friends(b).filter(f => !R.taken(s, f.b)).length, rate = plot => { const q = preview(s, b, plot), room = near(plot).filter(p => !t.built.some(x => x.plot === p) && t.site?.plot !== p && t.more?.plot !== p).length; return q.mine.reduce((n, r) => n + (r.row ? 7 : 10), 0) + Math.min(soon, room) * 2; };
     return plots.reduce((a, p) => a == null || rate(p) > rate(a) ? p : a, null);
   }
   function bestMove(s) { // перестановка, после которой друзья есть у большего числа домов

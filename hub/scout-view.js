@@ -3,7 +3,7 @@
 const ScoutView = (() => {
   const { CAMP, TREK, W, H, SAY } = SCOUT, E = (w = 3.4) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`, f = v => +v.toFixed(1), made = {};
   const svg = (w, h, body) => svgURL(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${body}</svg>`), once = (k, fn) => made[k] ??= fn();
-  const pin = (s, p) => Ship.space(s).n % 2 ? p : { ...p, x: W - p.x }; // на чётных планетах карта зеркальная
+  const pin = (s, p) => Ship.space(s).n % 2 ? p : { ...p, x: W - p.x }; // на чётных островах карта зеркальная
   // Зуб и полоска: сложенная карта, край съел туман
   const icon = () => once('icon', () => svg(84, 72, `<path d="M6 16L29 7L54 16L78 7V56L54 65L29 56L6 65Z" fill="#fff4dc" ${E(4)}/><path d="M29 7V56M54 16V65" ${E(3)}/><path d="M14 50Q24 38 36 42T58 30" fill="none" stroke="#ff7fae" stroke-width="4.500" stroke-linecap="round" stroke-dasharray="1 8"/><path d="M60 21l10 10M70 21l-10 10" stroke="#e8472b" stroke-width="5" stroke-linecap="round"/><path d="${FLUFF(20, 24, 17, 12, 9, 1.16)}" fill="#cdbfe6" ${E(3.4)}/>`));
   // ---- находки ----

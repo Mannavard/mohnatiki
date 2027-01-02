@@ -48,7 +48,7 @@ const Beast = (() => {
       if ((this.t -= dt) < 0) this.next();
     }
     next() {
-      const site = this.life.town.site, ok = this.life.ok, near = SPOTS.filter(k => ok(k) && k !== this.at); this.tried = false; const work = site && this.act !== 'work' && this.rng() < .55, to = work ? 'd' + site.plot : this.life.pick(near), r = F.route(this.at, to, k => ok(k) || k === this.at); if (!r) { this.t = 4; return; }
+      const site = this.life.town.site, ok = this.life.ok, job = { ship: 's2', sofa: 'in1', pohod: GATE }[this.post] /* куда посадили: там и сидит */, near = job && ok(job) && this.at !== job ? [job] : SPOTS.filter(k => ok(k) && k !== this.at); this.tried = false; const work = site && this.act !== 'work' && !job && this.rng() < (this.post ? .8 : .55), to = work ? 'd' + site.plot : this.life.pick(near), r = F.route(this.at, to, k => ok(k) || k === this.at); if (!r) { this.t = 4; return; }
       this.pts = r.map(k => [NODES[k][0], NODES[k][1]]); if (this.act === 'work') { const p = PLOTS[this.plot]; this.pts.unshift([p.x + 150, p.y + 40]); } else if (this.pts.length > 1) this.pts.shift();
       if (work) { const p = PLOTS[site.plot]; this.pts.push([p.x + 150, p.y + 40], [p.x + 112, p.y - 22]); this.plot = site.plot; } // встаёт за домом: видно голову и лапы, а стройку не закрывает
       this.goal = work ? 'work' : 'rest'; this.at = to; this.act = 'walk';

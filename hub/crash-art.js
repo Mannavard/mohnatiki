@@ -4,7 +4,7 @@ const CrashArt = (() => {
   const TAU = Math.PI * 2, P = (() => { const M = {}; return d => M[d] ??= new Path2D(d); })();
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, q) => a + (b - a) * q;
   const blend = (a, b, q) => '#' + [1, 3, 5].map(i => Math.round(mix(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), q)).toString(16).padStart(2, '0')).join('');
-  let skin = Planet.look(1); const wear = s => { skin = s || Planet.look(1); }; // окраска планеты, под которую рисуем ковёр, складки и облака
+  let skin = Planet.look(1); const wear = s => { skin = s || Planet.look(1); }; // окраска острова, под которую рисуем ковёр, складки и облака
   let g; // холст на время одного рисунка
   const pen = (w, c = INK) => { g.lineWidth = w; g.strokeStyle = c; }, fill = c => { g.fillStyle = c; };
   const shape = (d, c, w = 4) => { const p = typeof d === 'string' ? P(d) : d; if (c) { fill(c); g.fill(p); } if (w) { pen(w); g.stroke(p); } };

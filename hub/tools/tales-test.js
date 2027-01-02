@@ -13,7 +13,7 @@ module.exports = {
     const s = W.fresh(); delete s.tales; s.town.built = town(6); s.ship = { found: true, parts: [{ p: SC.PARTS[0].id, at: 1 }] }; s.total.woken = 9; s.monster = { st: 'here', shown: true }; assert(T.land(s)); assert.deepEqual(run(s, { slept: true }), []); s.monster.st = 'friend'; assert.deepEqual(run(s, { slept: true }), ['friend']); assert(!T.seen(s, 'fly')); assert(!T.land(s), 'второй раз не заводим');
   },
   'сцены: момент прошёл мимо, больше не ждём'() { const s = fresh(); s.town.built = town(4); s.ship = { found: true, parts: [] }; s.monster = { st: 'friend', shown: true }; assert(T.sweep(s) >= 2); assert(T.seen(s, 'home') && T.seen(s, 'monster')); assert.deepEqual(run(s), ['ship', 'friend']); },
-  'сцены: отлёт полку не стирает, на новой планете не повторяются'() {
+  'сцены: отлёт полку не стирает, на новом острове не повторяются'() {
     const s = fresh(); s.town.built = CFG.BUILDS.map((b, i) => ({ b: b.id, plot: i, at: 1 })); K.land(s, 1); s.ship.parts = SC.PARTS.map(p => ({ p: p.id, at: 1 })); for (const r of T.LIST) T.done(s, r.id); const was = JSON.stringify(s.tales); assert(K.depart(s, 2, 1)); assert.equal(JSON.stringify(s.tales), was); s.town.built = town(1); assert.deepEqual(run(s, { slept: true }), []);
   },
   'сцены: полка переживает запись и открытие, битая чинится'() {

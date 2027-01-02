@@ -1,12 +1,12 @@
 // Правила разведки: куда идёт отряд, сколько это стоит, когда он вернётся и что принесёт. Ни DOM, ни картинок, время приходит снаружи. Меняется только внутри db.change().
-// Лежит в мире: s.scout = { v: 1, n, done: [id], sent, trip }. n: номер планеты, на новой всё сначала. done: что уже нашли. sent: сколько отрядов ушло.
+// Лежит в мире: s.scout = { v: 1, n, done: [id], sent, trip }. n: номер острова, на новом всё сначала. done: что уже нашли. sent: сколько отрядов ушло.
 // trip: { id, need, done, last, owed, paid }: отряд в пути, часы как у стройки (World.clock): идут и при закрытой игре, назад переведённые ничего не дарят. Дошёл: done = need, и отряд стоит у лагеря, пока находку не заберут.
 // Что видно, решает Isles.steps: найденное, одно следующее место под туманом и одно облако за ним. Сколько мест всего, не отдаёт никто.
 const Scout = (() => {
   const C = typeof SCOUT !== 'undefined' ? SCOUT : require('./scout-config.js'), W = typeof World !== 'undefined' ? World : require('../world/world.js'), K = typeof Ship !== 'undefined' ? Ship : require('./ship.js'), U = typeof Unlock !== 'undefined' ? Unlock : require('./unlock.js'), I = typeof Isles !== 'undefined' ? Isles : require('./isles.js'), H = typeof Haul !== 'undefined' ? Haul : require('./haul.js');
   const { CFG } = C, MIN = 60000, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = v => Number.isFinite(v) && v > 0 ? v : 0;
   const lap = s => K.space(s).worlds.length, list = s => lap(s) ? C.AGAIN : C.FIRST, spot = (s, id) => list(s).find(p => p.id === id) || null;
-  // Чинит битое. Полки ещё нет или планета сменилась: начинает новую. Что сюжет уже нашёл без разведки, считается найденным
+  // Чинит битое. Полки ещё нет или остров сменился: начинает новый. Что сюжет уже нашёл без разведки, считается найденным
   function shelf(s) {
     const n = K.space(s).n; let q = s.scout; if (!isObj(q) || q.n !== n) q = s.scout = { v: 1, n, done: [], sent: 0, trip: null };
     const ids = list(s).map(p => p.id), was = new Set(Array.isArray(q.done) ? q.done : []); if (!lap(s)) { if (K.found(s)) was.add('ship').add('trail'); if (U.open(s, 'pohod')) was.add('trail'); }
@@ -16,7 +16,7 @@ const Scout = (() => {
   const has = (s, id) => shelf(s).done.includes(id);
   // Вход в город. Старому сохранению цель «Разведай округу» закрываем молча
   function land(s) { const q = shelf(s); if (q.done.includes('trail') && isObj(s.quest?.done)) s.quest.done.trail ||= 2; }
-  // Первый отряд на планете и оба сюжетных места даром: остаться без редкого предмета и без дороги нельзя
+  // Первый отряд на острове и оба сюжетных места даром: остаться без редкого предмета и без дороги нельзя
   const price = (s, p) => p.free || !shelf(s).sent ? 0 : CFG.PRICE;
   const steps = s => I.steps(list(s), p => shelf(s).done.includes(p.id), C.EDGE);
   // Почему нельзя: null значит можно. rare: нечем платить, none: искать больше нечего
@@ -33,7 +33,7 @@ const Scout = (() => {
     const q = shelf(s), t = q.trip, { open, next, cloud } = steps(s), out = { open, next, cloud, price: next ? price(s, next) : 0, need: next ? next.min * MIN : 0, p: 0, left: 0 };
     if (!t) return { ...out, st: why(s) || 'idle' }; const done = t.done >= t.need ? t.need : Math.min(t.need, t.done + W.clock(t, now, live).add); return { ...out, st: done < t.need ? 'away' : 'back', p: done / t.need, left: t.need - done };
   }
-  // Мелочь решает случай, но честный: число зависит только от планеты и места, перезагрузка его не меняет
+  // Мелочь решает случай, но честный: число зависит только от острова и места, перезагрузка его не меняет
   const luck = (n, i) => { const x = Math.sin(n * 127.1 + i * 311.7) * 43758.5453; return 1 + (x - Math.floor(x) - .5) * 2 * CFG.LUCK; };
   const stray = s => { const bunk = new Set(K.shelf(s).asleep || []); return W.queue(W.VILLAGE.SEED + 97 * K.space(s).n).filter(k => !W.has(s, k) && !bunk.has(k)); }; // кого раскидало: ещё не в городе и не спит на корабле
   // Забрать находку: один раз, одним нажатием. Ответ: { id, kind, socks, who } или null. Корабль и поход открываются этой же правкой

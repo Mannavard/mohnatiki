@@ -40,7 +40,7 @@ class Flight {
     this.dive = false; this.combo = 0; this.done = false; this.won = false;
     this.objs = []; this.socks = []; this.strays = []; this.genX = 60; this.sinceStray = 0;
     this.found = []; this.ev = [];
-    const pal = id => perks[id] === 2 ? CFG.PAL[id] : +!!perks[id]; this.boot = pal('boot'); this.soap = pal('washer'); this.steam = pal('samovar');
+    const pal = id => perks[id] === 2 ? CFG.PAL[id] : +!!perks[id]; this.boot = pal('boot'); this.soap = pal('washer'); this.steam = pal('samovar'); this.push = !!perks.push; this.payMul = perks.pay || 1;
     this.carry = null; this.slick = this.bubble = this.wave = 0; this.needles = this.hats = false;
     this.s = { dist: 0, high: 0, socks: 0, combo: 0, slam: 0, found: 0, boosts: 0, kicks: 0, pushes: 0, picked: 0 };
     this.fill();
@@ -48,6 +48,7 @@ class Flight {
   room(x = this.x) { return clamp(Math.floor(x / (this.home / ROOMS.length)), 0, ROOMS.length - 1); }
   emit(t, o = {}) { this.ev.push({ t, x: this.x, y: this.y, ...o }); }
   launch(angle, power) { [this.vx, this.vy] = launchVel(this.st, angle, power); this.emit('launch', { power });
+    if (this.push) { const v = Math.hypot(this.vx, this.vy) || 1, k = 1 + CFG.PUSH * clamp(power, 0, 1) / v; this.vx *= k; this.vy *= k; } // толкнул Ужасий
     if (this.boot) { const v = Math.hypot(this.vx, this.vy) || 1, k = 1 + CFG.BOOT * this.boot * clamp(power, 0, 1) / v; this.vx *= k; this.vy *= k; this.boot = 0; this.emit('kick'); } }
 
   // ---- мир достраивается впереди дивана ----
@@ -168,7 +169,7 @@ class Flight {
     }
     this.s.dist = Math.max(this.s.dist, this.x); this.s.high = Math.max(this.s.high, this.y);
     if (this.x >= this.home) { this.won = this.done = true; this.s.dist = this.home; }
-    if (this.done) { this.s.socks += Math.floor(this.s.dist / 25); this.s.pay = Math.round(this.s.socks * st.sockMul); this.emit('end'); }
+    if (this.done) { this.s.socks += Math.floor(this.s.dist / 25); this.s.pay = Math.round(this.s.socks * st.sockMul * this.payMul); this.emit('end'); }
     if (this.genX < this.x + 380) this.fill();
   }
 }

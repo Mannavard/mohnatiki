@@ -38,7 +38,7 @@ const Ground = (() => {
   const seen = isles => new Set([...isles.open, isles.next?.id]);
   const props = (built, isles) => SPOTS.map(s => { if (!seen(isles).has(s.land)) return { ...s, kind: null }; const n = built.length, neat = built.some(b => b.plot === s.plot) || n >= s.rank && PLOTS.some(p => p.land === s.land && built.some(b => b.plot === p.id)); return { ...s, kind: neat ? s.city : s.wild }; });
 
-  // skin: окраска планеты из planet.js
+  // skin: окраска острова из planet.js
   function paint(built, scale, canvas = document.createElement('canvas'), skin = Planet.look(1), isles = Isles.look({ built })) {
     const { rug, dry, wet, lawn } = skin;
     canvas.width = W * scale; canvas.height = H * scale; const g = canvas.getContext('2d', { alpha: false }), r = seeded(99), n = built.length, pave = paved(built), here = LANDS.filter(l => seen(isles).has(l.id)), isOpen = id => isles.open.includes(id); // here: открытые и следующая. Облака рисует isles-view.js, об остальных холст не знает

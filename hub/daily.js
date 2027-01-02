@@ -23,7 +23,7 @@ const Daily = (() => {
   const active = s => R.built(s) >= CFG.FROM && U.open(s, 'daily'), tier = s => Math.max(0, CFG.TIERS.findLastIndex(n => R.built(s) >= n));
   // Что сейчас возможно в мире. games: какие мини-игры есть в городе
   function about(s, games = []) {
-    const t = R.shelf(s), place = !t.site && R.free(s)[0], best = Number(s.games.divan?.best); return { tier: tier(s), built: t.built.length, best: best > 0 ? best : 0, games: games.filter(id => U.open(s, id)), shut: ['divan', 'pohod'].filter(id => !U.open(s, id)) /* туда записки не зовут */, canBuild: !!place && T.BUILDS.some(b => R.why(s, place.id, b.id) === null) };
+    const t = R.shelf(s), place = R.idle(s) && R.free(s)[0], best = Number(s.games.divan?.best); return { tier: tier(s), built: t.built.length, best: best > 0 ? best : 0, games: games.filter(id => U.open(s, id)), shut: ['divan', 'pohod'].filter(id => !U.open(s, id)) /* туда записки не зовут */, canBuild: !!place && T.BUILDS.some(b => R.why(s, place.id, b.id) === null) };
   }
   // Три задания из трёх разных мест, без вчерашних
   function choose(date, c, before = []) {
@@ -45,7 +45,7 @@ const Daily = (() => {
     if (allDone(s) && !d.chest) d.due++; // вчерашний сундук не пропадает
     d.date = date; d.chest = false; d.told = 0; deal(s, date, games); return true;
   }
-  // Переехали на другую планету. Записки про старый город снимаем, turn() повесит новые, когда встанет первый дом. Сундук за новый набор будет новый, а выполненный, но не открытый не пропадает. Подарок привезёт who
+  // Переехали на другой остров. Записки про старый город снимаем, turn() повесит новые, когда встанет первый дом. Сундук за новый набор будет новый, а выполненный, но не открытый не пропадает. Подарок привезёт who
   function move(s, who) { if (!isObj(s.daily)) return; if (isObj(s.daily.gift)) s.daily.gift.who = who; const d = shelf(s); if (allDone(s) && !d.chest) d.due++; d.chest = false; d.set = []; d.told = 0; }
   // Игрок в городе. Зовётся при входе и раз в минуту. Ответ: { day: новый день }
   const visit = (s, now, date, games) => ({ day: active(s) && turn(s, date, games) });

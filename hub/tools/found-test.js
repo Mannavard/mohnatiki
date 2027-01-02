@@ -23,7 +23,7 @@ module.exports = {
     }
     const lost = old(4, { found: false, woke: 1 }); assert(K.found(lost), 'разбуженных не прячем, даже если признак сбит'); for (const bad of [0, 'да', null, {}, []]) { const s = old(3, { found: bad }); assert(K.found(s), String(bad)); }
   },
-  'перенос: планета не первая, корабль всегда рядом'() { const s = old(0, {}); s.space.n = 2; s.space.worlds = [{ n: 1, name: 'Кудаделось', built: [], folk: [], at: 1 }]; K.land(s, T0); assert(K.found(s)); },
+  'перенос: остров не первый, корабль всегда рядом'() { const s = old(0, {}); s.space.n = 2; s.space.worlds = [{ n: 1, name: 'Кудаделось', built: [], folk: [], at: 1 }]; K.land(s, T0); assert(K.found(s)); },
   'отлёт: на новом месте корабль сразу при городе, круг без тупика'() {
     const s = fresh(10); K.find(s); s.ship.parts = S.PARTS.map(p => ({ p: p.id, at: T0 })); assert(K.depart(s, T0, 1)); assert.equal(R.built(s), 0); assert(K.found(s), 'сцены находки нет'); assert(K.asleep(s).length); assert(N.can(N.step(s)) || N.step(s).do === 'save', N.step(s).do); assert(!I.need({ ...s, space: { ...s.space, intro: 1 } }));
   },
