@@ -4,6 +4,7 @@ const Teach = (() => {
   const $ = id => document.getElementById(id), tap = (key, at, more) => ({ key, beats: [{ tap: 'it' }], at: () => at(), ...more });
   const box = q => q && [q.l, q.t, q.w, q.h], sheet = sel => $('sheet').querySelector(sel);
   const slot = c => c.note() ? null : $('slot');
+  const LATER = ['city.pals', 'city.ears', 'city.parcel', 'city.meal', 'city.site', 'city.cut', 'city.army', 'city.games']; // пока на полоске новость или награда, палец сюда не зовёт: за раз одно
   // Свободное место, которое видно и ничем не закрыто. Плюс рисует view.js, формула его середины та же
   function plus(c) {
     const v = c.view, k = v.on.keep(), r = Math.max(30, 23 / v.cam.z), list = (v.can || []).map(id => TOWN.PLOTS[id]).map(p => [v.sx(p.x), v.sy(p.y - 26 - r * .4)]).filter(([x, y]) => x > 34 && x < v.w - 34 && y > k.top + 30 && y < v.h - k.floor - 30);
@@ -56,7 +57,7 @@ const Teach = (() => {
       away && no && tap('city.site', () => { const q = mark('site'); return q && !q.away ? [q.l, q.t, q.bar, q.h] : slot(c); }, { tag: no.id, play({ hand, still }) { if (!still && hand?.press > .4) for (const a of c.life.list) if (+a.k[no.t] === no.v && a.st !== 'in' && !(a.hop > 0)) a.hop = .6; } }),
       w && c.cut(w) && away && tap('city.cut', () => box(mark('site')?.cut)), !army.hidden && tap('city.army', () => army),
       away && door('games') && tap('city.games', () => door('games')),
-    ].filter(Boolean), top = ['city.open', 'city.tickle', 'city.fit', 'city.haul', 'city.goal'];
+    ].filter(x => x && !((c.note() || News.urgent(g)) && !led && LATER.includes(x.key))), top = ['city.open', 'city.tickle', 'city.fit', 'city.haul', 'city.goal'];
     if (led) return [tap(led.key, led.at, { tag: 'lead' }), ...list.filter(x => x.key !== led.key)]; const i = list.findIndex(x => x.key === first); if (i > 0) { const [x] = list.splice(i, 1); let at = 0; while (top.includes(list[at]?.key)) at++; list.splice(at, 0, x); } return list;
   }
   return { scenes, lack };

@@ -1,7 +1,7 @@
 // Общая рамка мини-игр: заставка, пауза, итог с носками, рекорд, «Ещё раз», «В город». Как подключить: games/README.md.
 function Frame(game) {
   const HOME = '../../index.html', db = World.open(), $ = id => document.getElementById(id), body = document.body, pic = k => svgURL(ICON[k]);
-  const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; }, SOCKS = ['носок', 'носка', 'носков'];
+  const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')}\u00a0${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; }, SOCKS = ['носок', 'носка', 'носков'];
   const mine = () => Purse.shelf(db, game.id), kinds = game.kinds || [{ id: 'all' }]; let bell = false, kind = kinds.find(k => k.id === mine().kind) || kinds[0], round = null, boost = 1, mode = 'home', timer = 0, focusT = 0;
   const town = '<a class="btn" data-town href="' + HOME + '">В город</a>', best = k => mine().best[k.id] || 0;
 

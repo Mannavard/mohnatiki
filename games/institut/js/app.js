@@ -118,7 +118,7 @@ function react() {
 }
 function done() {
   const t = total(game.rooms, F.boost), clears = game.rooms.filter(r => r.clear).length, best = Math.max(...game.rooms.map(r => r.best)), sum = k => game.rooms.reduce((a, r) => a + r[k], 0);
-  F.finish({ head: HEAD.find(h => clears >= h[0])[1], big: F.plural(t.points, ['балл', 'балла', 'баллов']).replace(/ ([а-я]+)$/, ' <small>$1</small>'), text: best ? `Учёная степень: ${RANKS[Math.min(best, RANKS.length) - 1].toLowerCase()}. Выдана за цепочку ×${best}.` : 'Степень не выдана. Зато пол теперь чистый.', socks: t.socks, score: t.points, xp: xp(game.rooms), rows: [['Кабинетов уронили', `${clears} из ${ROOMS}`], ['Упало учёных', sum('felled')], ['Бросков', sum('throws')], ['Приёмов героев', sum('skills')]] });
+  F.finish({ head: HEAD.find(h => clears >= h[0])[1], big: F.plural(t.points, ['балл', 'балла', 'баллов']).replace(/\s([а-я]+)$/, ' <small>$1</small>'), text: best ? `Учёная степень: ${RANKS[Math.min(best, RANKS.length) - 1].toLowerCase()}. Выдана за цепочку ×${best}.` : 'Степень не выдана. Зато пол теперь чистый.', socks: t.socks, score: t.points, xp: xp(game.rooms), rows: [['Кабинетов уронили', `${clears} из ${ROOMS}`], ['Упало учёных', sum('felled')], ['Бросков', sum('throws')], ['Приёмов героев', sum('skills')]] });
 }
 
 // ---- картинка ----

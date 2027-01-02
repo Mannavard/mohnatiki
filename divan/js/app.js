@@ -12,7 +12,7 @@ const team = () => ({ heroes: levels(), guest: seat(mine().guest), guest2: helpe
 const perks = () => ({ ...Object.fromEntries(World.perks(world(), 'divan').map(p => [p.id, World.perk(world(), p.id)])), push: World.post(world()) === 'sofa', pay: World.rule(world(), 'sofa') }); // push: Ужасий сидит сегодня на диване, pay: порядки острова
 const homeAt = () => CFG.HOME + mine().wins * CFG.HOME_STEP;
 const pic = k => svgURL(ICON[k]), any = a => a[Math.floor(Math.random() * a.length)];
-const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };
+const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')}\u00a0${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };
 
 const meal = EnergyView.start({ db, el: $('meal'), todo: () => ({ text: 'В город', go: () => { location.href = '../index.html'; } }) }); // каша: полёт стоит миску
 let f, mode = 'home', sinceEnd = 0, stop = 0, sockN = 0, drag = null, acc = 0, last = 0, bestShown = false;

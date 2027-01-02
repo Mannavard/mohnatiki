@@ -4,7 +4,7 @@
 //   none  без ролика, награда сразу. Для компьютера с мышью
 // Настоящая реклама во Flutter: Reel.use({ video: true, show: offer => ... }). Ошибка показа считается недосмотренным роликом.
 const Reel = (() => {
-  const SEC = 6, plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; }, SOCKS = ['носок', 'носка', 'носков'];
+  const SEC = 6, plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${n.toLocaleString('ru')}\u00a0${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; }, SOCKS = ['носок', 'носка', 'носков'];
   const GOODS = [
     { icon: '🩴', name: 'Левый тапок', text: 'Правый не завезли. И не обещали' },
     { icon: '🎺', name: 'Вчерашний ветер', text: 'Почти не дул. Отдаём вместе с трубой' },

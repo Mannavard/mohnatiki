@@ -97,7 +97,7 @@ const db = () => { if (d.best > seen) F.save(m => { m.top = Math.max(Number.isFi
 function blow() { bye.blown = true; S.shake = 1; S.cry('АПЧХИ!', .4); for (const b of d.list) { b.vx = (b.x - bye.b.x) * 2.2 + (Math.random() - .5) * 90; b.vy = -260 - Math.random() * 190 - (H - b.y) * .6; b.w = (Math.random() - .5) * 14; } }
 function done() {
   const t = total(d, F.boost), k = d.best, up = k < LAST ? `<span class="arrow"></span><img src="${svgURL(k + 1 > Math.max(seen, k) ? shade(k + 1) : still(k + 1))}" alt="">` : ''; bye = null;
-  F.finish({ head: HEAD.find(h => k >= h[0])[1], big: `<span class="lump"><img src="${svgURL(still(k))}" alt="${KINDS[k].name}">${up}</span>${F.plural(t.points, ['очко', 'очка', 'очков']).replace(/ ([а-я]+)$/, ' <small>$1</small>')}`, text: `Самый большой комок: ${KINDS[k].name.toLowerCase()}.`, socks: t.socks, score: t.points, xp: xp(d), rows: [['Бросков', d.drops], ['Слиплось', d.merges], ['Самая длинная цепочка', d.top], ...(d.found ? [['Носков нашлось в комке', d.found]] : [])] });
+  F.finish({ head: HEAD.find(h => k >= h[0])[1], big: `<span class="lump"><img src="${svgURL(still(k))}" alt="${KINDS[k].name}">${up}</span>${F.plural(t.points, ['очко', 'очка', 'очков']).replace(/\s([а-я]+)$/, ' <small>$1</small>')}`, text: `Самый большой комок: ${KINDS[k].name.toLowerCase()}.`, socks: t.socks, score: t.points, xp: xp(d), rows: [['Бросков', d.drops], ['Слиплось', d.merges], ['Самая длинная цепочка', d.top], ...(d.found ? [['Носков нашлось в комке', d.found]] : [])] });
 }
 
 // ---- рожица. Глаза смотрят на того, кто падает или висит в лапе ----

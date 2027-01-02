@@ -19,5 +19,6 @@ const Snd = (() => {
     paws: () => { osc('square', 500, 900, .1, .1); osc('square', 600, 1100, .12, .1, .12); }, end: () => { osc('sawtooth', hz(57), hz(56), .3, .1); osc('sawtooth', hz(54), hz(49), .7, .1, .3); }, win: () => [60, 64, 67, 72, 67, 72, 76, 79].forEach((m, i) => osc('square', hz(m), hz(m), .22, .1, i * .13)), buy: () => { osc('square', 880, 880, .07, .08); osc('square', 1320, 1320, .14, .08, .07); }, tap: () => osc('triangle', 500, 380, .05, .1),
   };
   let said = 0; function say(t) { if (Date.now() - said < 6000) return; said = Date.now(); try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; u.pitch = 1.7; u.rate = 1.25; u.volume = .7; speechSynthesis.speak(u); } catch (e) {} }
+  document.addEventListener('visibilitychange', () => { try { if (document.hidden) { ac?.suspend(); speechSynthesis.cancel(); } else if (on) ac?.resume(); } catch (e) {} }); // в скрытой вкладке звук спит
   return { init, play(k, ...a) { if (on && ac && fx[k]) try { fx[k](...a); } catch (e) {} }, set(v) { on = v; try { if (v) init(); else { ac && ac.suspend(); speechSynthesis.cancel(); } } catch (e) {} } };
 })();

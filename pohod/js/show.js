@@ -12,7 +12,8 @@ const tools=document.createElement('div');tools.className='tools';tools.append(s
 const sndLabel=()=>snd.innerHTML=iconize(mute?'🔇':'🔊')+`<span class="sr">${mute?'Включить звук':'Выключить звук'}</span>`;sndLabel();
 snd.onclick=()=>{mute=!mute;sndLabel();try{localStorage.setItem('mohnatiki-mute',mute?'1':'0')}catch(e){}
   if(mute){ac?.suspend();window.speechSynthesis?.cancel()}else{ac?.resume();music()}};
-function tone(notes){if(mute)return;try{ac=ac||new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){ac?.suspend();window.speechSynthesis?.cancel()}else if(!mute)ac?.resume()}catch(e){}}); // в скрытой вкладке звук спит
+function tone(notes){if(mute||document.hidden)return;try{ac=ac||new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(e){}}
 function burst(x,y,n,r){if(calm)return;const E=['⭐','✨','💖','🎉','🍬','💎','🌈'];
   for(let i=0;i<n;i++){const s=document.createElement('span'),a=Math.random()*6.28,v=r*(.3+Math.random()),dx=Math.cos(a)*v,dy=Math.sin(a)*v;
     s.className='fx';s.innerHTML=iconize(E[rnd(E.length)]);s.style.cssText=`left:${x}px;top:${y}px;font-size:${14+rnd(20)}px`;document.body.append(s);

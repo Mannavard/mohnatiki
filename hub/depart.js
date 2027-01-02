@@ -3,7 +3,7 @@
 // Depart.sky(s, photo): карта островов. Depart.feats(s): открытые чудеса и тень одного следующего, сколько их всего, не видно. Depart.sock(n): последний носок, n полосок из девяти.
 const Depart = (() => {
   const HOLD = 1400, B = SHIP.BUMPS, mon = k => monURL(World.toMon(k)), sr = t => `<span class="sr">${t}</span>`, num = n => n.toLocaleString('ru'), sock = () => svgURL(ICON['🧦']), made = {};
-  const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${num(n)} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };
+  const plural = (n, [a, b, c]) => { const d = n % 10, h = n % 100; return `${num(n)}\u00a0${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}`; };
   const HOUSES = ['дом', 'дома', 'домов'], FOLK = ['житель', 'жителя', 'жителей'], BUMP = SHIP.NAME.bumps, speed = k => k.toLocaleString('ru', { maximumFractionDigits: 1 });
   // Картинка, нарисованная кистями корабля
   function pic(id, w, h, f) { if (made[id]) return made[id]; const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return made[id] = c.toDataURL(); }

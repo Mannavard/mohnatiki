@@ -17,7 +17,7 @@ body[data-mode=home] :is(#bpause,#stat,#way),body:not([data-mode=home]) :is(#toh
 #help{display:flex;justify-content:center;align-items:center;gap:12px}#help button:not(.sh-again){min-height:50px;font-size:16px}#sheet .sh-again{flex:0 0 52px}
 #home p{margin:0}
 #kinds{display:flex;align-items:center;gap:8px;width:min(420px,100%);background:var(--paper);border:3px solid var(--ink);border-radius:20px 24px 21px 25px;padding:4px}#kinds b{flex:1;font-size:19px;line-height:1.15}#kinds .back{flex:none;border-color:transparent;box-shadow:none;background:none}#kinds .back svg{stroke:var(--ink);filter:none}.fwd svg{transform:scaleX(-1);margin:0 -3px 0 0}
-#record{background:var(--paper);border-radius:12px;padding:4px 14px;font-size:15px}
+#record{text-wrap:balance;background:var(--paper);border-radius:12px;padding:4px 14px;font-size:15px}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-bottom:5px}.acts>*{flex:1 1 auto}.acts .go{flex:1 1 180px}
 #home .acts{margin:0;justify-content:center}#home .acts{width:min(420px,100%)}#home .go{flex:1 1 100%;min-height:70px;font-size:28px}#sheet.party{text-align:center}#sheet.party h2{--max:54px}#sheet.party .won{justify-content:center}
 #count{position:fixed;z-index:3;left:50%;top:42%;width:112px;height:112px;margin:-56px;display:grid;place-items:center;border-radius:50%;background:var(--paper);border:4px solid var(--ink);font-size:64px;font-weight:700;line-height:1;pointer-events:none}

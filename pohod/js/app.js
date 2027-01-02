@@ -2,7 +2,7 @@
 const { N, STEPS, SIZE } = Pohod, TR = World.TRAITS, inHub = parent !== window;
 const btn=(a,t,cls='',off)=>`<button class="${cls}" data-a="${a}" ${off?'disabled':''}>${t}</button>`;
 const row=a=>`<div class="row">${a.map(mon).join('')}</div>`, who=i=>`<span class="who" data-id="${i}">${mon(game.party[i])}</span>`;
-const plural=(n,[a,b,c])=>{const d=n%10,h=n%100;return `${n} ${d===1&&h!==11?a:d>1&&d<5&&(h<12||h>14)?b:c}`};
+const plural=(n,[a,b,c])=>{const d=n%10,h=n%100;return `${n}\u00a0${d===1&&h!==11?a:d>1&&d<5&&(h<12||h>14)?b:c}`};
 const low=t=>TR[t][0].toLowerCase(),trait=(t,v)=>`${low(t)}: ${TR[t][1][v]}`,isHero=k=>World.HEROES.some(h=>World.toKey(h.m)===k);
 
 // 10 испытаний: имя на карте, вопрос на экране, правило одной строкой

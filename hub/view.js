@@ -49,7 +49,7 @@ const TownView = (() => {
     // Бежать камерой за мохнатиком, пока он не войдёт в дом. who() отдаёт его или undefined, если ещё не вышел. Касание карты отпускает
     follow(who, sec = 1.5) { this.chase = { who, t: 0, sec }; }
     zoom(k, sx = this.w / 2, sy = this.h / 2) { const c = this.cam, x = c.x + (sx - this.w / 2) / c.z, y = c.y + (sy - this.h / 2) / c.z; c.z = clamp(c.z * k, this.min, Math.max(MAXZ, this.min)); c.x = x - (sx - this.w / 2) / c.z; c.y = y - (sy - this.h / 2) / c.z; this.user = true; this.trip = null; this.grab(); this.hold(); }
-    grab() { if (this.shift) this.shift.cam = false; } // игрок сам взялся за карту: открытие камеру больше не ведёт
+    grab() { this.wake(); if (this.shift) this.shift.cam = false; } // игрок сам взялся за карту: открытие камеру больше не ведёт
     sx(x) { return (x - this.cam.x) * this.cam.z + this.w / 2; } sy(y) { return (y - this.cam.y) * this.cam.z + this.h / 2; }
 
     // ---- состояние мира ----
@@ -90,7 +90,10 @@ const TownView = (() => {
 
     // ---- кадр ----
     // Время первого кадра бывает раньше, чем start(): шаг назад терял мохнатиков
-    start() { if (this.run) return; this.run = true; this.was = performance.now(); const loop = now => { if (!this.run) return; requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.05, (now - this.was) / 1000)); this.was = now; const t0 = performance.now(); this.step(dt); this.draw(); this.pace(performance.now() - t0, dt); }; requestAnimationFrame(loop); }
+    start() { if (this.run) return; this.run = true; this.was = this.beat = performance.now(); const loop = now => { if (!this.run) return; requestAnimationFrame(loop); const gap = (now - this.beat) / 1000, dt = Math.max(0, Math.min(.05, (now - this.was) / 1000)); this.beat = now; if (now - this.was < (this.calm(now) ? 30 : 10)) return; this.was = now; const t0 = performance.now(); this.step(dt); this.draw(); this.pace(performance.now() - t0, gap); }; requestAnimationFrame(loop); }
+    // Батарея. Камера стоит, праздника нет, экран не трогали 4 секунды: хватает 30 кадров в секунду, глаз разницы не видит. Тронули: сразу полная скорость
+    wake() { this.hot = performance.now() + 4000; }
+    calm(now) { if (this.trip || this.vel || this.chase || this.cheer || this.carry || this.shift || this.place || this.skit || this.box1 != null || this.bits.length > 20) this.wake(); return now > (this.hot || 0); }
     stop() { this.run = false; }
     pace(ms, dt) { this.ms.push(ms); if (this.ms.length > 90) this.ms.shift(); this.slow = dt > .027 ? (this.slow || 0) + 1 : Math.max(0, (this.slow || 0) - 2); if (this.slow > 90 && this.dpr > 1) { this.slow = 0; this.dpr = Math.max(1, this.dpr - .5); this.size(); } } // телефон не тянет: чуть меньше чёткость, зато плавно
     step(dt) {
@@ -213,18 +216,33 @@ const TownView = (() => {
 
     // ---- поверх карты, размер не зависит от приближения ----
     pill(text, x, y, o = {}) { const g = this.g, px = o.px || 14, h = px + 11; g.font = `500 ${px}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(text).width + 18; if (x + w / 2 < 0 || x - w / 2 > this.w) return; const r = { l: x - w / 2, t: y - h / 2, w, h }; this.tags.push(r); g.fillStyle = o.bg || '#fff7e8'; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill(); g.stroke(); g.fillStyle = INK; g.fillText(text, x, y + 1); }
-    lines(text) { const g = this.g; g.font = `400 15px ${FONT}`; const out = ['']; for (const w of text.split(' ')) { const t = out.at(-1) ? out.at(-1) + ' ' + w : w; if (g.measureText(t).width > 168 && out.at(-1)) out.push(w); else out[out.length - 1] = t; } return out; }
+    // Строки облачка ровные: строк столько же, сколько вышло бы при полной ширине, но одинокого слова внизу нет
+    lines(text) {
+      const g = this.g; g.font = `400 15px ${FONT}`; const cut = room => { const out = ['']; for (const w of text.split(' ')) { const t = out.at(-1) ? out.at(-1) + ' ' + w : w; if (g.measureText(t).width > room && out.at(-1)) out.push(w); else out[out.length - 1] = t; } return out; };
+      let best = cut(168); const n = best.length; if (n > 1) for (let room = 158; room > 60; room -= 10) { const q = cut(room); if (q.length > n) break; best = q; } return best;
+    }
     box(a, text) { const g = this.g, L = a.say?.text === text && a.say.lines || this.lines(text); if (a.say?.text === text) a.say.lines = L; g.font = `400 15px ${FONT}`; const w = (a.say?.w && a.say.text === text) ? a.say.w : Math.max(...L.map(t => g.measureText(t).width)) + 24; if (a.say?.text === text) a.say.w = w; const h = L.length * 19 + 14, x = this.sx(a.x), y = this.sy(a.y - a.z - (a.tall ? a.tall + 8 : a.hero ? 112 : 82)) - 6; return { L, w, h, x, y, l: clamp(x - w / 2, 6, Math.max(6, this.w - w - 6)), t: y - h - 6 }; }
-    fits(a, text) { if (!this.w || !this.ground) return false; const b = this.box(a, text), s = this.safe(); if (b.x < 20 || b.x > this.w - 20 || b.t < s.top + 4 || b.y > this.h - s.bottom - 20) return false; if ((this.tags || []).some(q => b.l < q.l + q.w + 4 && q.l < b.l + b.w + 4 && b.t < q.t + q.h + 4 && q.t < b.t + b.h + 14)) return false; return !this.life.talking().some(o => { if (o === a) return false; const q = this.box(o, o.say.text); return b.l < q.l + q.w + 8 && q.l < b.l + b.w + 8 && b.t < q.t + q.h + 14 && q.t < b.t + b.h + 14; }); }
+    fits(a, text) { if (!this.w || !this.ground) return false; const b = this.box(a, text), s = this.safe(); if (b.x < 20 || b.x > this.w - 20 || b.t < s.top + 4 || b.y > this.h - s.bottom - 20) return false; if ((this.tags || []).some(q => b.l < q.l + q.w + 4 && q.l < b.l + b.w + 4 && b.t < q.t + q.h + 4 && q.t < b.t + b.h + 14)) return false; if (!this.aside(b)) return false; return !this.life.talking().some(o => { if (o === a) return false; const q = this.box(o, o.say.text); return b.l < q.l + q.w + 8 && q.l < b.l + b.w + 8 && b.t < q.t + q.h + 14 && q.t < b.t + b.h + 14; }); }
+    // Кнопки поверх карты (находки, шишки, «?», ополчение): облачко сдвигается вбок, хвостик остаётся при нём. Не влезло: false
+    aside(b) {
+      for (const q of this.on.nooks?.() || []) { if (!(b.l < q.l + q.w + 6 && q.l < b.l + b.w + 6 && b.t < q.t + q.h + 4 && q.t < b.t + b.h + 12)) continue;
+        const l = q.l > this.w / 2 ? q.l - 8 - b.w : q.l + q.w + 8; if (l < 6 || l + b.w > this.w - 6 || b.x < l - 24 || b.x > l + b.w + 24) return false; b.l = l; b.x = clamp(b.x, l + 14, l + b.w - 14); } return true;
+    }
+    // Крик на карте. Своё место он держит, а таймеры, «Готово!» и кнопки обходит сверху или снизу, плавно
+    yell() {
+      const c = this.cheer, S = this.safe(), t = c.t, k = t < .35 ? t / .35 : t > 3 ? (3.4 - t) / .4 : 1, size = Math.min(76, this.w * .12), W = Math.min(this.w * .86, c.text.length * size * 1.05), x = W + 20 > this.w ? this.w / 2 : clamp(this.sx(c.x), W / 2 + 10, this.w - W / 2 - 10) /* у края крик не обрезается */, ok = y => clamp(y, S.top + size, this.h - S.bottom - size), y = ok(this.sy(c.y) - 30);
+      const walls = [...this.marks.list.map(q => ({ l: q.l, t: q.t, w: q.w, h: q.h })), ...this.on.nooks?.() || []].filter(q => q.l < x + W / 2 && x - W / 2 < q.l + q.w), free = y => !walls.some(q => q.t < y + size * .72 && y - size * .72 < q.t + q.h), to = free(y) ? y : [y, ...walls.flatMap(q => [ok(q.t - size * .8), ok(q.t + q.h + size * .8)])].filter((v, i) => i && free(v)).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0] ?? y;
+      const d = to - y; c.dy = c.dy == null || soft.matches ? d : c.dy + (d - c.dy) * .2; if (k > .05) FurText.shout(this.g, c.text, x, y + c.dy, size * k, this.w * .86 * k);
+    }
     over() {
       const { g, dpr } = this, S = this.safe(); this.tags = []; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const own = this.tags.length; if (this.mine || this.place) this.marks.list = []; else this.marks.lay();
+      const own = this.tags.length; if (this.mine || this.place || Crash.on) this.marks.list = []; /* в сцене таймеров нет: они закрывали лица */ else this.marks.lay();
       for (const a of this.life.list) if (a.hero && a.st !== 'in' && a === this.poked && a.say && !HaulView.took(this, a.k)) this.nameTag(a); // подписи не висят над всеми: имя видно у того, кого нажали
       const shown = this.tags.slice(own, own + this.marks.list.length); for (const a of (this.place ? [] : [...this.life.talking().filter(a => !HaulView.took(this, a.k)), ...HaulView.talk(this), ...PalsView.talk(this), ...IslesView.talk(this)]).sort((p, q) => (q === this.poked) - (p === this.poked) || q.say.t - p.say.t)) { // облачка: новое не закрывает старое
-        if (a.st === 'in') continue; const b = this.box(a, a.say.text); if (shown.some(q => b.l < q.l + q.w + 4 && q.l < b.l + b.w + 4 && b.t < q.t + q.h + 8 && q.t < b.t + b.h + 8)) continue; if (b.x < -20 || b.x > this.w + 20) continue; if (a.roof) { b.t = Math.max(b.t, S.top + 4); const c = this.on.corner?.(); if (c && b.t < c.b + 4 && b.l + b.w > c.l - 6) { b.l = Math.max(6, c.l - 8 - b.w); b.x = Math.min(b.x, b.l + b.w - 14); } } /* облачко дома не лезет под кнопки справа */ if (a === this.poked) { const d = Math.max(0, S.top + 4 - b.t); b.t += d; } shown.push(b);
+        if (a.st === 'in') continue; const b = this.box(a, a.say.text); if (shown.some(q => b.l < q.l + q.w + 4 && q.l < b.l + b.w + 4 && b.t < q.t + q.h + 8 && q.t < b.t + b.h + 8)) continue; if (b.x < -20 || b.x > this.w + 20) continue; if (a.roof) b.t = Math.max(b.t, S.top + 4); if (!this.aside(b) && a !== this.poked && !a.roof) continue; if (a === this.poked) { const d = Math.max(0, S.top + 4 - b.t); b.t += d; } shown.push(b);
         const x = clamp(b.x, b.l + 18, b.l + b.w - 18), y = b.t + b.h; g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.roundRect(b.l, b.t, b.w, b.h, 15); g.stroke(); g.fill(); g.beginPath(); g.moveTo(x - 8, y - 1); g.lineTo(b.x, y + 10); g.lineTo(x + 8, y - 1); g.stroke(); g.beginPath(); g.moveTo(x - 7, y - 2.5); g.lineTo(b.x, y + 8); g.lineTo(x + 7, y - 2.5); g.fill();
         g.fillStyle = INK; g.font = `400 15px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; b.L.forEach((t, i) => g.fillText(t, b.l + b.w / 2, b.t + 17 + i * 19)); }
-      this.shown = shown; this.marks.draw(); if (this.cheer) { const t = this.cheer.t, k = t < .35 ? t / .35 : t > 3 ? (3.4 - t) / .4 : 1; const x = this.cheer.text.length > 11 ? this.w / 2 : clamp(this.sx(this.cheer.x), this.w * .3, this.w * .7), size = Math.min(76, this.w * .12); if (k > .05) FurText.shout(g, this.cheer.text, x, clamp(this.sy(this.cheer.y) - 30, S.top + size, this.h - S.bottom - size), size * k, this.w * .86 * k); }
+      this.shown = shown; this.marks.draw(); if (this.cheer) this.yell();
       g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     }
 
@@ -245,12 +263,12 @@ const TownView = (() => {
     input() {
       const cv = this.cv, P = new Map(); let moved = 0, last = 0, pinch = 0; const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
       cv.addEventListener('pointerdown', e => { if (e.button) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} P.set(e.pointerId, at(e)); this.vel = this.trip = this.chase = null; this.grab(); if (P.size === 1) moved = 0; else { moved = 99; const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } last = performance.now(); this.v = [0, 0]; });
-      cv.addEventListener('pointermove', e => { const old = P.get(e.pointerId); if (!old) { if (e.pointerType === 'mouse') cv.style.cursor = this.hit(...at(e))[0] === 'empty' ? 'grab' : 'pointer'; return; } const p = at(e), n = P.size, dx = (p[0] - old[0]) / n, dy = (p[1] - old[1]) / n; P.set(e.pointerId, p); moved += Math.hypot(dx, dy); if (moved < 6) { P.set(e.pointerId, old); moved = Math.hypot(p[0] - old[0], p[1] - old[1]); if (moved < 6) return; P.set(e.pointerId, p); }
+      cv.addEventListener('pointermove', e => { const old = P.get(e.pointerId); if (old) this.wake(); if (!old) { if (e.pointerType === 'mouse') cv.style.cursor = this.hit(...at(e))[0] === 'empty' ? 'grab' : 'pointer'; return; } const p = at(e), n = P.size, dx = (p[0] - old[0]) / n, dy = (p[1] - old[1]) / n; P.set(e.pointerId, p); moved += Math.hypot(dx, dy); if (moved < 6) { P.set(e.pointerId, old); moved = Math.hypot(p[0] - old[0], p[1] - old[1]); if (moved < 6) return; P.set(e.pointerId, p); }
         this.user = true; this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z; if (n === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 10) this.zoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; }
         const now = performance.now(), dt = Math.max(1, now - last) / 1000; last = now; this.v = [this.v[0] * .6 + dx / dt * .4, this.v[1] * .6 + dy / dt * .4]; cv.style.cursor = 'grabbing'; this.hold(); });
       const up = e => { const p = P.get(e.pointerId); if (!p) return; P.delete(e.pointerId); if (P.size) { pinch = 0; return; } if (e.type === 'pointerup' && moved < 6) { const [t, o] = this.hit(...at(e)); this.on[t]?.(o); } else if (performance.now() - last < 60 && !soft.matches) { const v = Math.hypot(...this.v), k = Math.min(1, 1800 / (v || 1)); this.vel = { x: this.v[0] * k, y: this.v[1] * k }; } cv.style.cursor = ''; };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-      cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -200, 200) * (e.ctrlKey ? .01 : .0016)), ...at(e)); }, { passive: false });
+      cv.addEventListener('wheel', e => { e.preventDefault(); this.wake(); this.zoom(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -200, 200) * (e.ctrlKey ? .01 : .0016)), ...at(e)); }, { passive: false });
       cv.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { this.user = true; this.trip = null; this.grab(); this.cam.x += d[0] * 90; this.cam.y += d[1] * 90; this.hold(); } else if (e.key === '+' || e.key === '=') this.zoom(1.25); else if (e.key === '-') this.zoom(.8); else return; e.preventDefault(); });
     }
   }
