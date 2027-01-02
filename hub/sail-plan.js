@@ -2,7 +2,7 @@
 // Планы собраны из одних кусков. FIRST: первый старт, его провожают целиком. NEXT: следующие, покороче. SPACE: последний, с космосом, титрами и дорогой домой. У каждого свой пересмотр (.again): он кончается до посадки.
 const SailPlan = (() => {
   const P = typeof CrashPlan !== 'undefined' ? CrashPlan : require('./crash-plan.js'), L = typeof LINES !== 'undefined' ? LINES : require('./lines.js');
-  const LEN = { sew: 4.8, bags: 5.2, wave: 5.6, plug: 4.6, lift: 5.2, up: 4.4, stop: 5.2, fall: 2.8, edge: 8.5, cabin: 6.2, hush: 8.5, sock: 7.5, credits: 16, land: 4.8 };
+  const LEN = { sew: 4.8, bags: 5.2, wave: 5.6, plug: 4.6, lift: 5.2, up: 4.4, stop: 5.2, fall: 2.8, edge: 8.5, cabin: 6.2, hush: 8.5, sock: 7.5, credits: 19.2, land: 4.8 };
   const SEW = { stitch: [.8, 1.75, 2.7], tug: 3.5, tight: 3.95 };                              // три стежка, последний рывок, затянули
   const BAGS = { toss: [.35, .95, 1.55, 2.25], run: 2.75, gap: .3, back: 4.1 };                // узелки летят в дверь, трое бегут по трапу, последняя оглянулась
   const WAVE = { glow: 1.3, go: 1.75, cut: 2.7, first: 3, last: 4.7, shut: 5 };                // шишки засветились, полетели, склейка к кораблю, стучат по борту, заплатку застегнули
@@ -13,7 +13,7 @@ const SailPlan = (() => {
   const FALL = { dark: 2.1 };
   const EDGE = { in: 1, out: 6.6 };                                                            // граница вошла в корабль и вышла
   const CABIN = { in: .5, glass: 2, pickle: 2.5, talk: 3.2, gap: .5 };                          // граница прошла по экрану, огурец стал компьютером, заговорили
-  const HUSH = { in: 1.2 }, SOCK = { down: 1.6, feet: 3.6, lift: 4.3, dark: 6.6 }, CARDS = 5;
+  const HUSH = { in: 1.2 }, SOCK = { down: 1.6, feet: 3.6, lift: 4.3, dark: 6.6 }, CARDS = 6;
   const LAND = { clear: .95, bump: [1.35, 1.6, 1.85], title: 1.5, out: 4 };
   // «Меньше движения»: стоящие кадры. [с какой секунды кадра, какой миг показать]
   const STILLS = { sew: [[0, 1.2], [1.8, 2.3], [3.5, 4.4]], bags: [[0, .75], [1.4, 2.5], [3, 4.5]], wave: [[0, .8], [1.4, 1.7], [2.7, 3.9], [4.6, 5.5]], plug: [[0, 1], [2.3, 4.2]], lift: [[0, .6], [1.2, 2.1], [2.5, 3.2], [3.8, 4.1]], up: [[0, .1], [1.4, 2], [2.8, 4.2]], stop: [[0, 1.2], [1.6, 2.2], [2.6, 3.5], [4, 4]], fall: [[0, .8], [1.6, 1.7]],

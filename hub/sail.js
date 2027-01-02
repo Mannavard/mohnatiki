@@ -13,7 +13,7 @@ const Sail = (() => {
   const stay = c => (Array.isArray(c.folk) ? c.folk : []).filter(k => typeof k === 'string' && /^[0-2]{4}$/.test(k) && !HERO.includes(k));
   function guest(c, on) {
     const built = (c.built || []).filter(x => TOWN.build(x.b) && TOWN.PLOTS[x.plot]), site = c.site && TOWN.build(c.site.b) && TOWN.PLOTS[c.site.plot] && !built.some(b => b.plot === c.site.plot) ? { ...c.site, p: .5, stage: 1 } : null, isles = Isles.look({ built, site }); let n = 7 + c.n; const life = new Folk.Life(() => (n = n * 16807 % 2147483647) / 2147483647), mob = new Beast.Mob(life); life.sync({ built, site, open: isles.n }, stay(c)); if (c.friend) mob.set({ st: 'friend', band: [], old: 0 }); new Mobs.Crew(life).set((Array.isArray(c.mobs) ? c.mobs : []).filter(id => MobArt.ALL[id]).map(id => ({ id, st: 'kind' }))); /* кто тут подружился, тот тут и живёт */ new SlickView.Crew(life).set(c.slick === 'stay' ? 'home' : null);
-    return { state: { planet: c.n, built, site, can: [], cool: null, isles, yard: null, wear: Object.fromEntries(built.map(x => [x.b, TOWN.WEAR[c.wear?.[x.b]]?.id])) }, life, on };
+    return { state: { planet: c.plain ? 'plain' : c.n, seam: c.pal || c.crew?.length ? { due: null, plot: null, crew: c.crew || [], friend: !!c.pal, up: !!c.plain } : null, built, site, can: [], cool: null, isles, yard: null, wear: Object.fromEntries(built.map(x => [x.b, TOWN.WEAR[c.wear?.[x.b]]?.id])) }, life, on };
   }
 
   // ---- кисти ----

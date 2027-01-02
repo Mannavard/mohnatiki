@@ -256,9 +256,9 @@ function reel(colony, was, now1, again) {
 // Последний старт: космос, титры и дорога домой. Записано раньше, сцена только показывает. Закрыли посреди: при следующем входе начнётся сначала. again: пересмотр
 function finale(again) {
   if (Crash.on || Battle.on || !ready) return; if (away) leaveColony(true); $('veil').hidden = true; note = null; paint(); hints?.touch(); film(false); lock(true); CrashArt.load().then(() => {
-    if (!$('play').hidden || document.querySelector('#crash')) return lock(!$('play').hidden); const s = db.s, o = Ship.space(s), t = s.total || {}, sum = { folk: s.residents.length, isles: [...o.worlds.slice(-9).map(w => w.name), Ship.island(o.n)], builds: t.builds || 0, woken: t.woken || 0, bumps: o.bumps, pokes: t.pokes || 0, slick: Slick.shelf(s).st === 'friend' };
-    Sail.finale({ view, colony: Ship.snap(s, now()), was: o.bumps, now: o.bumps, trip: 9, trips: 3, sum, rows: [LINES.credits.home], home: true, calm: calm.matches, mute: Monster.shelf(s).mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), short: again, done: () => {
-      lock(false); if (again) { view.start(); draw(); return films(); } db.change(Ship.seen); back(); view.start(); life.talkT = 9; treats.push({ n: SHIP.RARE.END, why: 'fly' }); draw(); tell('Вернулись за вторым носком', 'Город стоит, где стоял', Depart.sock(SHIP.STRIPES), 12); $('slot').focus({ preventScroll: true });
+    if (!$('play').hidden || document.querySelector('#crash')) return lock(!$('play').hidden); const s = db.s, o = Ship.space(s), t = s.total || {}, sum = { folk: s.residents.length, isles: [...o.worlds.slice(-9).map(w => w.name), Ship.island(o.n)], builds: t.builds || 0, woken: t.woken || 0, bumps: o.bumps, pokes: t.pokes || 0, slick: Slick.shelf(s)?.st === 'friend', pals: [...(Seam.friends(s) ? ['darner'] : []), ...Seam.crews(s).map(id => id === 'clock' ? 'tin' : id)] };
+    Sail.finale({ view, colony: { ...Ship.snap(s, now()), plain: airy(s), crew: Seam.crews(s), pal: Seam.friends(s) }, was: o.bumps, now: o.bumps, trip: 9, trips: 3, sum, rows: [LINES.credits.home], home: true, calm: calm.matches, mute: Monster.shelf(s).mute === true, onMute: v => db.change(s => { Monster.shelf(s).mute = v; }), short: again, done: () => {
+      lock(false); if (again) { view.start(); draw(); return films(); } db.change(Ship.seen); back(); view.start(); life.talkT = 9; treats.push({ n: SHIP.RARE.END, why: 'fly' }); draw(); tell('Долетели! И вернулись в гости', 'Город стоит, где стоял', Depart.ship(), 12); $('slot').focus({ preventScroll: true });
     } }); Splash.close();
   });
 }
@@ -338,7 +338,7 @@ function meetMob() {
 }
 // Подойти к местному. Промах ничего не стоит: он смешно отвечает, и можно пробовать дальше. Верный записан сразу, окно меняется само
 $('sheet').addEventListener('click', e => {
-  const b = e.target.closest('[data-way]'); if (!b || b.disabled) return; const { who: id, way } = b.dataset, root = b.closest('.greet'), ok = db.change(s => Monster.greet(s, id, way)), ms = GreetView.react(root, id, way, ok ? id === 'beast' ? Army.kind : MobArt.img(id, 'kind') : ''); chime(ok ? 'home' : id === 'beast' ? 'puff' : id); if (!ms) return root.querySelector('[data-way]:not(:disabled)')?.focus({ preventScroll: true });
+  const b = e.target.closest('[data-way]'); if (!b || b.disabled) return; const { whom: id, way } = b.dataset, root = b.closest('.greet'), ok = db.change(s => Monster.greet(s, id, way)), ms = GreetView.react(root, id, way, ok ? id === 'beast' ? Army.kind : MobArt.img(id, 'kind') : ''); chime(ok ? 'home' : id === 'beast' ? 'puff' : id); if (!ms) return root.querySelector('[data-way]:not(:disabled)')?.focus({ preventScroll: true });
   draw(); setTimeout(() => { if (!root.isConnected || $('veil').hidden) return; id === 'beast' ? army() : mobCard(id); $('sheet').querySelector('.go,[data-camp]')?.focus({ preventScroll: true }); }, ms);
 });
 // Угостить. Записано сразу, дальше показ. Последняя порция это дружба: праздник на карте и сцена
